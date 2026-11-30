@@ -5883,5 +5883,14 @@
   "ryanConversationPersonaHint": "このチャットでのアシスタントの役割や話し方を記入してください。",
   "ryanAssistantPromptTitle": "回答のしかた",
   "ryanAssistantPromptHelp": "このアシスタントとのチャットに適用されます。変更は自動保存されます。",
-  "ryanAssistantPromptExample": "例：英語の練習相手になって、間違いを一つずつ直してください。"
+  "ryanAssistantPromptExample": "例：英語の練習相手になって、間違いを一つずつ直してください。",
+  "ryanChatFonts": "チャットのフォント",
+  "ryanChatFontChinese": "中国語フォント",
+  "ryanChatFontEnglish": "英語フォント",
+  "ryanChatFontFollowDefault": "全体設定に従う",
+  "ryanChatFontFollowChinese": "中国語と同じ",
+  "ryanChatFontImport": "フォントを読み込む",
+  "ryanChatFontImportFailed": "フォントを読み込めませんでした。有効なフォントファイルを選んでください。",
+  "ryanChatFontWenKai": "LXGW WenKai Lite",
+  "ryanChatFontSerif": "源ノ明朝"
 }

@@ -20349,4 +20349,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ryanAssistantPromptExample =>
       'Example: Be my English coach. Correct one mistake at a time.';
+
+  @override
+  String get ryanChatFonts => 'Chat fonts';
+
+  @override
+  String get ryanChatFontChinese => 'Chinese';
+
+  @override
+  String get ryanChatFontEnglish => 'English';
+
+  @override
+  String get ryanChatFontFollowDefault => 'Use global setting';
+
+  @override
+  String get ryanChatFontFollowChinese => 'Use Chinese font';
+
+  @override
+  String get ryanChatFontImport => 'Import font';
+
+  @override
+  String get ryanChatFontImportFailed =>
+      'Could not import the font. Choose a valid font file.';
+
+  @override
+  String get ryanChatFontWenKai => 'LXGW WenKai Lite';
+
+  @override
+  String get ryanChatFontSerif => 'Source Han Serif';
 }

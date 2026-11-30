@@ -5883,5 +5883,14 @@
   "ryanConversationPersonaHint": "寫下你希望對方在這段聊天裡扮演什麼角色、怎麼說話。",
   "ryanAssistantPromptTitle": "怎麼回答",
   "ryanAssistantPromptHelp": "和這個助手聊天時，它都會參考這裡的要求。修改後會自動儲存。",
-  "ryanAssistantPromptExample": "例如：當我的英語陪練，每次只糾正一個錯誤。"
+  "ryanAssistantPromptExample": "例如：當我的英語陪練，每次只糾正一個錯誤。",
+  "ryanChatFonts": "聊天字體",
+  "ryanChatFontChinese": "中文字體",
+  "ryanChatFontEnglish": "英文字體",
+  "ryanChatFontFollowDefault": "跟隨全域",
+  "ryanChatFontFollowChinese": "跟隨中文",
+  "ryanChatFontImport": "匯入字體",
+  "ryanChatFontImportFailed": "無法匯入字體，請選擇可用的字體檔案。",
+  "ryanChatFontWenKai": "霞鶩文楷",
+  "ryanChatFontSerif": "思源宋體"
 }

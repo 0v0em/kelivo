@@ -654,7 +654,12 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
     }
     if (AppBrand.isVio && defaultTargetPlatform == TargetPlatform.android) {
       return AndroidTextSelectionToolbar(
-        anchors: anchors,
+        anchors: anchors.secondaryAnchor == null
+            ? anchors
+            : TextSelectionToolbarAnchors(
+                primaryAnchor: anchors.primaryAnchor.translate(0, -12),
+                secondaryAnchor: anchors.secondaryAnchor,
+              ),
         buttonItems: [copy, quote, translate],
         selectionContext: region.context,
         onDismiss: () => region.hideToolbar(false),
@@ -754,16 +759,23 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
       child: widget.child,
     );
     final scope = _scrollScope;
+    final platform = Theme.of(context).platform;
+    final ryanAndroidChat =
+        AppBrand.isVio &&
+        platform == TargetPlatform.android &&
+        widget.message != null;
     if (scope == null) {
       return SelectionArea(
         key: _areaKey,
         focusNode: _regionFocus,
+        selectionControls: ryanAndroidChat ? _ryanChatSelectionControls : null,
         onSelectionChanged: _selectionChanged,
         contextMenuBuilder: _buildMenu,
         child: child,
       );
     }
-    final controls = switch (Theme.of(context).platform) {
+    final controls = switch (platform) {
+      TargetPlatform.android when ryanAndroidChat => _ryanChatSelectionControls,
       TargetPlatform.android ||
       TargetPlatform.fuchsia => materialTextSelectionHandleControls,
       TargetPlatform.linux ||
@@ -891,6 +903,78 @@ class _SelectionFocusNode extends FocusNode {
     _requested = false;
     if (requested && applyRequest) super.requestFocus();
   }
+}
+
+final _ryanChatSelectionControls = _RyanChatSelectionControls();
+
+class _RyanChatSelectionControls extends MaterialTextSelectionControls
+    with TextSelectionHandleControls {
+  @override
+  Offset getHandleAnchor(TextSelectionHandleType type, double textLineHeight) {
+    final size = getHandleSize(textLineHeight);
+    return switch (type) {
+      TextSelectionHandleType.left => Offset(
+        size.width / 2,
+        size.height + textLineHeight,
+      ),
+      TextSelectionHandleType.right => Offset(size.width / 2, 0),
+      TextSelectionHandleType.collapsed => super.getHandleAnchor(
+        type,
+        textLineHeight,
+      ),
+    };
+  }
+
+  @override
+  Widget buildHandle(
+    BuildContext context,
+    TextSelectionHandleType type,
+    double textHeight, [
+    VoidCallback? onTap,
+  ]) {
+    if (type == TextSelectionHandleType.collapsed) {
+      return super.buildHandle(context, type, textHeight, onTap);
+    }
+    final colors = Theme.of(context).colorScheme;
+    return CustomPaint(
+      key: ValueKey('ryan-chat-selection-handle-${type.name}'),
+      size: getHandleSize(textHeight),
+      painter: _RyanChatSelectionHandlePainter(
+        pointsDown: type == TextSelectionHandleType.left,
+        color: colors.primary,
+        outline: colors.surface,
+      ),
+    );
+  }
+}
+
+class _RyanChatSelectionHandlePainter extends CustomPainter {
+  const _RyanChatSelectionHandlePainter({
+    required this.pointsDown,
+    required this.color,
+    required this.outline,
+  });
+
+  final bool pointsDown;
+  final Color color;
+  final Color outline;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = size.width / 2;
+    final edge = pointsDown ? size.height : 0.0;
+    final dot = Offset(x, edge + (pointsDown ? -8 : 8));
+    final fill = Paint()..color = color;
+    canvas.drawLine(Offset(x, edge), dot, fill..strokeWidth = 1.5);
+    canvas.drawCircle(dot, 5.25, Paint()..color = outline);
+    canvas.drawCircle(dot, 4.25, fill);
+  }
+
+  @override
+  bool shouldRepaint(_RyanChatSelectionHandlePainter oldDelegate) =>
+      pointsDown != oldDelegate.pointsDown ||
+      color != oldDelegate.color ||
+      outline != oldDelegate.outline;
 }
 
 class _ScrollPreservingSelectableRegion extends SelectableRegion {

@@ -6,6 +6,8 @@ import '../models/image_upload_quality.dart';
 export '../models/image_upload_quality.dart';
 import '../models/attachment_retention.dart';
 import '../models/text_attachment_limit.dart';
+import '../models/ryan_chat_fonts.dart';
+import '../../utils/platform_utils.dart';
 import '../models/native_compaction.dart';
 import '../../l10n/app_language.dart';
 import '../models/compression_config.dart';
@@ -1767,6 +1769,7 @@ class SettingsProvider extends ChangeNotifier {
 
     // Attempt to reload any user-installed local fonts (mobile platforms)
     await _reloadLocalFontsIfAny();
+    await _loadRyanChatFonts();
 
     // Final cleanup pass for provider order + grouping state (best-effort).
     // Reordering providers in the preview also persisted unused presets.
@@ -2035,6 +2038,109 @@ class SettingsProvider extends ChangeNotifier {
       await prefs.remove(_asrSelectedServiceIdKey);
     } else {
       await prefs.setString(_asrSelectedServiceIdKey, selectedId);
+    }
+  }
+
+  static const _ryanChatFontPrefix = 'display_ryan_chat_font_';
+  static const _ryanImportedFontsKey = 'display_ryan_imported_chat_fonts_v1';
+  final _ryanChatFontSelections = <RyanChatFontScript, String>{};
+  final _ryanImportedChatFonts = <String, RyanChatFont>{};
+
+  String? ryanChatFontId(RyanChatFontScript script) =>
+      _ryanChatFontSelections[script];
+
+  Iterable<RyanChatFont> ryanChatFonts(RyanChatFontScript script) =>
+      switch (script) {
+        RyanChatFontScript.chinese => [
+          ...RyanChatFont.chinese,
+          ..._ryanImportedChatFonts.values,
+        ],
+        RyanChatFontScript.english => RyanChatFont.english,
+      };
+
+  RyanChatTypeface resolveRyanChatTypeface(RyanChatTypeface overrides) {
+    String? family(RyanChatFontScript script, String? override) {
+      final id = override ?? ryanChatFontId(script);
+      return ryanChatFonts(
+        script,
+      ).where((font) => font.id == id).firstOrNull?.family;
+    }
+
+    return (
+      chinese: family(RyanChatFontScript.chinese, overrides.chinese),
+      english: family(RyanChatFontScript.english, overrides.english),
+    );
+  }
+
+  Future<void> setRyanChatFont(RyanChatFontScript script, String id) async {
+    final key = '$_ryanChatFontPrefix${script.name}_v1';
+    final Future<bool> saved;
+    if (id.isEmpty) {
+      _ryanChatFontSelections.remove(script);
+      saved = _preferences.remove(key);
+    } else {
+      _ryanChatFontSelections[script] = id;
+      saved = _preferences.setString(key, id);
+    }
+    notifyListeners();
+    await saved;
+  }
+
+  Future<RyanChatFont?> importRyanChatFont(String path, String name) async {
+    final localPath = await _importLocalFontFile(path);
+    if (localPath == null) return null;
+    final family = await _registerLocalFont(
+      path: localPath,
+      aliasPrefix: 'ryan_chat',
+    );
+    if (family == null) {
+      await _deleteManagedFontFileIfUnused(localPath);
+      return null;
+    }
+    final id = p.basename(localPath);
+    final font = RyanChatFont(id, family, p.basenameWithoutExtension(name));
+    _ryanImportedChatFonts[id] = font;
+    await _preferences.setString(
+      _ryanImportedFontsKey,
+      jsonEncode({
+        for (final font in _ryanImportedChatFonts.values) font.id: font.name,
+      }),
+    );
+    notifyListeners();
+    return font;
+  }
+
+  Future<void> _loadRyanChatFonts() async {
+    if (!AppBrand.isVio || !PlatformUtils.isMobileTarget) return;
+    for (final script in RyanChatFontScript.values) {
+      final id = _preferences.getString(
+        '$_ryanChatFontPrefix${script.name}_v1',
+      );
+      if (id != null) _ryanChatFontSelections[script] = id;
+    }
+    final stored = _preferences.getString(_ryanImportedFontsKey);
+    if (stored == null) return;
+    final Object? catalog;
+    try {
+      catalog = jsonDecode(stored);
+    } on FormatException {
+      return;
+    }
+    if (catalog is! Map<String, dynamic>) return;
+    final directory = await AppDirectories.getFontsDirectory();
+    for (final MapEntry(:key, :value) in catalog.entries) {
+      if (!RegExp(r'^[A-Za-z0-9._-]+\.(?:otf|ttf|ttc)$').hasMatch(key) ||
+          value is! String ||
+          value.isEmpty) {
+        continue;
+      }
+      final family = await _registerLocalFont(
+        path: p.join(directory.path, key),
+        aliasPrefix: 'ryan_chat',
+      );
+      if (family != null) {
+        _ryanImportedChatFonts[key] = RyanChatFont(key, family, value);
+      }
     }
   }
 
@@ -2324,7 +2430,9 @@ class SettingsProvider extends ChangeNotifier {
           .replaceAll(RegExp(r'[^A-Za-z0-9._-]+'), '_');
       final base = safeBase.isEmpty ? 'font' : safeBase;
       final ext = p.extension(sourceName).toLowerCase();
-      final safeExt = (ext == '.ttf' || ext == '.otf') ? ext : '.ttf';
+      final safeExt = const {'.ttf', '.otf', '.ttc'}.contains(ext)
+          ? ext
+          : '.ttf';
       dest = File(
         p.join(
           dir.path,
@@ -7129,6 +7237,8 @@ Requirements:
     copy._showAssistantBodyBubble = _showAssistantBodyBubble;
     copy._assistantBubbleFitContent = _assistantBubbleFitContent;
     copy._ryanBubbleChat = _ryanBubbleChat;
+    copy._ryanChatFontSelections.addAll(_ryanChatFontSelections);
+    copy._ryanImportedChatFonts.addAll(_ryanImportedChatFonts);
     copy._ryanAppAssistantName = _ryanAppAssistantName;
     copy._assistantBubbleSplitParagraphs = _assistantBubbleSplitParagraphs;
     copy._chatMessageBackgroundStyle = _chatMessageBackgroundStyle;

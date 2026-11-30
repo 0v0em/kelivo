@@ -19718,4 +19718,31 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get ryanAssistantPromptExample =>
       '예: 영어 대화 상대가 되어 한 번에 한 가지씩 틀린 표현을 고쳐 주세요.';
+
+  @override
+  String get ryanChatFonts => '채팅 글꼴';
+
+  @override
+  String get ryanChatFontChinese => '중국어 글꼴';
+
+  @override
+  String get ryanChatFontEnglish => '영어 글꼴';
+
+  @override
+  String get ryanChatFontFollowDefault => '전체 설정 따르기';
+
+  @override
+  String get ryanChatFontFollowChinese => '중국어 글꼴 따르기';
+
+  @override
+  String get ryanChatFontImport => '글꼴 가져오기';
+
+  @override
+  String get ryanChatFontImportFailed => '글꼴을 가져올 수 없습니다. 올바른 글꼴 파일을 선택하세요.';
+
+  @override
+  String get ryanChatFontWenKai => 'LXGW WenKai Lite';
+
+  @override
+  String get ryanChatFontSerif => '본명조';
 }

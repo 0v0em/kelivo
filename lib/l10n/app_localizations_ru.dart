@@ -20704,4 +20704,32 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get ryanAssistantPromptExample =>
       'Например: помогай мне с английским и исправляй по одной ошибке за раз.';
+
+  @override
+  String get ryanChatFonts => 'Шрифты чата';
+
+  @override
+  String get ryanChatFontChinese => 'Китайский шрифт';
+
+  @override
+  String get ryanChatFontEnglish => 'Английский шрифт';
+
+  @override
+  String get ryanChatFontFollowDefault => 'Общие настройки';
+
+  @override
+  String get ryanChatFontFollowChinese => 'Как для китайского';
+
+  @override
+  String get ryanChatFontImport => 'Импорт шрифта';
+
+  @override
+  String get ryanChatFontImportFailed =>
+      'Не удалось импортировать шрифт. Выберите корректный файл шрифта.';
+
+  @override
+  String get ryanChatFontWenKai => 'LXGW WenKai Lite';
+
+  @override
+  String get ryanChatFontSerif => 'Source Han Serif';
 }

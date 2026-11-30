@@ -19838,4 +19838,31 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ryanAssistantPromptExample => '例：英語の練習相手になって、間違いを一つずつ直してください。';
+
+  @override
+  String get ryanChatFonts => 'チャットのフォント';
+
+  @override
+  String get ryanChatFontChinese => '中国語フォント';
+
+  @override
+  String get ryanChatFontEnglish => '英語フォント';
+
+  @override
+  String get ryanChatFontFollowDefault => '全体設定に従う';
+
+  @override
+  String get ryanChatFontFollowChinese => '中国語と同じ';
+
+  @override
+  String get ryanChatFontImport => 'フォントを読み込む';
+
+  @override
+  String get ryanChatFontImportFailed => 'フォントを読み込めませんでした。有効なフォントファイルを選んでください。';
+
+  @override
+  String get ryanChatFontWenKai => 'LXGW WenKai Lite';
+
+  @override
+  String get ryanChatFontSerif => '源ノ明朝';
 }

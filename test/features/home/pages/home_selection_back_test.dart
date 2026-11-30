@@ -1,4 +1,5 @@
 import 'package:Kelivo/core/models/conversation_appearance.dart';
+import 'package:Kelivo/core/models/ryan_chat_fonts.dart';
 import 'package:Kelivo/core/models/conversation_prompt_settings.dart';
 import 'package:Kelivo/features/settings/pages/ryan_personalization_page.dart';
 import 'package:Kelivo/features/settings/widgets/custom_theme_widgets.dart';
@@ -65,6 +66,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:provider/provider.dart';
 
 import '../../../support/business_test_harness.dart';
+import '../../../support/markdown_render_helpers.dart';
 
 class _CancelSavePicker extends FilePicker {
   final extensions = <String>[];
@@ -261,6 +263,9 @@ void main() {
             );
             await settings.setShowUserAvatar(true);
           }
+          if (scenario == _HomeScenario.personalization) {
+            await settings.setEnableUserMarkdown(false);
+          }
           if (scenario == _HomeScenario.mediaModels) {
             const provider = 'picker-fixture';
             await settings.setProviderConfig(
@@ -319,7 +324,8 @@ void main() {
               ],
             );
           }
-          if (scenario == _HomeScenario.avatars) {
+          if (scenario == _HomeScenario.avatars ||
+              scenario == _HomeScenario.personalization) {
             await chat.addMessage(
               conversationId: conversation.id,
               role: 'assistant',
@@ -559,7 +565,7 @@ void main() {
           return;
         }
         if (scenario == _HomeScenario.personalization) {
-          final id = list.messages.single.conversationId;
+          final id = list.messages.first.conversationId;
           final path = '${root.path}/wallpaper.png';
           final other = (await tester.runAsync(() async {
             await File(
@@ -639,8 +645,22 @@ void main() {
             ).effectiveSystemPrompt(assistants.currentAssistant),
             contains('Answer as a friendly mentor.'),
           );
+
+          await tester.ensureVisible(find.text('Chat fonts'));
+          await tester.tap(find.text('Chat fonts'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Source Han Serif'));
+          await _pumpUntil(
+            tester,
+            () =>
+                ConversationAppearance.fromExtras(extras()).fonts.chinese ==
+                'source-han-serif',
+          );
+          expect(settings.ryanChatFontId(RyanChatFontScript.chinese), isNull);
           expect(chat.getConversation(other.id)!.extras, isEmpty);
 
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
           final appearance = tester
@@ -649,6 +669,14 @@ void main() {
           expect(appearance.wallpaper, stored);
           expect(appearance.userBubble, 0xff112233);
           expect(appearance.assistantBubble, 0xff99aabb);
+          for (final text in ['Select this message', 'Assistant reply']) {
+            final rendered = renderedParagraphsWith(text, exact: true);
+            expect(rendered, hasLength(1), reason: text);
+            expect(
+              rendered.single.text.style?.fontFamily,
+              'Ryan Source Han Serif',
+            );
+          }
           return;
         }
         if (scenario == _HomeScenario.turnNavigation) {

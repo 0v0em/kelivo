@@ -26336,5 +26336,41 @@
   },
   "@ryanAssistantPromptExample": {
     "description": "Illustrative text in an empty assistant reply instructions field. The example teaches English."
+  },
+  "ryanChatFonts": "Chat fonts",
+  "@ryanChatFonts": {
+    "description": "Title of the font picker in Ryan personalization."
+  },
+  "ryanChatFontChinese": "Chinese",
+  "@ryanChatFontChinese": {
+    "description": "Tab for Chinese fonts in the Ryan chat font picker."
+  },
+  "ryanChatFontEnglish": "English",
+  "@ryanChatFontEnglish": {
+    "description": "Tab for English fonts in the Ryan chat font picker."
+  },
+  "ryanChatFontFollowDefault": "Use global setting",
+  "@ryanChatFontFollowDefault": {
+    "description": "Font option that inherits the global chat font for the current script."
+  },
+  "ryanChatFontFollowChinese": "Use Chinese font",
+  "@ryanChatFontFollowChinese": {
+    "description": "Option to render English using the selected Chinese font and its fallbacks."
+  },
+  "ryanChatFontImport": "Import font",
+  "@ryanChatFontImport": {
+    "description": "Action to select a local font file for chat personalization."
+  },
+  "ryanChatFontImportFailed": "Could not import the font. Choose a valid font file.",
+  "@ryanChatFontImportFailed": {
+    "description": "Error displayed when a user-selected local chat font cannot be loaded."
+  },
+  "ryanChatFontWenKai": "LXGW WenKai Lite",
+  "@ryanChatFontWenKai": {
+    "description": "Name of the bundled LXGW WenKai Lite typeface."
+  },
+  "ryanChatFontSerif": "Source Han Serif",
+  "@ryanChatFontSerif": {
+    "description": "Name of the bundled Source Han Serif typeface."
   }
 }

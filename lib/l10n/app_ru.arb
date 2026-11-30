@@ -5883,5 +5883,14 @@
   "ryanConversationPersonaHint": "Опишите роль и манеру общения ассистента в этом чате.",
   "ryanAssistantPromptTitle": "Как отвечать",
   "ryanAssistantPromptHelp": "Эти указания действуют в чатах с этим ассистентом. Изменения сохраняются автоматически.",
-  "ryanAssistantPromptExample": "Например: помогай мне с английским и исправляй по одной ошибке за раз."
+  "ryanAssistantPromptExample": "Например: помогай мне с английским и исправляй по одной ошибке за раз.",
+  "ryanChatFonts": "Шрифты чата",
+  "ryanChatFontChinese": "Китайский шрифт",
+  "ryanChatFontEnglish": "Английский шрифт",
+  "ryanChatFontFollowDefault": "Общие настройки",
+  "ryanChatFontFollowChinese": "Как для китайского",
+  "ryanChatFontImport": "Импорт шрифта",
+  "ryanChatFontImportFailed": "Не удалось импортировать шрифт. Выберите корректный файл шрифта.",
+  "ryanChatFontWenKai": "LXGW WenKai Lite",
+  "ryanChatFontSerif": "Source Han Serif"
 }

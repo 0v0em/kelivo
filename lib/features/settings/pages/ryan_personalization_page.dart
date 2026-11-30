@@ -25,6 +25,7 @@ import '../../chat/widgets/chat_wallpaper_image.dart';
 import '../../home/widgets/conversation_system_prompt_editor.dart';
 import '../widgets/custom_theme_widgets.dart';
 import 'message_style_settings_page.dart';
+import 'ryan_chat_fonts_page.dart';
 
 Future<XFile?> _chooseWallpaper() => ImagePicker().pickImage(
   source: ImageSource.gallery,
@@ -40,6 +41,18 @@ void _wallpaperError(BuildContext context) {
     type: NotificationType.error,
   );
 }
+
+Widget _chatFontsRow(BuildContext context, {String? conversationId}) =>
+    IosNavRow(
+      icon: Lucide.Type,
+      label: AppLocalizations.of(context)!.ryanChatFonts,
+      labelWeight: AppFontWeights.semibold,
+      onTap: () => Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => RyanChatFontsPage(conversationId: conversationId),
+        ),
+      ),
+    );
 
 class RyanPersonalizationPage extends StatelessWidget {
   const RyanPersonalizationPage({super.key, this.conversationId});
@@ -144,6 +157,8 @@ class RyanPersonalizationPage extends StatelessWidget {
                     ),
                   ),
                 ),
+                const IosRowDivider(),
+                _chatFontsRow(context),
               ],
             ),
           ],
@@ -302,6 +317,8 @@ class _ConversationPersonalization extends StatelessWidget {
                 appearance.assistantBubble,
                 colors.surfaceContainerHighest,
               ),
+              const IosRowDivider(),
+              _chatFontsRow(context, conversationId: conversationId),
               const IosRowDivider(),
               IosNavRow(
                 icon: Lucide.Bot,

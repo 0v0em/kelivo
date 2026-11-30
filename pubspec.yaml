@@ -251,7 +251,25 @@ flutter:
     - assets/skills/visualize/
     - assets/skills/visualize/references/
     - assets/model_catalog/models_dev.json
-  #   - images/a_dot_ham.jpeg
+    - assets/fonts/ryan/
+
+  fonts:
+    - family: Ryan WenKai
+      fonts:
+        - asset: assets/fonts/ryan/LXGWWenKaiLite-Regular.ttf
+    - family: Ryan Source Han Serif
+      fonts:
+        - asset: assets/fonts/ryan/SourceHanSerifCN-Regular.otf
+    - family: Ryan Niconne
+      fonts:
+        - asset: assets/fonts/ryan/Niconne-Regular.ttf
+    - family: Ryan Quattrocento
+      fonts:
+        - asset: assets/fonts/ryan/Quattrocento-Regular.ttf
+    - family: Ryan Atkinson
+      fonts:
+        - asset: assets/fonts/ryan/AtkinsonHyperlegibleNext.ttf
+
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

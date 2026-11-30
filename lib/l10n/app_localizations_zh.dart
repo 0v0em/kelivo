@@ -19139,6 +19139,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ryanAssistantPromptExample => '例如：当我的英语陪练，每次只纠正一个错误。';
+
+  @override
+  String get ryanChatFonts => '聊天字体';
+
+  @override
+  String get ryanChatFontChinese => '中文字体';
+
+  @override
+  String get ryanChatFontEnglish => '英文字体';
+
+  @override
+  String get ryanChatFontFollowDefault => '跟随全局';
+
+  @override
+  String get ryanChatFontFollowChinese => '跟随中文';
+
+  @override
+  String get ryanChatFontImport => '导入字体';
+
+  @override
+  String get ryanChatFontImportFailed => '无法导入字体，请选择可用的字体文件。';
+
+  @override
+  String get ryanChatFontWenKai => '霞鹜文楷';
+
+  @override
+  String get ryanChatFontSerif => '思源宋体';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -38276,6 +38303,33 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ryanAssistantPromptExample => '例如：当我的英语陪练，每次只纠正一个错误。';
+
+  @override
+  String get ryanChatFonts => '聊天字体';
+
+  @override
+  String get ryanChatFontChinese => '中文字体';
+
+  @override
+  String get ryanChatFontEnglish => '英文字体';
+
+  @override
+  String get ryanChatFontFollowDefault => '跟随全局';
+
+  @override
+  String get ryanChatFontFollowChinese => '跟随中文';
+
+  @override
+  String get ryanChatFontImport => '导入字体';
+
+  @override
+  String get ryanChatFontImportFailed => '无法导入字体，请选择可用的字体文件。';
+
+  @override
+  String get ryanChatFontWenKai => '霞鹜文楷';
+
+  @override
+  String get ryanChatFontSerif => '思源宋体';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -57481,4 +57535,31 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ryanAssistantPromptExample => '例如：當我的英語陪練，每次只糾正一個錯誤。';
+
+  @override
+  String get ryanChatFonts => '聊天字體';
+
+  @override
+  String get ryanChatFontChinese => '中文字體';
+
+  @override
+  String get ryanChatFontEnglish => '英文字體';
+
+  @override
+  String get ryanChatFontFollowDefault => '跟隨全域';
+
+  @override
+  String get ryanChatFontFollowChinese => '跟隨中文';
+
+  @override
+  String get ryanChatFontImport => '匯入字體';
+
+  @override
+  String get ryanChatFontImportFailed => '無法匯入字體，請選擇可用的字體檔案。';
+
+  @override
+  String get ryanChatFontWenKai => '霞鶩文楷';
+
+  @override
+  String get ryanChatFontSerif => '思源宋體';
 }

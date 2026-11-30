@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/models/chat_message.dart';
 import 'package:Kelivo/core/models/quote_ref.dart';
 import 'package:Kelivo/features/chat/widgets/quote_interaction_scope.dart';
@@ -167,6 +168,42 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'Ryan Android places compact selection handles above and below and can drag the upper one',
+    (tester) async {
+      final received = <QuoteRef>[];
+      await mount(tester, received);
+      final text = find.text('alpha beta gamma');
+      await tester.longPress(text);
+      await tester.pumpAndSettle();
+
+      final upper = find.byKey(
+        const ValueKey('ryan-chat-selection-handle-left'),
+      );
+      final lower = find.byKey(
+        const ValueKey('ryan-chat-selection-handle-right'),
+      );
+      expect(tester.getCenter(upper).dy, lessThan(tester.getTopLeft(text).dy));
+      expect(
+        tester.getCenter(lower).dy,
+        greaterThan(tester.getBottomLeft(text).dy),
+      );
+      expect(androidMenu.labels, ['Copy', 'Quote', 'Translate']);
+
+      final start = tester.getCenter(upper);
+      final gesture = await tester.startGesture(start);
+      await gesture.moveBy(const Offset(-20, 0));
+      await gesture.moveTo(Offset(tester.getTopLeft(text).dx, start.dy));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await androidMenu.press('Quote');
+      await tester.pumpAndSettle();
+      expect(received.single.text, 'alpha beta');
+    },
+    skip: !AppBrand.isVio,
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   testWidgets(
     'Android message Select all retires stale actions and keeps Copy available',

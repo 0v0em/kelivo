@@ -22,6 +22,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'package:flutter/material.dart';
 import 'package:Kelivo/core/models/conversation_appearance.dart';
+import 'package:Kelivo/core/models/ryan_chat_fonts.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/foundation.dart'
     show
@@ -2499,6 +2500,31 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     } catch (_) {}
   }
 
+  Widget _withChatTypeface(BuildContext context, Widget child) {
+    if (!AppBrand.isVio || !PlatformUtils.isMobileTarget) return child;
+    final overrides = context.select<ConversationAppearance?, RyanChatTypeface>(
+      (appearance) => appearance?.fonts ?? (chinese: null, english: null),
+    );
+    final fonts = context.select<SettingsProvider, RyanChatTypeface>(
+      (settings) => settings.resolveRyanChatTypeface(overrides),
+    );
+    if (fonts.chinese == null && fonts.english == null) return child;
+    final inherited = DefaultTextStyle.of(context).style;
+    return Provider<RyanChatTypeface>.value(
+      value: fonts,
+      child: DefaultTextStyle.merge(
+        style: applyRyanChatTypeface(
+          TextStyle(
+            fontFamily: inherited.fontFamily,
+            fontFamilyFallback: inherited.fontFamilyFallback,
+          ),
+          fonts,
+        ),
+        child: child,
+      ),
+    );
+  }
+
   /// Number of text lines kept visible when a long user message is collapsed.
   static const int _collapsedUserTextLines = 9;
 
@@ -2633,7 +2659,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       source: visualText,
       sourceMap: sourceMap,
       markdown: enableUserMarkdown,
-      child: content,
+      child: _withChatTypeface(context, content),
     );
   }
 
@@ -3224,7 +3250,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
           ),
           child: DefaultTextStyle.merge(
             style: TextStyle(fontSize: baseAssistant, height: 1.5),
-            child: assistantContent,
+            child: _withChatTypeface(context, assistantContent),
           ),
         ),
       ),

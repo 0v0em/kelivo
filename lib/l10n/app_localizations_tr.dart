@@ -20463,4 +20463,32 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get ryanAssistantPromptExample =>
       'Örnek: İngilizce pratiği yapmama yardım et ve her seferinde tek bir hatayı düzelt.';
+
+  @override
+  String get ryanChatFonts => 'Sohbet yazı tipleri';
+
+  @override
+  String get ryanChatFontChinese => 'Çince yazı tipi';
+
+  @override
+  String get ryanChatFontEnglish => 'İngilizce yazı tipi';
+
+  @override
+  String get ryanChatFontFollowDefault => 'Genel ayarı kullan';
+
+  @override
+  String get ryanChatFontFollowChinese => 'Çince yazı tipini kullan';
+
+  @override
+  String get ryanChatFontImport => 'Yazı tipi içe aktar';
+
+  @override
+  String get ryanChatFontImportFailed =>
+      'Yazı tipi içe aktarılamadı. Geçerli bir yazı tipi dosyası seçin.';
+
+  @override
+  String get ryanChatFontWenKai => 'LXGW WenKai Lite';
+
+  @override
+  String get ryanChatFontSerif => 'Source Han Serif';
 }

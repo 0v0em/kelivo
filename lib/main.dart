@@ -11,8 +11,15 @@ import 'package:Kelivo/core/services/sandbox/workspace_channel.dart';
 import 'package:Kelivo/core/providers/external_mounts_provider.dart';
 import 'package:Kelivo/core/services/sandbox/environment_dependencies.dart';
 import 'package:flutter/material.dart';
+import 'core/models/ryan_chat_fonts.dart';
 import 'package:flutter/foundation.dart'
-    show debugPrint, kIsWeb, defaultTargetPlatform, TargetPlatform;
+    show
+        debugPrint,
+        kIsWeb,
+        defaultTargetPlatform,
+        TargetPlatform,
+        LicenseRegistry,
+        LicenseEntryWithLineBreaks;
 import 'dart:async';
 import 'dart:ui' show AppExitResponse;
 import 'l10n/app_localizations.dart';
@@ -244,6 +251,17 @@ Future<void> main(List<String> arguments) async {
     () async {
       try {
         WidgetsFlutterBinding.ensureInitialized();
+        LicenseRegistry.addLicense(() async* {
+          for (final font in [
+            ...RyanChatFont.chinese,
+            ...RyanChatFont.english,
+          ]) {
+            final license = await rootBundle.loadString(
+              'assets/fonts/ryan/${font.license}',
+            );
+            yield LicenseEntryWithLineBreaks([font.name], license);
+          }
+        });
         // Balance polling follows the badge's visibility after each frame.
         VisibilityDetectorController.instance.updateInterval = Duration.zero;
         await DesktopStartupService.prepareLaunch(arguments);

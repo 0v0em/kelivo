@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:markstream/markstream.dart';
+import 'package:provider/provider.dart';
+import 'package:Kelivo/core/models/ryan_chat_fonts.dart';
 import 'package:Kelivo/features/chat/widgets/frosted/chat_frosted_backdrop.dart';
 import 'package:Kelivo/shared/widgets/export_capture_scope.dart';
 import 'markdown_surface_scope.dart';
@@ -18,7 +20,7 @@ MarkstreamTheme mapMarkdownTheme(
 ) {
   var scheme = Theme.of(context).colorScheme;
   final family = settings.appFontFamily;
-  final body =
+  var body =
       (baseStyle ?? Theme.of(context).textTheme.bodyMedium ?? const TextStyle())
           .copyWith(
             fontFamily: family == null || family.isEmpty
@@ -35,6 +37,9 @@ MarkstreamTheme mapMarkdownTheme(
                     : .05),
             color: DefaultTextStyle.of(context).style.color ?? scheme.onSurface,
           );
+  if (context.watch<RyanChatTypeface?>() case final typeface?) {
+    body = applyRyanChatTypeface(body, typeface);
+  }
   final desktop =
       defaultTargetPlatform == TargetPlatform.linux ||
       defaultTargetPlatform == TargetPlatform.macOS ||

@@ -5883,5 +5883,14 @@
   "ryanConversationPersonaHint": "df64c2bc7951d09687f987034356fc871bea0d75bc81f56b4dc428269afcf841",
   "ryanAssistantPromptTitle": "c68b2899c8508d03f08dfb6e28860a219c14c36db5a80099c75767f5d99e819e",
   "ryanAssistantPromptHelp": "9636cf8d38fc68d8605b4d4bf4f47ee49a4c852f191b9ade9e74c9b291f28846",
-  "ryanAssistantPromptExample": "2660d51f5a2ea0c763c685f13210a18da90aa47b133ef616aba3cc3a6909a4a5"
+  "ryanAssistantPromptExample": "2660d51f5a2ea0c763c685f13210a18da90aa47b133ef616aba3cc3a6909a4a5",
+  "ryanChatFonts": "49f72080f2613874b18f3f9e01649d1734817a0d8fa3035d693032579a11ea6f",
+  "ryanChatFontChinese": "2ab7c3e326244610539914a8de6ab2bf192950995814a55e21653aa14e5a0374",
+  "ryanChatFontEnglish": "184f662acb37f1c2c8fc4b92d0e16312c230efacafc26b0f7f66004c43784276",
+  "ryanChatFontFollowDefault": "efeb874c38c39435289cc0b9a7091cdf2933d3046bd35502efc49ddd0bfa74db",
+  "ryanChatFontFollowChinese": "e7e6acd225099ed00968bee695de2dcf68450a3f913db4d53ac1dc5b60a0e99d",
+  "ryanChatFontImport": "9d32ca0783dd446a980aa3d5e1f0cd155bd46af36871b5c7308aed1b82602431",
+  "ryanChatFontImportFailed": "e763bc9dc872887d6ca28215087c4ef529109def1d4a2d06f3576216b9d2fc47",
+  "ryanChatFontWenKai": "a18bef008074d68748a0d1eb6f9f7242ab0cdf5135b1a7f9b232a1cc3142b2d9",
+  "ryanChatFontSerif": "0aeef3b3f52643d90a3d29f3368bac6a81a789eeb0d9c2011fbfbae924667554"
 }

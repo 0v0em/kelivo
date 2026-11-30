@@ -35437,6 +35437,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Example: Be my English coach. Correct one mistake at a time.'**
   String get ryanAssistantPromptExample;
+
+  /// Title of the font picker in Ryan personalization.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat fonts'**
+  String get ryanChatFonts;
+
+  /// Tab for Chinese fonts in the Ryan chat font picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese'**
+  String get ryanChatFontChinese;
+
+  /// Tab for English fonts in the Ryan chat font picker.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get ryanChatFontEnglish;
+
+  /// Font option that inherits the global chat font for the current script.
+  ///
+  /// In en, this message translates to:
+  /// **'Use global setting'**
+  String get ryanChatFontFollowDefault;
+
+  /// Option to render English using the selected Chinese font and its fallbacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Chinese font'**
+  String get ryanChatFontFollowChinese;
+
+  /// Action to select a local font file for chat personalization.
+  ///
+  /// In en, this message translates to:
+  /// **'Import font'**
+  String get ryanChatFontImport;
+
+  /// Error displayed when a user-selected local chat font cannot be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import the font. Choose a valid font file.'**
+  String get ryanChatFontImportFailed;
+
+  /// Name of the bundled LXGW WenKai Lite typeface.
+  ///
+  /// In en, this message translates to:
+  /// **'LXGW WenKai Lite'**
+  String get ryanChatFontWenKai;
+
+  /// Name of the bundled Source Han Serif typeface.
+  ///
+  /// In en, this message translates to:
+  /// **'Source Han Serif'**
+  String get ryanChatFontSerif;
 }
 
 class _AppLocalizationsDelegate
