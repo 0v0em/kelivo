@@ -483,14 +483,6 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
       children: [
         _iosSwitchRow(
           context,
-          icon: Lucide.User,
-          label: l10n.displaySettingsPageShowUserAvatarTitle,
-          value: settings.showUserAvatar,
-          onChanged: settings.setShowUserAvatar,
-        ),
-        _iosDivider(context),
-        _iosSwitchRow(
-          context,
           icon: Lucide.clock,
           label: l10n.ryanAssistantTimestamps,
           value: settings.showMessageTimestamps,

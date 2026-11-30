@@ -17,14 +17,13 @@ void main() {
     SharedPreferences.setMockInitialValues(const {});
   });
 
-  testWidgets('Ryan can restore the avatar and the message timestamps', (
+  testWidgets('Ryan preferences show timestamps and omit the avatar switch', (
     tester,
   ) async {
     final preferences = createBusinessTestPreferences();
     final settings = SettingsProvider(preferences);
     addTearDown(settings.dispose);
     await settings.loaded;
-    expect(settings.showUserAvatar, isFalse);
     expect(settings.showUserTimestamp, isFalse);
     expect(settings.showModelTimestamp, isFalse);
     expect(settings.showUserMessageActions, isFalse);
@@ -43,10 +42,12 @@ void main() {
     final labels = AppLocalizations.of(
       tester.element(find.byType(DisplaySettingsPage)),
     )!;
-    await tester.tap(find.text(labels.displaySettingsPageShowUserAvatarTitle));
+    expect(
+      find.text(labels.displaySettingsPageShowUserAvatarTitle),
+      findsNothing,
+    );
     await tester.tap(find.text(labels.ryanAssistantTimestamps));
     await tester.pumpAndSettle();
-    expect(settings.showUserAvatar, isTrue);
     expect(settings.showUserTimestamp, isTrue);
     expect(settings.showModelTimestamp, isTrue);
 

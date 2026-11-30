@@ -8,6 +8,7 @@ import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/features/settings/pages/ryan_personalization_page.dart';
 import 'package:Kelivo/features/settings/pages/settings_page.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
+import 'package:Kelivo/shared/widgets/ios_settings_rows.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,7 +68,7 @@ class _ChatFontPicker extends FilePicker {
 
 void main() {
   testWidgets(
-    'Ryan personalizes wallpaper and bubble backgrounds in settings',
+    'Ryan personalizes chat appearance and avatar visibility in settings',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final (
@@ -82,6 +83,7 @@ void main() {
         final settings = SettingsProvider(fixture.preferences);
         await assistants.loaded;
         await settings.loaded;
+        await settings.setShowUserAvatar(true);
         await assistants.addAssistant(name: 'Current assistant');
         final otherId = await assistants.addAssistant(name: 'Other assistant');
         final file = await fixture.file(
@@ -147,6 +149,19 @@ void main() {
       )!;
       await tapAndWaitForWallpaper(l10n.assistantEditClearButton);
       expect(assistants.getById(currentId)?.background ?? '', isEmpty);
+
+      final avatarLabel = l10n.displaySettingsPageShowUserAvatarTitle;
+      final avatarRow = find.byWidgetPredicate(
+        (widget) => widget is IosSwitchRow && widget.label == avatarLabel,
+      );
+      expect(tester.widget<IosSwitchRow>(avatarRow).value, isTrue);
+      await tester.runAsync(() async {
+        await tester.tap(find.text(avatarLabel));
+        await fixture.preferences.flushPendingWrites();
+      });
+      await tester.pumpAndSettle();
+      expect(settings.showUserAvatar, isFalse);
+      expect(tester.widget<IosSwitchRow>(avatarRow).value, isFalse);
 
       await tester.tap(find.text('Chat bubble background'));
       await tester.pumpAndSettle();

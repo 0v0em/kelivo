@@ -10,6 +10,7 @@ import '../../../l10n/app_localizations_zh.dart';
 
 enum SettingsSearchDestination {
   display,
+  personalization,
   colorMode,
   languages,
   theme,
@@ -51,6 +52,7 @@ enum SettingsSearchDestination {
 extension SettingsSearchDestinationDetails on SettingsSearchDestination {
   String title(AppLocalizations l) => switch (this) {
     SettingsSearchDestination.display => l.settingsPageDisplay,
+    SettingsSearchDestination.personalization => l.ryanPersonalization,
     SettingsSearchDestination.colorMode => l.settingsPageColorMode,
     SettingsSearchDestination.languages => l.ryanLanguageTools,
     SettingsSearchDestination.theme => l.displaySettingsPageThemeSettingsTitle,
@@ -97,6 +99,7 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
 
   IconData get icon => switch (this) {
     SettingsSearchDestination.display => LucideIcons.monitor,
+    SettingsSearchDestination.personalization => LucideIcons.palette,
     SettingsSearchDestination.colorMode => LucideIcons.sunMoon,
     SettingsSearchDestination.languages => LucideIcons.languages,
     SettingsSearchDestination.theme => LucideIcons.palette,
@@ -137,6 +140,7 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
 
   bool get isAvailableInRyan => switch (this) {
     SettingsSearchDestination.display ||
+    SettingsSearchDestination.personalization ||
     SettingsSearchDestination.colorMode ||
     SettingsSearchDestination.languages ||
     SettingsSearchDestination.assistant ||
@@ -257,7 +261,6 @@ class SettingsSearchIndex {
               'display',
               'displaySettingsPageChatFontSizeTitle',
               'displaySettingsPageAutoScrollEnableTitle',
-              'ryanUserAvatar',
               'ryanMessageTimes',
               'ryanChatNavigation',
               'ryanChatUsage',
@@ -306,7 +309,7 @@ class SettingsSearchIndex {
       );
       add(
         'ryanUserAvatar',
-        SettingsSearchDestination.display,
+        SettingsSearchDestination.personalization,
         (l) => l.displaySettingsPageShowUserAvatarTitle,
         keywords: 'avatar profile 头像 頭像',
       );

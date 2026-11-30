@@ -36,6 +36,9 @@ void main() {
     expect(ids, isNot(contains('toolSchemas')));
     expect(ids, isNot(contains('displaySettingsPageAppFontTitle')));
     expect(index.search('时间戳').first.id, 'ryanMessageTimes');
+    final avatar = index.search('显示用户头像').single;
+    expect(avatar.destination, SettingsSearchDestination.personalization);
+    expect(avatar.path, [en.settingsPageTitle, en.ryanPersonalization]);
   }, skip: !AppBrand.isVio);
 
   test('exact setting names rank first; all query words must match', () {

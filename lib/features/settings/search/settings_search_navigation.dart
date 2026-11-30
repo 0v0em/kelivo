@@ -1,4 +1,5 @@
 import '../pages/ryan_language_page.dart';
+import '../pages/ryan_personalization_page.dart';
 import '../../../core/app_brand.dart';
 import 'package:flutter/material.dart';
 
@@ -42,6 +43,8 @@ Future<void> openMobileSettingsSearchResult(
   if (AppBrand.isVio && !item.destination.isAvailableInRyan) return;
   final Widget page = switch (item.destination) {
     SettingsSearchDestination.display => const DisplaySettingsPage(),
+    SettingsSearchDestination.personalization =>
+      const RyanPersonalizationPage(),
     SettingsSearchDestination.languages => const RyanLanguagePage(),
     SettingsSearchDestination.theme => const ThemeSettingsPage(),
     SettingsSearchDestination.themeAdvanced =>

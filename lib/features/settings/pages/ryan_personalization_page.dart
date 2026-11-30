@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../../core/models/conversation_appearance.dart';
 import '../../../core/models/conversation_prompt_settings.dart';
 import '../../../core/providers/assistant_provider.dart';
+import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
@@ -24,6 +25,7 @@ import '../../chat/widgets/chat_assistant_background.dart';
 import '../../chat/widgets/chat_wallpaper_image.dart';
 import '../../home/widgets/conversation_system_prompt_editor.dart';
 import '../widgets/custom_theme_widgets.dart';
+import '../widgets/settings_search_target.dart';
 import 'message_style_settings_page.dart';
 import 'ryan_chat_fonts_page.dart';
 
@@ -93,6 +95,10 @@ class RyanPersonalizationPage extends StatelessWidget {
       );
     }
     final assistants = context.watch<AssistantProvider>();
+    final showUserAvatar = context.select<SettingsProvider, bool>(
+      (settings) => settings.showUserAvatar,
+    );
+    final avatarLabel = l10n.displaySettingsPageShowUserAvatarTitle;
     final assistant = assistants.currentAssistant;
     final hasWallpaper =
         (assistant?.background?.trim().isNotEmpty ?? false) ||
@@ -159,6 +165,19 @@ class RyanPersonalizationPage extends StatelessWidget {
                 ),
                 const IosRowDivider(),
                 _chatFontsRow(context),
+                const IosRowDivider(),
+                SettingsSearchTarget.wrap(
+                  context,
+                  avatarLabel,
+                  IosSwitchRow(
+                    icon: Lucide.User,
+                    label: avatarLabel,
+                    value: showUserAvatar,
+                    onChanged: context
+                        .read<SettingsProvider>()
+                        .setShowUserAvatar,
+                  ),
+                ),
               ],
             ),
           ],
