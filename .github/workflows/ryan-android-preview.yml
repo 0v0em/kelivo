@@ -1,89 +1,31 @@
-name: Ryan Android 10016 build
-
+name: Transfer Ryan Android 10016 build
 on:
   push:
     branches: [codex/ryan-android-10016-build]
 
-concurrency:
-  group: ryan-android-10016-build
-  cancel-in-progress: false
-
 permissions:
-  contents: read
+  actions: read
+  contents: write
 
 jobs:
-  build:
+  transfer:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          ref: 8f9945a96cf00824f94bc0db3d72870d8dea1d5a
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.47.6'
-          channel: stable
-          cache: true
-      - name: Install Android build tools
-        run: |
-          set -euo pipefail
-          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$sdkmanager" --licenses < <(yes) > /dev/null
-          "$sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
-      - name: Set Android version code
-        id: version
-        run: echo "code=10016" >> "$GITHUB_OUTPUT"
-      - name: Build Android APK
-        id: apk
-        env:
-          SIGNING_STORE_BASE64: ${{ secrets.FORK_ANDROID_KEYSTORE_BASE64 }}
-          SIGNING_PASSWORD: ${{ secrets.FORK_ANDROID_KEYSTORE_PASSWORD }}
-          VERSION_CODE: ${{ steps.version.outputs.code }}
-        run: |
-          set -euo pipefail
-          umask 077
-          if [[ -n "$SIGNING_STORE_BASE64" && -n "$SIGNING_PASSWORD" ]]; then
-            keyfile="$RUNNER_TEMP/kelivo-android.p12"
-            trap 'rm -f -- "$keyfile" android/key.properties' EXIT
-            printf '%s' "$SIGNING_STORE_BASE64" | base64 --decode > "$keyfile"
-            printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=kelivo-android\nkeyPassword=%s\n' \
-              "$keyfile" "$SIGNING_PASSWORD" "$SIGNING_PASSWORD" > android/key.properties
-          elif [[ -z "$SIGNING_STORE_BASE64" && -z "$SIGNING_PASSWORD" ]]; then
-            echo '::notice::No signing secrets configured. Keeping this build as an unsigned Actions artifact.'
-            export KELIVO_UNSIGNED_CI_BUILD=true
-          else
-            echo 'Configure both dedicated signing secrets together.' >&2
-            exit 1
-          fi
-          unset SIGNING_STORE_BASE64 SIGNING_PASSWORD
-
-          flutter pub get --enforce-lockfile
-          bash tool/build_fork_android.sh "$VERSION_CODE" android-arm64
-          mkdir -p release
-          apk="Ryan-Android-$VERSION_CODE-arm64.apk"
-          if [[ "${KELIVO_UNSIGNED_CI_BUILD:-}" == 'true' ]]; then
-            apk="Ryan-Android-$VERSION_CODE-arm64-unsigned.apk"
-            cp build/app/outputs/flutter-apk/app-release.apk "release/$apk"
-          else
-            cp build/app/outputs/flutter-apk/app-release.apk "release/$apk"
-            signature=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "release/$apk")
-            [[ "$signature" == *'828186ea88bdad0b1e9f717c1a06323e59bc0a7021cd2a92720553fb91041ffd'* ]]
-            echo 'signed=true' >> "$GITHUB_OUTPUT"
-          fi
-          actual_package=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump packagename "release/$apk")
-          [[ "$actual_package" == 'com.psyche.kelivo.fork_0v0em' ]]
-          badging=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "release/$apk")
-          [[ "$badging" == *"application-label:'Ryan'"* ]]
-          (cd release && sha256sum "$apk" > "$apk.sha256")
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: ryan-android-10016
-          path: release/
-          if-no-files-found: error
-          compression-level: 0
-
+          run-id: '46438213937'
+          github-token: ${{ github.token }}
+          path: release
+      - name: Stage build for signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          (cd release && sha256sum --check -- ./*.sha256)
+          gh release create android-10016 release/* \
+            --draft --prerelease --latest=false \
+            --target 8f9945a96cf00824f94bc0db3d72870d8dea1d5a \
+            --title 'Ryan Android 10016 预览版' \
+            --notes '构建产物等待签名和校验。'
