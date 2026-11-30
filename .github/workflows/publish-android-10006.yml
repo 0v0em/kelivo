@@ -1,0 +1,53 @@
+name: Publish verified Android 10006
+
+on:
+  push:
+    branches: [codex/publish-android-10006]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '46370222825'
+          name: kelivo-android-release
+          path: ${{ runner.temp }}/kelivo
+      - name: Apply local signature and verify the result
+        working-directory: ${{ runner.temp }}/kelivo
+        run: |
+          set -euo pipefail
+          apk=Ryan-Android-10006.apk
+          sha256sum --check Ryan-Android-10006-unsigned.apk.sha256
+          mv Ryan-Android-10006-unsigned.apk "$apk"
+          git apply --binary -p2 "$GITHUB_WORKSPACE/tool/android-10006-release/signature.patch"
+          printf '%s  %s\n' 41a0675405806030b3fac5ea0a7b509ec9a9bb185aad96d13c0b5c5801b3540e "$apk" > "$apk.sha256"
+          sha256sum --check "$apk.sha256"
+
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$build_tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses < <(yes) > /dev/null
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+          fi
+          signature=$("$build_tools/apksigner" verify --print-certs "$apk")
+          [[ "$signature" == *'828186ea88bdad0b1e9f717c1a06323e59bc0a7021cd2a92720553fb91041ffd'* ]]
+          [[ "$("$build_tools/aapt2" dump packagename "$apk")" == 'com.psyche.kelivo.fork_0v0em' ]]
+          "$build_tools/zipalign" -c -P 16 4 "$apk"
+      - name: Publish signed APK and checksum
+        working-directory: ${{ runner.temp }}/kelivo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create android-10006 Ryan-Android-10006.apk Ryan-Android-10006.apk.sha256 \
+            --target ba1992ea18eaa84de316ea6da6f6d9953f1e7466 --latest \
+            --title 'Ryan Android 10006' \
+            --notes-file "$GITHUB_WORKSPACE/tool/android-10006-release/notes.md"
