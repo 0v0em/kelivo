@@ -35287,6 +35287,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Used to edit images or create from a reference image. Choose Auto to use a compatible model.'**
   String get creationDefaultImageEditHelp;
+
+  /// Settings entry and page title for globally allowing Ryan to select tools as needed.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic tools'**
+  String get automaticToolsTitle;
+
+  /// Section heading above per-conversation tool switches. The model decides whether to call each allowed tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get automaticToolsMode;
+
+  /// Name of the web search tool in global settings and per-conversation switches.
+  ///
+  /// In en, this message translates to:
+  /// **'Web search'**
+  String get automaticToolsSearch;
+
+  /// Name of the read-only tool limited to files the user attaches to the current message.
+  ///
+  /// In en, this message translates to:
+  /// **'Read selected files'**
+  String get automaticToolsSelectedFiles;
+
+  /// Help under the global selected-files tool switch explaining on-demand reading of current message attachments.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the model read the files attached to this message when it needs them.'**
+  String get automaticToolsSelectedFilesHint;
 }
 
 class _AppLocalizationsDelegate

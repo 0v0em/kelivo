@@ -7160,5 +7160,10 @@
   "ryanGlobalChatModel": "聊天默认模型",
   "ryanGlobalImageModel": "图片模型",
   "creationDefaultImageEdit": "图片编辑模型",
-  "creationDefaultImageEditHelp": "用于修改图片或基于参考图创作。自动模式会选择兼容的模型。"
+  "creationDefaultImageEditHelp": "用于修改图片或基于参考图创作。自动模式会选择兼容的模型。",
+  "automaticToolsTitle": "自动选工具",
+  "automaticToolsMode": "自动",
+  "automaticToolsSearch": "联网搜索",
+  "automaticToolsSelectedFiles": "读取所选文件",
+  "automaticToolsSelectedFilesHint": "模型需要时才读取随本条消息发送的文件。"
 }

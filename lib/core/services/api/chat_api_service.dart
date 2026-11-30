@@ -376,6 +376,7 @@ class ChatApiService {
     String? serviceTier,
     bool ocrActive = false,
     BuiltInToolMode builtInToolMode = BuiltInToolMode.configured,
+    bool webSearchPaused = false,
     bool skipImageParsing = false,
     bool parseMarkdownImageLinks = true,
     // Disallow media, tools and body overrides for detached text generation.
@@ -437,6 +438,18 @@ class ChatApiService {
         BuiltInToolsHelper.removeToolOverrides(body, config);
         extraBody = body;
         config = _withoutBuiltInTools(config, modelId);
+      }
+      if (!textOnly && webSearchPaused) {
+        final body = customBody(config, modelId, assistantBody: extraBody);
+        BuiltInToolsHelper.removeSearchOverrides(body, config);
+        extraBody = body;
+        config = BuiltInToolsHelper.withoutWebSearch(config, modelId);
+        tools = tools
+            ?.where((tool) => !BuiltInToolsHelper.isSearchDefinition(tool))
+            .toList();
+        if (builtInToolMode == BuiltInToolMode.searchOnly) {
+          builtInToolMode = BuiltInToolMode.none;
+        }
       }
       if (config.oauthProvider == OAuthProvider.chatgpt) stream = true;
       config = config.forModelProtocol(modelId);

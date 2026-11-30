@@ -19638,4 +19638,20 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get creationDefaultImageEditHelp =>
       '이미지를 편집하거나 참조 이미지로 생성할 때 사용해요. 자동으로 설정하면 호환 모델을 선택해요.';
+
+  @override
+  String get automaticToolsTitle => '자동 도구 선택';
+
+  @override
+  String get automaticToolsMode => '자동';
+
+  @override
+  String get automaticToolsSearch => '웹 검색';
+
+  @override
+  String get automaticToolsSelectedFiles => '선택한 파일 읽기';
+
+  @override
+  String get automaticToolsSelectedFilesHint =>
+      '모델이 필요할 때 이 메시지에 첨부한 파일을 읽습니다.';
 }

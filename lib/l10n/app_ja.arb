@@ -5858,5 +5858,10 @@
   "ryanGlobalChatModel": "既定のチャットモデル",
   "ryanGlobalImageModel": "画像モデル",
   "creationDefaultImageEdit": "画像編集モデル",
-  "creationDefaultImageEditHelp": "画像の編集や参照画像を使った生成に使用します。自動にすると対応するモデルが選ばれます。"
+  "creationDefaultImageEditHelp": "画像の編集や参照画像を使った生成に使用します。自動にすると対応するモデルが選ばれます。",
+  "automaticToolsTitle": "ツールの自動選択",
+  "automaticToolsMode": "自動",
+  "automaticToolsSearch": "ウェブ検索",
+  "automaticToolsSelectedFiles": "選択したファイルを読む",
+  "automaticToolsSelectedFilesHint": "必要なときに、モデルがこのメッセージの添付ファイルを読み取ります。"
 }

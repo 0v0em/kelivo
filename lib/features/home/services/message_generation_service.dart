@@ -56,6 +56,8 @@ import 'context_assembly.dart';
 import 'context_usage_service.dart';
 import 'message_builder_service.dart';
 import 'tool_approval_service.dart';
+import 'tool_handler_service.dart';
+import 'selected_files_tool.dart';
 import '../utils/model_display_helper.dart';
 
 /// Callback types for UI updates from MessageGenerationService
@@ -299,16 +301,21 @@ class MessageGenerationService {
       currentConversationId: currentConversation?.id,
     );
 
-    final hasBuiltInSearch = messageBuilderService.hasBuiltInSearch(
-      settings,
-      providerKey,
-      modelId,
-    );
+    final hasBuiltInSearch =
+        !ToolHandlerService.webSearchPaused(promptConversation) &&
+        messageBuilderService.hasBuiltInSearch(settings, providerKey, modelId);
     messageBuilderService.injectSearchPrompt(
       apiMessages,
       settings,
       assistant,
       hasBuiltInSearch,
+      searchAvailable:
+          ModelSpecResolver.instance.spec(cfg, modelId).supportsTool &&
+          ToolHandlerService.searchAvailable(
+            settings,
+            assistant,
+            promptConversation,
+          ),
     );
     await messageBuilderService.injectInstructionPrompts(
       apiMessages,
@@ -786,14 +793,13 @@ class MessageGenerationService {
     );
     final cfg = packed.cfg;
     final apiMessages = packed.apiMessages;
-    final toolDefs = packed.toolDefs;
+    final toolDefs = [...packed.toolDefs];
     final hasBuiltInSearch = packed.hasBuiltInSearch;
     final workspaceContext = packed.workspaceContext;
     final mcpRouteSnapshot = packed.mcpRouteSnapshot;
     final workspaceAttachments = packed.workspaceAttachments;
-    final nativePdfInput = ModelSpecResolver.instance
-        .spec(cfg, modelId)
-        .supportsPdfInput;
+    final model = ModelSpecResolver.instance.spec(cfg, modelId);
+    final nativePdfInput = model.supportsPdfInput;
     final sandboxDataFiles = BuiltInToolsHelper.sendsDataFilesToSandbox(
       cfg: cfg,
       modelId: modelId,
@@ -811,6 +817,50 @@ class MessageGenerationService {
     final localAttachments = <String, AttachmentInfo>{
       for (final file in workspaceAttachments) file.sourceUri: file,
     };
+    SelectedFilesTool? selectedFiles;
+    if (model.supportsTool &&
+        !sandboxDataFiles &&
+        !hasWorkspaceFileTools &&
+        requiredAttachmentMessageId != null &&
+        ToolHandlerService.selectedFilesAvailable(
+          settings,
+          currentConversation == null
+              ? null
+              : chatService.getConversation(currentConversation.id),
+        )) {
+      final source = requestMessages
+          .where(
+            (message) =>
+                message.id == requiredAttachmentMessageId &&
+                message.role == 'user' &&
+                message.conversationId == currentConversation?.id,
+          )
+          .firstOrNull;
+      if (source != null &&
+          apiMessages.any(
+            (message) =>
+                message[MessageBuilderService.internalRevisionIdKey] ==
+                source.id,
+          )) {
+        final documents = messageBuilderService
+            .parseInputFromMessage(source)
+            .documents
+            .where(
+              (doc) =>
+                  SelectedFilesTool.supports(doc) &&
+                  !(nativePdfInput &&
+                      isPdfMime(resolveDocumentAttachmentMime(doc))),
+            );
+        if (documents.isNotEmpty) {
+          selectedFiles = SelectedFilesTool(
+            source.id,
+            documents,
+            messageBuilderService.documentCache,
+          );
+          toolDefs.add(selectedFiles.definition);
+        }
+      }
+    }
     final indicatorMessageId =
         processingMessageId != null &&
             messageBuilderService.hasPendingAttachmentWork(
@@ -822,6 +872,7 @@ class MessageGenerationService {
               nativePdfInput: nativePdfInput,
               workspaceAttachments: localAttachments,
               useWorkspaceForDocuments: hasWorkspaceFileTools,
+              selectedFiles: selectedFiles,
             )
         ? processingMessageId
         : null;
@@ -842,6 +893,7 @@ class MessageGenerationService {
             nativePdfInput: nativePdfInput,
             workspaceAttachments: localAttachments,
             useWorkspaceForDocuments: hasWorkspaceFileTools,
+            selectedFiles: selectedFiles,
           );
     } on AttachmentReadError catch (e) {
       if (resolvedWorkspace != null &&
@@ -909,6 +961,7 @@ class MessageGenerationService {
             providerKey: providerKey,
             mcpRouteSnapshot: mcpRouteSnapshot,
             workspaceContext: workspaceContext,
+            selectedFiles: selectedFiles,
           )
         : null;
 

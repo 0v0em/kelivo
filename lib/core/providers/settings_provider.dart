@@ -736,6 +736,10 @@ class SettingsProvider extends ChangeNotifier {
   int get searchServiceSelected => _searchServiceSelected;
   bool _searchEnabled = false;
   bool get searchEnabled => _searchEnabled;
+  bool _automaticWebSearch = false;
+  bool get automaticWebSearch => _automaticWebSearch;
+  bool _automaticSelectedFiles = true;
+  bool get automaticSelectedFiles => _automaticSelectedFiles;
   bool _searchAutoTestOnLaunch = false;
   bool get searchAutoTestOnLaunch => _searchAutoTestOnLaunch;
   // follow | local | off | a search service id (see WebFetchMode)
@@ -1597,6 +1601,10 @@ class SettingsProvider extends ChangeNotifier {
     }
     _searchServiceSelected = prefs.getInt(_searchSelectedKey) ?? 0;
     _searchEnabled = prefs.getBool(_searchEnabledKey) ?? false;
+    _automaticWebSearch =
+        prefs.getBool(BusinessKeyRegistry.automaticWebSearchKey) ?? false;
+    _automaticSelectedFiles =
+        prefs.getBool(BusinessKeyRegistry.automaticSelectedFilesKey) ?? true;
     _searchAutoTestOnLaunch =
         prefs.getBool(_searchAutoTestOnLaunchKey) ?? false;
     _webFetchMode = prefs.getString(_webFetchModeKey) ?? WebFetchMode.follow;
@@ -6821,6 +6829,28 @@ Requirements:
     notifyListeners();
     final prefs = _preferences;
     await prefs.setBool(_searchEnabledKey, enabled);
+  }
+
+  Future<void> setAutomaticWebSearch(bool enabled) async {
+    if (!await _preferences.setBool(
+      BusinessKeyRegistry.automaticWebSearchKey,
+      enabled,
+    )) {
+      throw StateError('Could not save automatic web search');
+    }
+    _automaticWebSearch = enabled;
+    notifyListeners();
+  }
+
+  Future<void> setAutomaticSelectedFiles(bool enabled) async {
+    if (!await _preferences.setBool(
+      BusinessKeyRegistry.automaticSelectedFilesKey,
+      enabled,
+    )) {
+      throw StateError('Could not save automatic selected files');
+    }
+    _automaticSelectedFiles = enabled;
+    notifyListeners();
   }
 
   Future<void> setSearchAutoTestOnLaunch(bool enabled) async {

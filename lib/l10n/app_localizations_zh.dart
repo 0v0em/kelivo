@@ -19062,6 +19062,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creationDefaultImageEditHelp => '用于修改图片或基于参考图创作。自动模式会选择兼容的模型。';
+
+  @override
+  String get automaticToolsTitle => '自动选工具';
+
+  @override
+  String get automaticToolsMode => '自动';
+
+  @override
+  String get automaticToolsSearch => '联网搜索';
+
+  @override
+  String get automaticToolsSelectedFiles => '读取所选文件';
+
+  @override
+  String get automaticToolsSelectedFilesHint => '模型需要时才读取随本条消息发送的文件。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -38122,6 +38137,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get creationDefaultImageEditHelp => '用于修改图片或基于参考图创作。自动模式会选择兼容的模型。';
+
+  @override
+  String get automaticToolsTitle => '自动选工具';
+
+  @override
+  String get automaticToolsMode => '自动';
+
+  @override
+  String get automaticToolsSearch => '联网搜索';
+
+  @override
+  String get automaticToolsSelectedFiles => '读取所选文件';
+
+  @override
+  String get automaticToolsSelectedFilesHint => '模型需要时才读取随本条消息发送的文件。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -57250,4 +57280,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creationDefaultImageEditHelp => '用於修改圖片或依照參考圖創作。自動模式會選擇相容的模型。';
+
+  @override
+  String get automaticToolsTitle => '自動選工具';
+
+  @override
+  String get automaticToolsMode => '自動';
+
+  @override
+  String get automaticToolsSearch => '連網搜尋';
+
+  @override
+  String get automaticToolsSelectedFiles => '讀取所選檔案';
+
+  @override
+  String get automaticToolsSelectedFilesHint => '模型需要時才讀取隨這則訊息傳送的檔案。';
 }

@@ -19760,4 +19760,20 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get creationDefaultImageEditHelp =>
       '画像の編集や参照画像を使った生成に使用します。自動にすると対応するモデルが選ばれます。';
+
+  @override
+  String get automaticToolsTitle => 'ツールの自動選択';
+
+  @override
+  String get automaticToolsMode => '自動';
+
+  @override
+  String get automaticToolsSearch => 'ウェブ検索';
+
+  @override
+  String get automaticToolsSelectedFiles => '選択したファイルを読む';
+
+  @override
+  String get automaticToolsSelectedFilesHint =>
+      '必要なときに、モデルがこのメッセージの添付ファイルを読み取ります。';
 }

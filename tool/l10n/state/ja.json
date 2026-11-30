@@ -5858,5 +5858,10 @@
   "ryanGlobalChatModel": "a2886eb3d55c5d4a6dfbdd8048032a815bde6219b997bcc04ae62f6180acc4e7",
   "ryanGlobalImageModel": "4ab947f6016ff35bfb43ebbdcc2d051a7c90e16ea0ab3cc75ce31bce23cf1e0b",
   "creationDefaultImageEdit": "e1cb5a2630b2c8c3ee8c5194421391fc619f7a106f44eee116c501a7078967a7",
-  "creationDefaultImageEditHelp": "ba41e042281b0b289c946142781efa10d8205418be827c0700c8d2738d989613"
+  "creationDefaultImageEditHelp": "ba41e042281b0b289c946142781efa10d8205418be827c0700c8d2738d989613",
+  "automaticToolsTitle": "2a6d509f62d131f43889e4159bbcad371a932ab056a04f033e9b8019dda69f1b",
+  "automaticToolsMode": "a7073f4eb20d6d90ad127c55bc7439e401afe78f9b31dc612d71b8fd3feb2de0",
+  "automaticToolsSearch": "3d7dddb1ce658f5e67e6e55051202b5bca54a5bf04ede006a32deeba90adf708",
+  "automaticToolsSelectedFiles": "89be8a7fc7f8ae6f247e625848d8163488a5e3fcdc3d62b6fa6cf8c185616f0d",
+  "automaticToolsSelectedFilesHint": "61fa8acb32f7e74dd3cf75b4d6147535407ad95aa226c6a1b257f6c3baee3a73"
 }

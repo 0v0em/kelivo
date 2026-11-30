@@ -5858,5 +5858,10 @@
   "ryanGlobalChatModel": "Модель чата по умолчанию",
   "ryanGlobalImageModel": "Модель изображений",
   "creationDefaultImageEdit": "Модель редактирования изображений",
-  "creationDefaultImageEditHelp": "Используется для редактирования изображений и создания по образцу. В автоматическом режиме подбирается совместимая модель."
+  "creationDefaultImageEditHelp": "Используется для редактирования изображений и создания по образцу. В автоматическом режиме подбирается совместимая модель.",
+  "automaticToolsTitle": "Автовыбор инструментов",
+  "automaticToolsMode": "Автоматически",
+  "automaticToolsSearch": "Поиск в интернете",
+  "automaticToolsSelectedFiles": "Читать выбранные файлы",
+  "automaticToolsSelectedFilesHint": "Модель читает файлы, прикреплённые к этому сообщению, когда они нужны."
 }

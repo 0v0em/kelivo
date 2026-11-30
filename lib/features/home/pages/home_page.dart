@@ -2043,12 +2043,7 @@ class _HomePageState extends State<HomePage>
                 ),
           );
         } else {
-          _controller.dismissKeyboard();
-          showChatToolsSheet(
-            context,
-            assistantId: a.id,
-            conversationId: _controller.currentConversation?.id,
-          );
+          _openMobileChatTools();
         }
       },
       onLongPressTools: () {
@@ -2507,6 +2502,17 @@ class _HomePageState extends State<HomePage>
     await showLearningPromptSheet(context);
   }
 
+  Future<void> _openMobileChatTools() async {
+    final assistantId = context.read<AssistantProvider>().currentAssistantId;
+    if (assistantId == null) return;
+    _controller.dismissKeyboard();
+    await showChatToolsSheet(
+      context,
+      assistantId: assistantId,
+      conversationId: _controller.currentConversation?.id,
+    );
+  }
+
   void _toggleTools() async {
     _controller.dismissKeyboard();
     final assistantId = context.read<AssistantProvider>().currentAssistantId;
@@ -2525,6 +2531,12 @@ class _HomePageState extends State<HomePage>
               top: false,
               child: BottomToolsSheet(
                 attachmentsOnly: AppBrand.isVio,
+                onTools: AppBrand.isVio
+                    ? () async {
+                        await Navigator.of(ctx).maybePop();
+                        if (mounted) await _openMobileChatTools();
+                      }
+                    : null,
                 onPhotos: () {
                   Navigator.of(ctx).maybePop();
                   _controller.onPickPhotos();

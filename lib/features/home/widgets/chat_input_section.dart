@@ -429,6 +429,7 @@ class ChatInputSection extends StatelessWidget {
     String? mid,
   ) {
     if (pk == null || mid == null) return;
+    if (AppBrand.isVio) return;
 
     final supportsTools = isToolModel(pk, mid);
     if (!supportsTools && (a?.mcpServerIds.isNotEmpty ?? false)) {

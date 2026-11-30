@@ -23,6 +23,8 @@ final class BusinessKeyRegistry {
   static const balanceRefreshOnReplyKey = 'balance_refresh_on_reply_v1';
   static const codexClientVersionCacheKey = 'codex_client_version_v1';
   static const modelListMetadataCacheKey = 'model_list_metadata_v1';
+  static const automaticWebSearchKey = 'automatic_web_search_v1';
+  static const automaticSelectedFilesKey = 'automatic_selected_files_v1';
   static const mobileSidebarStyleKey = 'mobile_sidebar_style_v1';
   static const mobileSidebarBlockOrderKey = 'mobile_sidebar_block_order_v1';
   static const mobileSidebarEntriesKey = 'mobile_sidebar_entries_v1';
@@ -112,6 +114,8 @@ final class BusinessKeyRegistry {
     'search_enabled_v1',
     'search_auto_test_on_launch_v1',
     'search_web_fetch_v1',
+    automaticWebSearchKey,
+    automaticSelectedFilesKey,
     'tts_selected_v1',
     'tts_selected_service_id_v1',
     'tts_auto_play_assistant_replies_v1',

@@ -2,6 +2,7 @@ import '../../models/image_generation_options.dart';
 import '../../models/model_spec.dart';
 import '../../models/provider_oauth.dart';
 import '../../providers/settings_provider.dart';
+import '../model_override_payload_parser.dart';
 import '../model_spec/model_spec_resolver.dart';
 
 class BuiltInToolsRequestPayload {
@@ -206,6 +207,109 @@ abstract class BuiltInToolsHelper {
 
   static bool isOpenRouterWebPlugin(Map plugin) =>
       (plugin['id'] ?? '').toString().trim().toLowerCase() == 'web';
+
+  static ProviderConfig withoutWebSearch(ProviderConfig cfg, String modelId) {
+    final override = ModelOverridePayloadParser.modelOverride(
+      cfg.modelOverrides,
+      modelId,
+    );
+    final tools = _enabledTools(cfg, modelId)
+      ..removeAll({
+        BuiltInToolNames.search,
+        BuiltInToolNames.webFetch,
+        BuiltInToolNames.urlContext,
+      });
+    return cfg.copyWith(
+      customBody: const [],
+      modelOverrides: {
+        ...cfg.modelOverrides,
+        modelId: {...override, 'builtInTools': tools.toList()}
+          ..remove('tools')
+          ..remove('webSearch')
+          ..remove('body'),
+      },
+    );
+  }
+
+  static bool _isSearchToolName(Object? value) {
+    final name = value?.toString().toLowerCase();
+    return const {
+          'search_web',
+          'fetch_url',
+          'web_search',
+          'web_search_preview',
+          'web_fetch',
+          'x_search',
+          'url_context',
+          'vercel:perplexity_search',
+          'openrouter:web_search',
+          'openrouter:web_fetch',
+        }.contains(name) ||
+        (name?.startsWith('web_search_') ?? false) ||
+        (name?.startsWith('web_fetch_') ?? false);
+  }
+
+  static bool isSearchDefinition(Map tool) {
+    final function = tool['function'];
+    return _isSearchToolName(tool['type']) ||
+        _isSearchToolName(tool['name']) ||
+        (function is Map && _isSearchToolName(function['name'])) ||
+        const [
+          'googleSearch',
+          'google_search',
+          'googleSearchRetrieval',
+          'google_search_retrieval',
+          'urlContext',
+          'url_context',
+        ].any(tool.containsKey);
+  }
+
+  /// Applies only to this request. Saved provider and assistant settings stay intact.
+  static void removeSearchOverrides(
+    Map<String, dynamic> body,
+    ProviderConfig cfg,
+  ) {
+    for (final key in const ['tools', 'functions']) {
+      if (body[key] case final List tools) {
+        final kept = tools
+            .where((tool) => tool is! Map || !isSearchDefinition(tool))
+            .toList();
+        if (kept.length != tools.length) {
+          if (kept.isEmpty) {
+            body.remove(key);
+          } else {
+            body[key] = kept;
+          }
+        }
+      }
+    }
+    for (final key in const ['tool_choice', 'function_call']) {
+      if (body[key] case final Map choice when isSearchDefinition(choice)) {
+        body.remove(key);
+      }
+    }
+    body.remove('web_search_options');
+    body.remove('search_options');
+    body.remove('search_parameters');
+    if (body.containsKey('enable_search') || isDashScopeProvider(cfg)) {
+      body['enable_search'] = false;
+    }
+    if (body['include'] case final List include) {
+      body['include'] = include
+          .where((item) => item != 'web_search_call.action.sources')
+          .toList();
+    }
+    if (isOpenRouterProvider(cfg)) {
+      final plugins = body['plugins'];
+      body['plugins'] = [
+        if (plugins is List)
+          ...plugins.where(
+            (plugin) => plugin is! Map || !isOpenRouterWebPlugin(plugin),
+          ),
+        {'id': 'web', 'enabled': false},
+      ];
+    }
+  }
 
   static bool isDashScopeProvider(ProviderConfig? cfg) {
     if (cfg == null) return false;

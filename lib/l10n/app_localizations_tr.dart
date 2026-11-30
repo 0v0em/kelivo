@@ -20379,4 +20379,20 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get creationDefaultImageEditHelp =>
       'Görselleri düzenlemek veya referans görselden üretmek için kullanılır. Otomatik ayar uyumlu bir model seçer.';
+
+  @override
+  String get automaticToolsTitle => 'Otomatik araç seçimi';
+
+  @override
+  String get automaticToolsMode => 'Otomatik';
+
+  @override
+  String get automaticToolsSearch => 'Web araması';
+
+  @override
+  String get automaticToolsSelectedFiles => 'Seçili dosyaları oku';
+
+  @override
+  String get automaticToolsSelectedFilesHint =>
+      'Model, gerektiğinde bu mesaja eklenen dosyaları okur.';
 }

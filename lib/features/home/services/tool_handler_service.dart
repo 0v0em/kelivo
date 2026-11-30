@@ -13,6 +13,8 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 import '../../../core/models/assistant.dart';
+import '../../../core/models/conversation.dart';
+import '../../../core/models/conversation_automatic_tools.dart';
 import '../../../core/models/reasoning_request.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/environment_provider.dart';
@@ -46,6 +48,7 @@ import '../../../core/providers/workspace_provider.dart';
 import 'ask_user_interaction_service.dart';
 import 'built_in_tool_names.dart';
 import 'local_tools_service.dart';
+import 'selected_files_tool.dart';
 import 'tool_approval_service.dart';
 
 /// 工具调用处理服务
@@ -59,6 +62,35 @@ class ToolHandlerService {
 
   /// Build context (used for accessing providers)
   final BuildContext contextProvider;
+
+  static bool webSearchPaused(Conversation? conversation) =>
+      AppBrand.isVio &&
+      ConversationAutomaticTools.isPaused(
+        conversation?.extras,
+        AutomaticChatTool.webSearch,
+      );
+
+  static bool searchAvailable(
+    SettingsProvider settings,
+    Assistant? assistant,
+    Conversation? conversation,
+  ) =>
+      !webSearchPaused(conversation) &&
+      settings.searchServices.isNotEmpty &&
+      (assistant?.searchEnabled == true ||
+          (AppBrand.isVio && settings.automaticWebSearch));
+
+  static bool selectedFilesAvailable(
+    SettingsProvider settings,
+    Conversation? conversation,
+  ) =>
+      AppBrand.isVio &&
+      settings.automaticSelectedFiles &&
+      conversation != null &&
+      !ConversationAutomaticTools.isPaused(
+        conversation.extras,
+        AutomaticChatTool.selectedFiles,
+      );
 
   WorkspaceToolsService _workspaceTools() {
     try {
@@ -336,12 +368,16 @@ class ToolHandlerService {
     );
     final canImageInput = model.spec.supportsImageInput;
 
-    // Search tool (skip when Gemini built-in search is active)
-    if (assistant?.searchEnabled == true &&
+    final conversation = conversationId == null
+        ? null
+        : contextProvider.read<ChatService?>()?.getConversation(conversationId);
+    // Keep the existing provider-native search when the user enabled it.
+    if (searchAvailable(settings, assistant, conversation) &&
         !hasBuiltInSearch &&
         supportsTools) {
       toolDefs.add(SearchToolService.getToolDefinition());
-      if (settings.webFetchMode != WebFetchMode.off &&
+      if (assistant?.searchEnabled == true &&
+          settings.webFetchMode != WebFetchMode.off &&
           !native_tools.BuiltInToolsHelper.isBuiltInFetchEnabled(
             cfg: settings.getProviderConfig(providerKey),
             modelId: modelId,
@@ -545,6 +581,7 @@ class ToolHandlerService {
     String? providerKey,
     McpToolRouteSnapshot? mcpRouteSnapshot,
     WorkspaceToolContext? workspaceContext,
+    SelectedFilesTool? selectedFiles,
   }) {
     final mcp = contextProvider.read<McpProvider>();
     final toolSvc = contextProvider.read<McpToolService>();
@@ -808,14 +845,60 @@ class ToolHandlerService {
             return await approveAndExecuteMcp(name, args, permission);
           }
 
-          // Search tool
-          if (name == SearchToolService.toolName &&
-              assistant?.searchEnabled == true) {
-            final q = (args['query'] ?? '').toString();
-            return await SearchToolService.executeSearch(q, settings);
+          final conversation = conversationId == null
+              ? null
+              : permissionChat?.getConversation(conversationId);
+          final currentAssistant = assistant == null
+              ? null
+              : assistantProvider.getById(assistant.id);
+          final declarations = RequestToolDeclarations.current;
+          final declared =
+              declarations == null || declarations.advertisedName(name) != null;
+          String disabled() => _toolError(
+            error: 'tool_disabled',
+            message: 'This tool is disabled for this conversation.',
+            tool: name,
+          );
+          if (name == SelectedFilesTool.name) {
+            if (selectedFiles == null || !declared) return disabled();
+            return await selectedFiles.read(
+              args,
+              textLimitBytes: settings.textAttachmentLimitBytes,
+              isAllowed: () =>
+                  conversationId != null &&
+                  selectedFilesAvailable(
+                    settings,
+                    permissionChat?.getConversation(conversationId),
+                  ),
+            );
           }
-          if (name == WebFetchToolService.toolName &&
-              assistant?.searchEnabled == true) {
+          // Recheck the live conversation even during multi-round requests.
+          if (name == SearchToolService.toolName) {
+            if (!declared ||
+                conversationId != null && conversation == null ||
+                !searchAvailable(settings, currentAssistant, conversation)) {
+              return disabled();
+            }
+            final query = args['query'];
+            if (query is! String || query.trim().isEmpty) {
+              return _toolError(
+                error: 'invalid_arguments',
+                message: 'Provide a search query.',
+                tool: name,
+              );
+            }
+            return await SearchToolService.executeSearch(
+              query.trim(),
+              settings,
+            );
+          }
+          if (name == WebFetchToolService.toolName) {
+            if (!declared ||
+                conversationId != null && conversation == null ||
+                currentAssistant?.searchEnabled != true ||
+                webSearchPaused(conversation)) {
+              return disabled();
+            }
             return await WebFetchToolService.executeFetch(args, settings);
           }
 

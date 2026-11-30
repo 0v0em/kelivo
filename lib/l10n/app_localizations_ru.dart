@@ -20620,4 +20620,20 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get creationDefaultImageEditHelp =>
       'Используется для редактирования изображений и создания по образцу. В автоматическом режиме подбирается совместимая модель.';
+
+  @override
+  String get automaticToolsTitle => 'Автовыбор инструментов';
+
+  @override
+  String get automaticToolsMode => 'Автоматически';
+
+  @override
+  String get automaticToolsSearch => 'Поиск в интернете';
+
+  @override
+  String get automaticToolsSelectedFiles => 'Читать выбранные файлы';
+
+  @override
+  String get automaticToolsSelectedFilesHint =>
+      'Модель читает файлы, прикреплённые к этому сообщению, когда они нужны.';
 }

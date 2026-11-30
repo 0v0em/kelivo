@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/app_brand.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/search/search_service.dart';
 import '../../../core/services/search/web_fetch_service.dart';
@@ -165,7 +166,11 @@ class _SearchServicesPageState extends State<SearchServicesPage> {
             onTap: () => Navigator.of(context).maybePop(),
           ),
         ),
-        title: Text(l10n.searchServicesPageTitle),
+        title: Text(
+          AppBrand.isVio
+              ? l10n.automaticToolsTitle
+              : l10n.searchServicesPageTitle,
+        ),
         actions: [
           Tooltip(
             message: l10n.searchServicesPageAddProvider,
@@ -182,6 +187,10 @@ class _SearchServicesPageState extends State<SearchServicesPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
+          if (AppBrand.isVio) ...[
+            _automaticToolsSettings(context),
+            const SizedBox(height: 16),
+          ],
           _sectionHeader(
             l10n.searchServicesPageSearchProviders,
             cs,
@@ -214,6 +223,82 @@ class _SearchServicesPageState extends State<SearchServicesPage> {
           _buildCommonOptionsSection(context),
         ],
       ),
+    );
+  }
+
+  Widget _automaticToolsSettings(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    final l10n = AppLocalizations.of(context)!;
+    Future<void> save(Future<void> Function(bool) change, bool value) async {
+      try {
+        await change(value);
+      } catch (_) {
+        if (context.mounted) {
+          showAppSnackBar(
+            context,
+            message: l10n.toolPermissionSaveFailed,
+            type: NotificationType.error,
+          );
+        }
+      }
+    }
+
+    return SectionCard(
+      children: [
+        ListTile(
+          leading: const Icon(Lucide.Globe),
+          title: Text(l10n.automaticToolsSearch),
+          trailing: IosSwitch(
+            key: const ValueKey('global-automatic-search'),
+            value: settings.automaticWebSearch,
+            onChanged: _services.isEmpty
+                ? null
+                : (value) => save(settings.setAutomaticWebSearch, value),
+          ),
+        ),
+        if (_services.isNotEmpty)
+          ListTile(
+            title: Text(l10n.settingsPageSearch),
+            subtitle: Text(
+              SearchService.getService(
+                _services[_selectedIndex.clamp(0, _services.length - 1)],
+              ).name,
+            ),
+            trailing: const Icon(Lucide.ChevronRight),
+            onTap: () async {
+              final picked = await showOptionSheet<int>(
+                context,
+                title: l10n.settingsPageSearch,
+                selected: _selectedIndex,
+                items: [
+                  for (final (index, service) in _services.indexed)
+                    OptionSheetItem(
+                      value: index,
+                      icon: Lucide.Globe,
+                      label: SearchService.getService(service).name,
+                    ),
+                ],
+              );
+              if (!mounted || picked == null) return;
+              await settings.setSearchServiceSelected(picked);
+              if (mounted) {
+                setState(() => _selectedIndex = settings.searchServiceSelected);
+              }
+            },
+          ),
+        _iosDivider(context),
+        ListTile(
+          leading: const Icon(Lucide.FileText),
+          title: Text(l10n.automaticToolsSelectedFiles),
+          subtitle: Text(l10n.automaticToolsSelectedFilesHint),
+          trailing: IosSwitch(
+            key: const ValueKey('global-automatic-files'),
+            value: settings.automaticSelectedFiles,
+            onChanged: (value) =>
+                save(settings.setAutomaticSelectedFiles, value),
+          ),
+        ),
+      ],
     );
   }
 

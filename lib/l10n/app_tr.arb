@@ -5858,5 +5858,10 @@
   "ryanGlobalChatModel": "Varsayılan sohbet modeli",
   "ryanGlobalImageModel": "Görsel modeli",
   "creationDefaultImageEdit": "Görsel düzenleme modeli",
-  "creationDefaultImageEditHelp": "Görselleri düzenlemek veya referans görselden üretmek için kullanılır. Otomatik ayar uyumlu bir model seçer."
+  "creationDefaultImageEditHelp": "Görselleri düzenlemek veya referans görselden üretmek için kullanılır. Otomatik ayar uyumlu bir model seçer.",
+  "automaticToolsTitle": "Otomatik araç seçimi",
+  "automaticToolsMode": "Otomatik",
+  "automaticToolsSearch": "Web araması",
+  "automaticToolsSelectedFiles": "Seçili dosyaları oku",
+  "automaticToolsSelectedFilesHint": "Model, gerektiğinde bu mesaja eklenen dosyaları okur."
 }

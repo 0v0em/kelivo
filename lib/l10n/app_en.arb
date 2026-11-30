@@ -26231,5 +26231,25 @@
   "creationDefaultImageEditHelp": "Used to edit images or create from a reference image. Choose Auto to use a compatible model.",
   "@creationDefaultImageEditHelp": {
     "description": "Explains when the image editing model is used and how automatic selection works."
+  },
+  "automaticToolsTitle": "Automatic tools",
+  "@automaticToolsTitle": {
+    "description": "Settings entry and page title for globally allowing Ryan to select tools as needed."
+  },
+  "automaticToolsMode": "Automatic",
+  "@automaticToolsMode": {
+    "description": "Section heading above per-conversation tool switches. The model decides whether to call each allowed tool."
+  },
+  "automaticToolsSearch": "Web search",
+  "@automaticToolsSearch": {
+    "description": "Name of the web search tool in global settings and per-conversation switches."
+  },
+  "automaticToolsSelectedFiles": "Read selected files",
+  "@automaticToolsSelectedFiles": {
+    "description": "Name of the read-only tool limited to files the user attaches to the current message."
+  },
+  "automaticToolsSelectedFilesHint": "Let the model read the files attached to this message when it needs them.",
+  "@automaticToolsSelectedFilesHint": {
+    "description": "Help under the global selected-files tool switch explaining on-demand reading of current message attachments."
   }
 }

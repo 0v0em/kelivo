@@ -16,6 +16,7 @@ import '../../../core/models/assistant_regex.dart';
 import '../services/message_builder_service.dart';
 import '../services/ask_user_interaction_service.dart';
 import '../services/tool_handler_service.dart';
+import '../services/selected_files_tool.dart';
 import '../services/tool_approval_service.dart';
 import 'chat_controller.dart';
 import 'stream_controller.dart' as stream_ctrl;
@@ -143,6 +144,7 @@ class GenerationController {
     String? providerKey,
     McpToolRouteSnapshot? mcpRouteSnapshot,
     WorkspaceToolContext? workspaceContext,
+    SelectedFilesTool? selectedFiles,
   }) {
     return toolHandlerService.buildToolCallHandler(
       settings,
@@ -153,6 +155,7 @@ class GenerationController {
       providerKey: providerKey,
       mcpRouteSnapshot: mcpRouteSnapshot,
       workspaceContext: workspaceContext,
+      selectedFiles: selectedFiles,
     );
   }
 

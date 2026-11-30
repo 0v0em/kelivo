@@ -5858,5 +5858,10 @@
   "ryanGlobalChatModel": "聊天預設模型",
   "ryanGlobalImageModel": "圖片模型",
   "creationDefaultImageEdit": "圖片編輯模型",
-  "creationDefaultImageEditHelp": "用於修改圖片或依照參考圖創作。自動模式會選擇相容的模型。"
+  "creationDefaultImageEditHelp": "用於修改圖片或依照參考圖創作。自動模式會選擇相容的模型。",
+  "automaticToolsTitle": "自動選工具",
+  "automaticToolsMode": "自動",
+  "automaticToolsSearch": "連網搜尋",
+  "automaticToolsSelectedFiles": "讀取所選檔案",
+  "automaticToolsSelectedFilesHint": "模型需要時才讀取隨這則訊息傳送的檔案。"
 }

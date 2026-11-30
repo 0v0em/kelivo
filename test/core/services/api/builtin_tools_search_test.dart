@@ -29,6 +29,66 @@ ProviderConfig _cfg({
 }
 
 void main() {
+  test('pausing web search keeps saved settings and non-search tools', () {
+    final config = _cfg(
+      id: 'openrouter',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      kind: ProviderKind.openai,
+      builtInTools: [
+        BuiltInToolNames.search,
+        BuiltInToolNames.webFetch,
+        BuiltInToolNames.imageGeneration,
+      ],
+    );
+    final paused = BuiltInToolsHelper.withoutWebSearch(config, 'gpt-4o');
+    expect(
+      BuiltInToolsHelper.isBuiltInSearchEnabled(cfg: config, modelId: 'gpt-4o'),
+      isTrue,
+    );
+    expect(
+      BuiltInToolsHelper.isBuiltInSearchEnabled(cfg: paused, modelId: 'gpt-4o'),
+      isFalse,
+    );
+    expect(
+      BuiltInToolsHelper.isBuiltInFetchEnabled(cfg: paused, modelId: 'gpt-4o'),
+      isFalse,
+    );
+    expect(paused.modelOverrides['gpt-4o']['builtInTools'], [
+      'image_generation',
+    ]);
+
+    final body = <String, dynamic>{
+      'tools': [
+        {'type': 'web_search'},
+        {
+          'type': 'function',
+          'function': {'name': 'fetch_url'},
+        },
+        {
+          'type': 'function',
+          'function': {'name': 'calculate'},
+        },
+      ],
+      'tool_choice': {'type': 'web_search'},
+      'plugins': [
+        {'id': 'web', 'enabled': true},
+        {'id': 'file-parser'},
+      ],
+    };
+    BuiltInToolsHelper.removeSearchOverrides(body, config);
+    expect(body['tools'], [
+      {
+        'type': 'function',
+        'function': {'name': 'calculate'},
+      },
+    ]);
+    expect(body.containsKey('tool_choice'), isFalse);
+    expect(body['plugins'], [
+      {'id': 'file-parser'},
+      {'id': 'web', 'enabled': false},
+    ]);
+  });
+
   group('supportsBuiltInSearchForModel is provider-level', () {
     const cases =
         <

@@ -20267,4 +20267,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get creationDefaultImageEditHelp =>
       'Used to edit images or create from a reference image. Choose Auto to use a compatible model.';
+
+  @override
+  String get automaticToolsTitle => 'Automatic tools';
+
+  @override
+  String get automaticToolsMode => 'Automatic';
+
+  @override
+  String get automaticToolsSearch => 'Web search';
+
+  @override
+  String get automaticToolsSelectedFiles => 'Read selected files';
+
+  @override
+  String get automaticToolsSelectedFilesHint =>
+      'Let the model read the files attached to this message when it needs them.';
 }

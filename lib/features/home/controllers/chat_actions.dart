@@ -64,6 +64,7 @@ import '../services/ask_user_interaction_service.dart';
 import '../../chat/utils/thinking_tag_parser.dart';
 import '../services/context_usage_service.dart';
 import '../services/message_generation_service.dart';
+import '../services/tool_handler_service.dart';
 import '../services/tool_approval_service.dart';
 import 'active_streaming_message_store.dart';
 import 'chat_controller.dart';
@@ -3130,6 +3131,9 @@ class ChatActions {
         requestId: conversationId,
         conversationId: conversationId,
         ocrActive: ctx.ocrActive,
+        webSearchPaused: ToolHandlerService.webSearchPaused(
+          chatService.getConversation(conversationId),
+        ),
         parseMarkdownImageLinks: ctx.settings.sendMarkdownImageLinksAsImages,
         onRequestDispatched: () {
           state.recordRequestDispatch();

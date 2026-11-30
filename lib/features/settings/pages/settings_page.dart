@@ -266,7 +266,9 @@ class SettingsPage extends StatelessWidget {
               _iosNavRow(
                 context,
                 icon: Lucide.Earth,
-                label: l10n.settingsPageSearch,
+                label: AppBrand.isVio
+                    ? l10n.automaticToolsTitle
+                    : l10n.settingsPageSearch,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(

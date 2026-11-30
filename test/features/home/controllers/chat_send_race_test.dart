@@ -39,6 +39,7 @@ import 'package:Kelivo/core/models/chat_input_data.dart';
 import 'package:Kelivo/core/models/chat_message.dart';
 import 'package:Kelivo/core/models/composer_draft.dart';
 import 'package:Kelivo/core/models/conversation.dart';
+import 'package:Kelivo/core/models/conversation_automatic_tools.dart';
 import 'package:Kelivo/core/models/compress_context_options.dart';
 import 'package:Kelivo/core/services/chat/context_compression_service.dart';
 import 'package:Kelivo/core/models/message_part.dart';
@@ -55,6 +56,8 @@ import 'package:Kelivo/core/services/api/providers/claude/claude_history.dart';
 import 'package:Kelivo/core/services/api/providers/google_gemini.dart';
 import 'package:Kelivo/core/services/api/stream/stream_chunk_emit.dart';
 import 'package:Kelivo/core/services/mcp/mcp_tool_service.dart';
+import 'package:Kelivo/core/services/search/search_service.dart';
+import 'package:Kelivo/core/services/search/search_tool_service.dart';
 import 'package:Kelivo/features/chat/widgets/chat_message_widget.dart'
     show ToolUIPart;
 import 'package:Kelivo/features/home/controllers/home_page_controller.dart';
@@ -62,6 +65,7 @@ import 'package:Kelivo/features/home/controllers/chat_actions.dart';
 import 'package:Kelivo/features/home/controllers/scroll_controller.dart';
 import 'package:Kelivo/features/home/services/ask_user_interaction_service.dart';
 import 'package:Kelivo/features/home/services/chat_suggestion_service.dart';
+import 'package:Kelivo/features/home/services/selected_files_tool.dart';
 import 'package:Kelivo/features/home/utils/model_display_helper.dart';
 import 'package:Kelivo/features/home/widgets/chat_input_bar.dart';
 import '../../../support/conversation_search_probe.dart';
@@ -798,6 +802,208 @@ void main() {
     );
     return config;
   }
+
+  testWidgets(
+    'Ryan automatically offers globally allowed tools to a new assistant',
+    (tester) async {
+      final controller = await pumpHarness(tester);
+      await tester.runAsync(() async {
+        expect(settings.automaticWebSearch, isFalse);
+        final assistant = assistantProvider.currentAssistant!;
+        expect(assistant.searchEnabled, isFalse);
+        expect(assistant.mcpServerIds, isEmpty);
+        expect(assistant.localToolIds, isEmpty);
+        final config = settings
+            .getProviderConfig('SiliconFlow')
+            .copyWith(
+              modelOverrides: const {
+                'test-model': {
+                  'abilities': ['tool'],
+                  'input': ['text'],
+                },
+              },
+            );
+        await settings.setProviderConfig(config.id, config);
+        await settings.disableTitleGeneration();
+        await settings.disableSuggestionGeneration();
+        final queries = <String>[];
+        final searchServer = await HttpServer.bind(
+          InternetAddress.loopbackIPv4,
+          0,
+        );
+        searchServer.listen((request) async {
+          queries.add(request.uri.queryParameters['q'] ?? '');
+          request.response.headers.contentType = ContentType.json;
+          request.response.write(
+            jsonEncode({
+              'results': [
+                {
+                  'title': 'Local weather',
+                  'url': 'https://weather.example',
+                  'content': 'Today: 18 degrees',
+                },
+              ],
+            }),
+          );
+          await request.response.close();
+        });
+        try {
+          await settings.setSearchServices([
+            SearXNGOptions(
+              id: 'fixture',
+              url: 'http://127.0.0.1:${searchServer.port}',
+            ),
+          ]);
+          await settings.setAutomaticWebSearch(true);
+          expect(assistantProvider.currentAssistant!.searchEnabled, isFalse);
+
+          final requests = <Map<String, dynamic>>[];
+          var callIndex = 0;
+          String? pendingCall;
+          Map<String, dynamic> callArguments = const {};
+          Set<String> names(Map<String, dynamic> body) => {
+            for (final item in (body['tools'] as List?) ?? const [])
+              if (item['function'] case {'name': final String name}) name,
+          };
+          apiOverride = (request, body) async {
+            requests.add(body);
+            final call = pendingCall;
+            pendingCall = null;
+            final delta = call == null
+                ? {'role': 'assistant', 'content': 'ok'}
+                : {
+                    'role': 'assistant',
+                    'tool_calls': [
+                      {
+                        'index': 0,
+                        'id': 'automatic-${callIndex++}',
+                        'type': 'function',
+                        'function': {
+                          'name': call,
+                          'arguments': jsonEncode(callArguments),
+                        },
+                      },
+                    ],
+                  };
+            request.response.headers.contentType = ContentType(
+              'text',
+              'event-stream',
+            );
+            request.response.write(
+              'data: ${jsonEncode({
+                'id': 'automatic-tools',
+                'model': 'test-model',
+                'choices': [
+                  {'index': 0, 'delta': delta, 'finish_reason': call == null ? 'stop' : 'tool_calls'},
+                ],
+              })}\n\ndata: [DONE]\n\n',
+            );
+            await request.response.close();
+          };
+
+          Future<List<Map<String, dynamic>>> send(
+            Conversation conversation,
+            ChatInputData input,
+          ) async {
+            final start = requests.length;
+            expect(
+              await controller.sendMessage(input),
+              ChatInputSubmissionResult.sent,
+            );
+            await waitFor(
+              () =>
+                  requests.length > start &&
+                  !controller.chatController.isConversationLoading(
+                    conversation.id,
+                  ),
+              'tool-enabled answer',
+            );
+            return requests.sublist(start);
+          }
+
+          final chat = await openConversation(controller);
+          pendingCall = SearchToolService.toolName;
+          callArguments = {'query': 'Shanghai weather today'};
+          final weather = await send(
+            chat,
+            const ChatInputData(text: 'What is the weather in Shanghai today?'),
+          );
+          expect(names(weather.first), {SearchToolService.toolName});
+          expect(queries, ['Shanghai weather today']);
+          expect(
+            jsonEncode(weather.last['messages']),
+            contains('Today: 18 degrees'),
+          );
+
+          final greeting = await send(chat, const ChatInputData(text: 'Hello'));
+          expect(greeting, hasLength(1));
+          expect(queries, hasLength(1));
+
+          await service.updateConversationExtras(
+            chat.id,
+            (extras) => ConversationAutomaticTools.setPaused(
+              extras,
+              AutomaticChatTool.webSearch,
+              true,
+            ),
+          );
+          // A malformed provider response can still name a tool that the app
+          // deliberately left out of the request.
+          pendingCall = SearchToolService.toolName;
+          final paused = await send(
+            chat,
+            const ChatInputData(text: 'What is the weather now?'),
+          );
+          expect(paused.every((request) => names(request).isEmpty), isTrue);
+          expect(queries, hasLength(1));
+
+          final another = await openConversation(controller);
+          final otherRequest = await send(
+            another,
+            const ChatInputData(text: 'Hello again'),
+          );
+          expect(names(otherRequest.single), {SearchToolService.toolName});
+          await settings.setSearchServices(const []);
+          final noTools = await send(
+            another,
+            const ChatInputData(text: 'Hello with no configured tools'),
+          );
+          expect(names(noTools.single), isEmpty);
+
+          final file = File('${directory.path}/selected.txt')
+            ..writeAsStringSync('selected file secret');
+          pendingCall = SelectedFilesTool.name;
+          callArguments = {'file_id': 'file_1'};
+          final read = await send(
+            another,
+            ChatInputData(
+              text: 'Read this file.',
+              documents: [
+                DocumentAttachment(
+                  path: file.path,
+                  fileName: 'selected.txt',
+                  mime: 'text/plain',
+                ),
+              ],
+            ),
+          );
+          expect(names(read.first), {SelectedFilesTool.name});
+          expect(
+            jsonEncode(read.first),
+            isNot(contains('selected file secret')),
+          );
+          expect(jsonEncode(read.first), isNot(contains(file.path)));
+          expect(
+            jsonEncode(read.last['messages']),
+            contains('selected file secret'),
+          );
+        } finally {
+          await searchServer.close(force: true);
+        }
+      });
+    },
+    skip: !AppBrand.isVio,
+  );
 
   for (final resumes in [false, true]) {
     test(

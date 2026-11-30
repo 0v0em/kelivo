@@ -54,6 +54,7 @@ import '../../../core/utils/multimodal_input_utils.dart';
 import '../../../utils/assistant_regex.dart';
 import '../../../utils/markdown_media_sanitizer.dart';
 import 'ocr_service.dart';
+import 'selected_files_tool.dart';
 import 'assistant_tool_history.dart';
 import '../../../core/services/api/providers/openai/responses_history.dart';
 
@@ -1051,6 +1052,7 @@ class MessageBuilderService {
     bool nativePdfInput = false,
     Map<String, AttachmentInfo> workspaceAttachments = const {},
     bool useWorkspaceForDocuments = true,
+    SelectedFilesTool? selectedFiles,
   }) {
     final bool ocrActive =
         settings.ocrEnabled &&
@@ -1077,6 +1079,7 @@ class MessageBuilderService {
 
       final mediaPaths = <String>{};
       for (final document in parsed.documents) {
+        if (selectedFiles?.contains(revisionId, document) == true) continue;
         final mime = _effectiveAttachmentMime(document);
         if (isImageMime(mime) || (nativePdfInput && isPdfMime(mime))) continue;
         if (isVideoMime(mime) || isAudioMime(mime)) {
@@ -1134,6 +1137,7 @@ class MessageBuilderService {
     bool previewOnly = false,
     Map<String, AttachmentInfo> workspaceAttachments = const {},
     bool useWorkspaceForDocuments = true,
+    SelectedFilesTool? selectedFiles,
   }) async {
     late final l10n = lookupAppLocalizations(
       basicLocaleListResolution(
@@ -1515,7 +1519,13 @@ class MessageBuilderService {
 
       final filePrompts = StringBuffer();
       var canFreezeDocuments = true;
+      if (selectedFiles != null && selectedFiles.revisionId == revisionId) {
+        filePrompts.writeln(selectedFiles.attachmentNotice);
+        filePrompts.writeln();
+        canFreezeDocuments = false;
+      }
       for (final d in parsedUser.documents) {
+        if (selectedFiles?.contains(revisionId, d) == true) continue;
         final effectiveMime = _effectiveAttachmentMime(d);
         if (nativePdfInput && isPdfMime(effectiveMime)) continue;
         if (useWorkspaceForDocuments &&
@@ -2242,9 +2252,11 @@ class MessageBuilderService {
     List<Map<String, dynamic>> apiMessages,
     SettingsProvider settings,
     Assistant? assistant,
-    bool hasBuiltInSearch,
-  ) {
-    if (assistant?.searchEnabled == true && !hasBuiltInSearch) {
+    bool hasBuiltInSearch, {
+    bool? searchAvailable,
+  }) {
+    if ((searchAvailable ?? assistant?.searchEnabled == true) &&
+        !hasBuiltInSearch) {
       final prompt = SearchToolService.getSystemPrompt();
       _appendToSystemMessage(
         apiMessages,

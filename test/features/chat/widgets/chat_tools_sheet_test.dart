@@ -4,10 +4,12 @@ import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:Kelivo/core/database/app_database.dart';
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/database/business_preferences.dart';
 import 'package:Kelivo/core/database/extension_entity_store.dart';
 import 'package:Kelivo/core/models/assistant.dart';
 import 'package:Kelivo/core/models/conversation.dart';
+import 'package:Kelivo/core/models/conversation_automatic_tools.dart';
 import 'package:Kelivo/core/models/media_creation.dart';
 import 'package:Kelivo/core/models/workspace_binding.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
@@ -265,6 +267,43 @@ void main() {
     await tester.pump();
     return AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
   }
+
+  testWidgets('Ryan tool switch pauses search only for the open conversation', (
+    tester,
+  ) async {
+    await tester.runAsync(() => settings.setAutomaticWebSearch(true));
+    final conversation = Conversation(
+      id: 'automatic-chat',
+      title: 'Chat',
+      assistantId: assistantId,
+      extras: const {'unrelated': true},
+    );
+    final labels = await pumpSheet(tester, conversation: conversation);
+    expect(find.text(labels.automaticToolsMode), findsOneWidget);
+    final row = find.byKey(const ValueKey('automatic-tool-webSearch'));
+    final switchFinder = find.descendant(
+      of: row,
+      matching: find.byType(IosSwitch),
+    );
+    expect(tester.widget<IosSwitch>(switchFinder).value, isTrue);
+    await tester.tap(switchFinder);
+    await tester.pumpAndSettle();
+    expect(tester.widget<IosSwitch>(switchFinder).value, isFalse);
+    final storedChat = tester
+        .element(row)
+        .read<ChatService>()
+        .getConversation(conversation.id)!;
+    expect(
+      ConversationAutomaticTools.isPaused(
+        storedChat.extras,
+        AutomaticChatTool.webSearch,
+      ),
+      isTrue,
+    );
+    expect(storedChat.extras['unrelated'], isTrue);
+    expect(settings.automaticWebSearch, isTrue);
+    expect(assistants.getById(assistantId)?.searchEnabled, isFalse);
+  }, skip: !AppBrand.isVio);
 
   for (final desktop in [false, true]) {
     testWidgets(

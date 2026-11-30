@@ -4,26 +4,33 @@ import 'package:flutter/material.dart';
 import '../../../shared/widgets/feature_help_button.dart';
 import 'package:provider/provider.dart';
 
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/database/business_preferences.dart';
 import 'package:Kelivo/core/models/assistant.dart';
 import 'package:Kelivo/core/models/conversation.dart';
+import 'package:Kelivo/core/models/conversation_automatic_tools.dart';
 import 'package:Kelivo/core/models/conversation_mcp_settings.dart';
 import '../utils/ensure_conversation.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/mcp_provider.dart';
+import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/providers/workspace_provider.dart';
 import 'package:Kelivo/core/models/workspace_binding.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
+import 'package:Kelivo/core/services/api/builtin_tools.dart';
 import 'package:Kelivo/core/services/haptics.dart';
 import 'package:Kelivo/features/home/services/local_tool_labels.dart';
 import 'package:Kelivo/features/home/services/local_tool_toggle.dart';
 import 'package:Kelivo/features/home/services/local_tools_service.dart';
+import 'package:Kelivo/features/home/services/tool_handler_service.dart';
+import 'package:Kelivo/features/home/utils/model_display_helper.dart';
 import 'package:Kelivo/features/workspace/widgets/workspace_section.dart';
 import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:Kelivo/shared/widgets/ios_switch.dart';
 import 'package:Kelivo/shared/widgets/ios_tactile.dart';
 import 'package:Kelivo/shared/widgets/ios_text_button.dart';
+import 'package:Kelivo/shared/widgets/snackbar.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 
@@ -108,6 +115,115 @@ class _ChatToolsSheetState extends State<ChatToolsSheet> {
   late final BusinessPreferences _preferences = context
       .read<BusinessPreferences>();
   late final Set<_ToolsGroupId> _expanded = _readExpanded();
+  String? _automaticConversationId;
+  bool _savingAutomaticTools = false;
+
+  Future<void> _setToolPaused(AutomaticChatTool tool, bool paused) async {
+    if (_savingAutomaticTools) return;
+    setState(() => _savingAutomaticTools = true);
+    try {
+      final chat = context.read<ChatService>();
+      final id = await ensureConversationId(
+        context,
+        conversationId: _automaticConversationId ?? widget.conversationId,
+        assistantId: widget.assistantId,
+      );
+      if (id == null || !mounted) return;
+      await chat.updateConversationExtras(
+        id,
+        (extras) => ConversationAutomaticTools.setPaused(extras, tool, paused),
+      );
+      if (mounted) _automaticConversationId = id;
+    } catch (_) {
+      if (mounted) {
+        showAppSnackBar(
+          context,
+          message: AppLocalizations.of(context)!.toolPermissionSaveFailed,
+          type: NotificationType.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingAutomaticTools = false);
+    }
+  }
+
+  Widget _automaticTools(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final settings = context.watch<SettingsProvider>();
+    final assistant = context.watch<AssistantProvider>().getById(
+      widget.assistantId,
+    );
+    final chat = context.watch<ChatService>();
+    final id = _automaticConversationId ?? widget.conversationId;
+    final conversation = id == null ? null : chat.getConversation(id);
+    final model = resolveChatModel(
+      settings,
+      conversation: conversation,
+      assistant: assistant,
+    );
+    final provider = model.providerKey;
+    final canSearch =
+        ToolHandlerService.searchAvailable(settings, assistant, null) ||
+        (provider != null &&
+            BuiltInToolsHelper.isBuiltInSearchEnabled(
+              cfg: settings
+                  .getProviderConfig(provider)
+                  .forModelProtocol(model.modelId ?? ''),
+              modelId: model.modelId,
+            ));
+
+    Widget tool(
+      AutomaticChatTool tool,
+      IconData icon,
+      String label,
+      bool configured,
+    ) {
+      final paused = ConversationAutomaticTools.isPaused(
+        conversation?.extras,
+        tool,
+      );
+      final onChanged = configured && !_savingAutomaticTools
+          ? (bool value) => _setToolPaused(tool, !value)
+          : null;
+      return ToolsSheetRow(
+        key: ValueKey('automatic-tool-${tool.name}'),
+        icon: icon,
+        label: label,
+        selected: configured && !paused,
+        onTap: onChanged == null ? null : () => unawaited(onChanged(paused)),
+        trailing: IosSwitch(value: configured && !paused, onChanged: onChanged),
+      );
+    }
+
+    return Column(
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            child: Text(
+              l10n.automaticToolsMode,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+        ),
+        tool(
+          AutomaticChatTool.webSearch,
+          Lucide.Globe,
+          l10n.automaticToolsSearch,
+          canSearch,
+        ),
+        const SizedBox(height: 6),
+        tool(
+          AutomaticChatTool.selectedFiles,
+          Lucide.FileText,
+          l10n.automaticToolsSelectedFiles,
+          settings.automaticSelectedFiles,
+        ),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
 
   Set<_ToolsGroupId> _readExpanded() {
     final stored = _preferences.getStringList(_expandedGroupsKey);
@@ -180,6 +296,8 @@ class _ChatToolsSheetState extends State<ChatToolsSheet> {
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       sliver: SliverMainAxisGroup(
                         slivers: [
+                          if (AppBrand.isVio)
+                            SliverToBoxAdapter(child: _automaticTools(context)),
                           SliverToBoxAdapter(
                             child: _LocalToolsGroup(
                               assistantId: widget.assistantId,
