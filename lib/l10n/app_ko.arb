@@ -5769,7 +5769,7 @@
   "ryanHelpApiPath": "제공업체가 다른 경로를 안내하지 않았다면 /chat/completions를 그대로 두세요.",
   "ryanModelButton": "모델",
   "ryanNoActiveModel": "모델을 선택하지 않았어요",
-  "ryanAppAssistant": "Ryan",
+  "ryanAppAssistant": "앱 도우미",
   "ryanAssistantIntro": "Ryan에서 바꾸고 싶은 것을 알려 주세요.",
   "ryanAssistantExamples": "예: “다크 모드로 바꿔 줘” 또는 “현재 대화를 삭제해 줘”.",
   "ryanAssistantInput": "Ryan에 작업 요청하기",

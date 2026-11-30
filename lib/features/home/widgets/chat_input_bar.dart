@@ -5084,6 +5084,7 @@ class _ChatInputBarState extends State<ChatInputBar>
       return;
     }
     final selected = _visibleCreationMode(controller.text);
+    final wasEditing = _editorFocused;
     final choice = await showModalBottomSheet<ChatCreationMode>(
       context: context,
       showDragHandle: true,
@@ -5141,6 +5142,7 @@ class _ChatInputBarState extends State<ChatInputBar>
       return;
     }
     _applyCreationMode(choice == selected ? ChatCreationMode.text : choice);
+    if (wasEditing) widget.focusNode?.requestFocus();
   }
 
   void _applyCreationMode(ChatCreationMode mode) {
@@ -5158,7 +5160,6 @@ class _ChatInputBarState extends State<ChatInputBar>
         );
       }
     });
-    widget.focusNode?.requestFocus();
   }
 
   bool _isCreationPlaceholder(String text) {
@@ -5214,9 +5215,6 @@ class _ChatInputBarState extends State<ChatInputBar>
     final editorFontSize = isDesktop ? 14 * settings.chatFontScale : 15.0;
     final expandedLayout = _expandedLayout;
     final compactDraft =
-        (_selectedCreationMode ?? parseChatCreation(_controller.text).mode)
-                ?.mediaMode ==
-            null &&
         !_editorFocused &&
         !hasText &&
         !hasImages &&

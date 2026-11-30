@@ -267,7 +267,49 @@ class MediaCreationController extends ChangeNotifier {
 
   int get galleryCount => _readyItems.length;
   List<String> _galleryOrder = const [];
+  late Map<String, String> _artworkTitles = _readArtworkTitles();
   GenerationItemRow? item(String id) => _itemsById[id];
+  String? artworkTitle(String id) => _artworkTitles[id];
+
+  Map<String, String> _readArtworkTitles() {
+    final stored = preferences.getString(
+      BusinessKeyRegistry.creationArtworkTitlesKey,
+    );
+    if (stored == null) return {};
+    try {
+      final decoded = jsonDecode(stored);
+      if (decoded is Map<String, dynamic>) {
+        return {
+          for (final entry in decoded.entries)
+            if (entry.value case final String title
+                when title.trim().isNotEmpty)
+              entry.key: title,
+        };
+      }
+    } on FormatException {
+      // An unreadable preference must not prevent opening the gallery.
+    }
+    return {};
+  }
+
+  Future<void> renameArtwork(String id, String name) =>
+      preferences.runExclusiveMutation(() async {
+        if (_disposed || !_itemsById.containsKey(id)) return;
+        final title = name.trim();
+        final titles = _readArtworkTitles()
+          ..removeWhere((itemId, _) => !_itemsById.containsKey(itemId));
+        if (title.isEmpty) {
+          titles.remove(id);
+        } else {
+          titles[id] = title;
+        }
+        await preferences.setString(
+          BusinessKeyRegistry.creationArtworkTitlesKey,
+          jsonEncode(titles),
+        );
+        _artworkTitles = titles;
+        if (!_disposed) notifyListeners();
+      });
 
   List<GenerationItemRow> galleryItems(
     CreationGalleryFilter filter,
@@ -284,6 +326,9 @@ class MediaCreationController extends ChangeNotifier {
       };
       if (!matches) return false;
       if (term.isEmpty) return true;
+      if (artworkTitle(item.id)?.toLowerCase().contains(term) ?? false) {
+        return true;
+      }
       final parent = batch(item.batchId);
       if (parent == null) return false;
       final title = parent.topicId == null

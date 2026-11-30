@@ -18786,7 +18786,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ryanNoActiveModel => '未选择模型';
 
   @override
-  String get ryanAppAssistant => 'Ryan';
+  String get ryanAppAssistant => '应用助手';
 
   @override
   String get ryanAssistantIntro => '告诉我你想在 Ryan 里改什么。';
@@ -37950,7 +37950,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ryanNoActiveModel => '未选择模型';
 
   @override
-  String get ryanAppAssistant => 'Ryan';
+  String get ryanAppAssistant => '应用助手';
 
   @override
   String get ryanAssistantIntro => '告诉我你想在 Ryan 里改什么。';
@@ -57183,7 +57183,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ryanNoActiveModel => '未選擇模型';
 
   @override
-  String get ryanAppAssistant => 'Ryan';
+  String get ryanAppAssistant => '應用助理';
 
   @override
   String get ryanAssistantIntro => '告訴我你想在 Ryan 裡改什麼。';

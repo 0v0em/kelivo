@@ -19966,7 +19966,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ryanNoActiveModel => 'No model selected';
 
   @override
-  String get ryanAppAssistant => 'Ryan';
+  String get ryanAppAssistant => 'App assistant';
 
   @override
   String get ryanAssistantIntro => 'Tell me what you want to change in Ryan.';

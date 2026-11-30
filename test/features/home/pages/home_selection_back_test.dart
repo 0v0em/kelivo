@@ -43,6 +43,7 @@ import 'package:Kelivo/features/home/pages/home_desktop_layout.dart';
 import 'package:Kelivo/features/home/pages/home_page.dart';
 import 'package:Kelivo/features/home/services/tool_approval_service.dart';
 import 'package:Kelivo/features/home/widgets/chat_input_bar.dart';
+import 'package:Kelivo/features/home/widgets/app_assistant_icon.dart';
 import 'package:Kelivo/features/home/widgets/chat_selection_app_bar.dart';
 import 'package:Kelivo/features/home/widgets/message_list_view.dart';
 import 'package:Kelivo/features/home/widgets/side_drawer.dart';
@@ -183,7 +184,7 @@ void main() {
         _HomeScenario.avatars =>
           'Ryan chat avatars open the gallery and assistant settings offer a reset',
         _HomeScenario.turnNavigation =>
-          'Ryan small arrows move between the question and the answer body',
+          'Ryan phone keeps only the jump to top and bottom arrows',
         _HomeScenario.drawer =>
           'Ryan phone drawer opens over the chat and swipes closed',
       },
@@ -492,8 +493,19 @@ void main() {
           );
           expect(label('首页'), findsNothing);
           expect(label('更多'), findsNothing);
-          expect(label('Ryan').hitTestable(), findsOneWidget);
+          expect(label('应用助手').hitTestable(), findsOneWidget);
+          expect(
+            find.descendant(
+              of: sidebar,
+              matching: find.byType(AppAssistantIcon),
+            ),
+            findsOneWidget,
+          );
           expect(label('创作台').hitTestable(), findsOneWidget);
+          expect(
+            tester.getTopLeft(label('创作台')).dy,
+            greaterThan(tester.getBottomLeft(label('应用助手')).dy),
+          );
           expect(
             tester.getTopLeft(label('聊天')).dy,
             greaterThan(tester.getBottomLeft(label('创作台')).dy),
@@ -529,7 +541,7 @@ void main() {
           expect(sidebar, findsNothing);
           drawer.open();
           await tester.pumpAndSettle();
-          await tester.tap(label('Ryan'));
+          await tester.tap(label('应用助手'));
           await _pumpUntil(tester, () => drawer.isClosed);
           expect(
             tester
@@ -537,7 +549,7 @@ void main() {
                 .expanded,
             isTrue,
           );
-          await tester.tap(find.text('Ryan'));
+          await tester.tap(find.text('应用助手'));
           await tester.pumpAndSettle();
           final rename = find.byType(AlertDialog);
           await tester.enterText(
@@ -687,28 +699,16 @@ void main() {
           final question = find.byKey(
             ValueKey('user-message-text-bubble:${list.messages.first.id}'),
           );
-          final answer = find.textContaining(
-            'Answer starts here.',
-            findRichText: true,
-          );
+          expect(button(Lucide.ChevronUp), findsNothing);
+          expect(button(Lucide.ChevronDown), findsNothing);
           await tester.tap(button(Lucide.ChevronsUp));
           await tester.pumpAndSettle();
           expect(find.text('Deep Thinking'), findsOneWidget);
           expect(tester.getTopLeft(question).dy, lessThan(kToolbarHeight + 90));
-          await tester.tap(button(Lucide.ChevronDown));
+          await tester.tap(button(Lucide.ChevronsDown));
           await tester.pumpAndSettle();
-          final answerTop = tester.getTopLeft(answer.first).dy;
-          expect(
-            answerTop,
-            inInclusiveRange(kToolbarHeight - 1, kToolbarHeight + 24),
-          );
-          if (question.evaluate().isNotEmpty) {
-            expect(tester.getBottomLeft(question).dy, lessThan(answerTop));
-          }
-          await tester.tap(button(Lucide.ChevronUp));
-          await tester.pumpAndSettle();
-          expect(question, findsOneWidget);
-          expect(tester.getTopLeft(question).dy, lessThan(kToolbarHeight + 90));
+          final position = list.scrollController.position;
+          expect(position.pixels, closeTo(position.maxScrollExtent, 1));
           return;
         }
         if (scenario == _HomeScenario.avatars) {

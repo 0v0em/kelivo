@@ -5769,7 +5769,7 @@
   "ryanHelpApiPath": "プロバイダーから別のパスが提供されない限り、これを /chat/completions のままにしておきます。",
   "ryanModelButton": "モデル",
   "ryanNoActiveModel": "モデル未選択",
-  "ryanAppAssistant": "Ryan",
+  "ryanAppAssistant": "アプリ内アシスタント",
   "ryanAssistantIntro": "Ryanで変更したいことを教えてください。",
   "ryanAssistantExamples": "例：「ダークモードにして」「このチャットを削除して」。",
   "ryanAssistantInput": "Ryanに操作を依頼",

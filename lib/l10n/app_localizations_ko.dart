@@ -19348,7 +19348,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ryanNoActiveModel => '모델을 선택하지 않았어요';
 
   @override
-  String get ryanAppAssistant => 'Ryan';
+  String get ryanAppAssistant => '앱 도우미';
 
   @override
   String get ryanAssistantIntro => 'Ryan에서 바꾸고 싶은 것을 알려 주세요.';

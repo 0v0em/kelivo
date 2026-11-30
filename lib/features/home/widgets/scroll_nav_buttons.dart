@@ -3,7 +3,7 @@ import '../../../icons/lucide_adapter.dart';
 
 const scrollNavHoverRegionKey = ValueKey('scroll-nav-hover-region');
 
-/// Glassy scroll navigation buttons panel with 4 buttons arranged vertically.
+/// Glassy scroll navigation with optional previous and next message buttons.
 ///
 /// Buttons (from top to bottom):
 /// - Scroll to top (chevrons-up)
@@ -18,8 +18,8 @@ class ScrollNavButtonsPanel extends StatelessWidget {
     super.key,
     required this.visible,
     required this.onScrollToTop,
-    required this.onPreviousMessage,
-    required this.onNextMessage,
+    this.onPreviousMessage,
+    this.onNextMessage,
     required this.onScrollToBottom,
     this.bottomOffset = 80,
     this.iconSize = _defaultIconSize,
@@ -45,8 +45,8 @@ class ScrollNavButtonsPanel extends StatelessWidget {
   final bool hoverEnabled;
   final ValueChanged<bool>? onHoverChanged;
   final VoidCallback onScrollToTop;
-  final VoidCallback onPreviousMessage;
-  final VoidCallback onNextMessage;
+  final VoidCallback? onPreviousMessage;
+  final VoidCallback? onNextMessage;
   final VoidCallback onScrollToBottom;
   final double bottomOffset;
   final double iconSize;
@@ -60,7 +60,12 @@ class ScrollNavButtonsPanel extends StatelessWidget {
       context,
     ).colorScheme.onSurface.withValues(alpha: isDark ? 1.0 : 0.87);
     final buttonDiameter = iconSize + buttonPadding * 2;
-    final hoverHeight = buttonDiameter * 4 + buttonSpacing * 3 + 24;
+    final buttonCount =
+        2 +
+        (onPreviousMessage == null ? 0 : 1) +
+        (onNextMessage == null ? 0 : 1);
+    final hoverHeight =
+        buttonDiameter * buttonCount + buttonSpacing * (buttonCount - 1) + 24;
     final hoverWidth = buttonDiameter + _hoverExtraWidth;
 
     return Align(
@@ -92,6 +97,7 @@ class ScrollNavButtonsPanel extends StatelessWidget {
                       opacity: visible ? 1 : 0,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
+                        spacing: buttonSpacing,
                         children: [
                           _GlassyCircleButton(
                             icon: Lucide.ChevronsUp,
@@ -101,25 +107,24 @@ class ScrollNavButtonsPanel extends StatelessWidget {
                             isDark: isDark,
                             onTap: onScrollToTop,
                           ),
-                          SizedBox(height: buttonSpacing),
-                          _GlassyCircleButton(
-                            icon: Lucide.ChevronUp,
-                            iconSize: iconSize,
-                            iconColor: iconColor,
-                            padding: buttonPadding,
-                            isDark: isDark,
-                            onTap: onPreviousMessage,
-                          ),
-                          SizedBox(height: buttonSpacing),
-                          _GlassyCircleButton(
-                            icon: Lucide.ChevronDown,
-                            iconSize: iconSize,
-                            iconColor: iconColor,
-                            padding: buttonPadding,
-                            isDark: isDark,
-                            onTap: onNextMessage,
-                          ),
-                          SizedBox(height: buttonSpacing),
+                          if (onPreviousMessage case final previous?)
+                            _GlassyCircleButton(
+                              icon: Lucide.ChevronUp,
+                              iconSize: iconSize,
+                              iconColor: iconColor,
+                              padding: buttonPadding,
+                              isDark: isDark,
+                              onTap: previous,
+                            ),
+                          if (onNextMessage case final next?)
+                            _GlassyCircleButton(
+                              icon: Lucide.ChevronDown,
+                              iconSize: iconSize,
+                              iconColor: iconColor,
+                              padding: buttonPadding,
+                              isDark: isDark,
+                              onTap: next,
+                            ),
                           _GlassyCircleButton(
                             icon: Lucide.ChevronsDown,
                             iconSize: iconSize,

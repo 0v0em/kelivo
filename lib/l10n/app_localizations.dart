@@ -34748,10 +34748,10 @@ abstract class AppLocalizations {
   /// **'No model selected'**
   String get ryanNoActiveModel;
 
-  /// Ryan mobile chat navigation interface text. App assistant
+  /// Default name of the built-in app assistant in Ryan navigation and its floating panel. Users can give this assistant a custom name.
   ///
   /// In en, this message translates to:
-  /// **'Ryan'**
+  /// **'App assistant'**
   String get ryanAppAssistant;
 
   /// Ryan in-app assistant interface text. Tell me what you want to change in Ryan.

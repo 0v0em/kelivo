@@ -65,6 +65,7 @@ import 'mobile_sidebar_layout.dart';
 import 'mobile_sidebar_search.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import '../../../shared/widgets/section_card.dart';
+import 'app_assistant_icon.dart';
 import '../../../shared/animations/status_animation.dart';
 
 class SideDrawer extends StatefulWidget {
@@ -1739,7 +1740,8 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                       ),
                       if (widget.onOpenAppAssistant != null)
                         IosIconButton(
-                          icon: LucideIcons.botMessageSquare400,
+                          builder: (color) =>
+                              AppAssistantIcon(size: 22, color: color),
                           minSize: 44,
                           tooltip:
                               context.select<SettingsProvider, String?>(
@@ -1855,27 +1857,26 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
           (settings) => settings.ryanAppAssistantName,
         ) ??
         l10n.ryanAppAssistant;
-    Widget entry(IconData icon, String title, VoidCallback onTap) =>
-        IosCardPress(
-          borderRadius: BorderRadius.circular(15),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          baseColor: Colors.transparent,
-          onTap: onTap,
-          child: Row(
-            spacing: 14,
-            children: [
-              Icon(icon, size: 24, color: theme.colorScheme.onSurface),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge,
-                ),
-              ),
-            ],
+    Widget entry(Widget icon, String title, VoidCallback onTap) => IosCardPress(
+      borderRadius: BorderRadius.circular(15),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      baseColor: Colors.transparent,
+      onTap: onTap,
+      child: Row(
+        spacing: 14,
+        children: [
+          icon,
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleLarge,
+            ),
           ),
-        );
+        ],
+      ),
+    );
 
     return ConstrainedBox(
       constraints: BoxConstraints(
@@ -1887,19 +1888,23 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            backupBanner,
             if (widget.onOpenAppAssistant case final openAssistant?)
               entry(
-                LucideIcons.botMessageSquare400,
+                AppAssistantIcon(color: theme.colorScheme.onSurface),
                 appAssistantName,
                 openAssistant,
               ),
             if (widget.onOpenCreation case final openCreation?)
               entry(
-                LucideIcons.sparkles400,
+                Icon(
+                  LucideIcons.sparkles400,
+                  size: 24,
+                  color: theme.colorScheme.onSurface,
+                ),
                 l10n.ryanCreationWorkbench,
                 openCreation,
               ),
+            backupBanner,
           ],
         ),
       ),

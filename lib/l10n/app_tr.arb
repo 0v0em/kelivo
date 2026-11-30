@@ -5769,7 +5769,7 @@
   "ryanHelpApiPath": "Sağlayıcın farklı bir yol vermediyse /chat/completions olarak bırak.",
   "ryanModelButton": "Model",
   "ryanNoActiveModel": "Model seçilmedi",
-  "ryanAppAssistant": "Ryan",
+  "ryanAppAssistant": "Uygulama asistanı",
   "ryanAssistantIntro": "Ryan’da neyi değiştirmek istediğinizi söyleyin.",
   "ryanAssistantExamples": "Örneğin “Koyu modu aç” veya “Bu sohbeti sil”.",
   "ryanAssistantInput": "Ryan’dan bir işlem isteyin",

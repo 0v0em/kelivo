@@ -1,4 +1,3 @@
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/app_brand.dart';
 import '../../side_panel/desktop_side_panel_controller.dart';
 import '../../side_panel/widgets/desktop_side_panel.dart';
@@ -32,6 +31,7 @@ import '../../../desktop/hotkeys/sidebar_tab_bus.dart';
 import '../../chat/widgets/frosted/chat_frosted_backdrop.dart';
 import '../widgets/assistant_avatar.dart';
 import '../widgets/assistant_entry_actions.dart';
+import '../widgets/app_assistant_icon.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
 
 /// Desktop/Tablet layout scaffold for the home page
@@ -560,9 +560,8 @@ class HomeDesktopScaffold extends StatelessWidget {
     return [
       if (onOpenAppAssistant != null)
         IosIconButton(
-          size: 21,
           minSize: 44,
-          icon: LucideIcons.botMessageSquare400,
+          builder: (color) => AppAssistantIcon(size: 22, color: color),
           tooltip: l10n.ryanAppAssistant,
           onTap: onOpenAppAssistant,
         ),

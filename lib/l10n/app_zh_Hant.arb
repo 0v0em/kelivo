@@ -5769,7 +5769,7 @@
   "ryanHelpApiPath": "通常使用 /chat/completions。供應商提供其他路徑時再改。",
   "ryanModelButton": "模型",
   "ryanNoActiveModel": "未選擇模型",
-  "ryanAppAssistant": "Ryan",
+  "ryanAppAssistant": "應用助理",
   "ryanAssistantIntro": "告訴我你想在 Ryan 裡改什麼。",
   "ryanAssistantExamples": "例如「切換到深色模式」或「刪除目前的聊天」。",
   "ryanAssistantInput": "請 Ryan 幫你操作",

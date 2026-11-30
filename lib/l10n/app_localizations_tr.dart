@@ -20077,7 +20077,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ryanNoActiveModel => 'Model seçilmedi';
 
   @override
-  String get ryanAppAssistant => 'Ryan';
+  String get ryanAppAssistant => 'Uygulama asistanı';
 
   @override
   String get ryanAssistantIntro =>

@@ -26,6 +26,7 @@ import '../../settings/pages/tts_services_page.dart';
 import '../services/app_assistant_actions.dart';
 import '../utils/model_display_helper.dart';
 import '../widgets/assistant_entry_actions.dart';
+import '../widgets/app_assistant_icon.dart';
 import '../widgets/conversation_rename_dialog.dart';
 
 class AppAssistantOverlay extends StatefulWidget {
@@ -487,7 +488,7 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
           radius: 20,
           backgroundColor: colors.secondaryContainer,
           foregroundColor: colors.onSecondaryContainer,
-          child: const Icon(LucideIcons.botMessageSquare400, size: 21),
+          child: const AppAssistantIcon(size: 22),
         ),
         if (_busy && !MediaQuery.disableAnimationsOf(context))
           Positioned.fill(child: CircularProgressIndicator(strokeWidth: 2)),

@@ -20320,7 +20320,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ryanNoActiveModel => 'Модель не выбрана';
 
   @override
-  String get ryanAppAssistant => 'Ryan';
+  String get ryanAppAssistant => 'Помощник приложения';
 
   @override
   String get ryanAssistantIntro => 'Скажите, что изменить в Ryan.';

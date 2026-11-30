@@ -38,6 +38,7 @@ final class BusinessKeyRegistry {
   static const creationAutoTitleKey = 'creation_auto_title_v1';
   static const creationTopicViewKey = 'creation_topic_view_v1';
   static const creationGalleryOrderKey = 'creation_gallery_order_v1';
+  static const creationArtworkTitlesKey = 'creation_artwork_titles_v1';
   static const creationWaitGameKey = 'creation_wait_game_v1';
 
   static const conversationSearchRecentKey = 'conversation_search_recent_v1';
@@ -89,6 +90,7 @@ final class BusinessKeyRegistry {
     creationAutoTitleKey,
     creationTopicViewKey,
     creationGalleryOrderKey,
+    creationArtworkTitlesKey,
     creationWaitGameKey,
     'desktop_scheduled_tasks_v1',
     'scheduled_task_results_v1',

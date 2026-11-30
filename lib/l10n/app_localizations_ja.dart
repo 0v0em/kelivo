@@ -19469,7 +19469,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ryanNoActiveModel => 'モデル未選択';
 
   @override
-  String get ryanAppAssistant => 'Ryan';
+  String get ryanAppAssistant => 'アプリ内アシスタント';
 
   @override
   String get ryanAssistantIntro => 'Ryanで変更したいことを教えてください。';

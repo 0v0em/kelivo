@@ -5769,7 +5769,7 @@
   "ryanHelpApiPath": "Оставьте /chat/completions, если поставщик не дал другой путь.",
   "ryanModelButton": "Модель",
   "ryanNoActiveModel": "Модель не выбрана",
-  "ryanAppAssistant": "Ryan",
+  "ryanAppAssistant": "Помощник приложения",
   "ryanAssistantIntro": "Скажите, что изменить в Ryan.",
   "ryanAssistantExamples": "Например: «Включи тёмную тему» или «Удали текущий чат».",
   "ryanAssistantInput": "Попросить Ryan что-нибудь сделать",

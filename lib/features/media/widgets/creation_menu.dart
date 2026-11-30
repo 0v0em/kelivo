@@ -10,6 +10,7 @@ Future<void> showCreationMenu(
   BuildContext context, {
   Rect? globalAnchor,
   bool preferAbove = false,
+  bool dark = false,
   required List<DesktopContextMenuItem> items,
 }) async {
   final navigator = Navigator.of(context, rootNavigator: true);
@@ -41,7 +42,10 @@ Future<void> showCreationMenu(
     barrierColor: Colors.transparent,
     transitionDuration: duration,
     pageBuilder: (ctx, animation, _) {
-      final cs = Theme.of(ctx).colorScheme;
+      final cs = dark ? const ColorScheme.dark() : Theme.of(ctx).colorScheme;
+      final colors = dark
+          ? AppSemanticColors.dark(cs, layered: true)
+          : ctx.appColors;
       final radius = BorderRadius.circular(14);
       final anim = animation.drive(CurveTween(curve: handoffCurve));
       return CustomSingleChildLayout(
@@ -52,7 +56,7 @@ Future<void> showCreationMenu(
             scale: Tween(begin: .94, end: 1.0).animate(anim),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: ctx.appColors.surfaceCard,
+                color: colors.surfaceCard,
                 borderRadius: radius,
                 border: Border.all(
                   color: cs.onSurface.withValues(alpha: .08),
@@ -89,7 +93,7 @@ Future<void> showCreationMenu(
                               vertical: 4,
                             ),
                             child: ColoredBox(
-                              color: ctx.appColors.hairline,
+                              color: colors.hairline,
                               child: const SizedBox(height: .5),
                             ),
                           ),

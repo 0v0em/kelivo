@@ -236,6 +236,18 @@ void main() {
       expect(find.text('Model'), findsNothing);
       expect(find.text('Send'), findsNothing);
       expect(find.byTooltip('Send'), findsOneWidget);
+      final bar = find.byType(ChatInputBar);
+      final idleHeight = tester.getSize(bar).height;
+      final capsule = find.descendant(
+        of: bar,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is ClipRRect &&
+              widget.borderRadius ==
+                  const BorderRadius.all(Radius.circular(32)),
+        ),
+      );
+      expect(capsule, findsOneWidget);
       await tester.tap(find.byTooltip('Add an attachment'));
       await tester.tap(find.byTooltip('Create'));
       await tester.pumpAndSettle();
@@ -259,20 +271,31 @@ void main() {
       expect(controller.text, isEmpty);
       expect(find.byIcon(LucideIcons.sparkles400), findsNothing);
       expect(find.byIcon(LucideIcons.video400), findsOneWidget);
-      controller.text = 'Ocean at sunset';
-      await tester.pump();
+      expect(focusNode.hasFocus, isFalse);
+      expect(tester.getSize(bar).height, idleHeight);
+      expect(capsule, findsOneWidget);
       await tester.tap(find.byTooltip('Video'));
       await tester.pumpAndSettle();
-      expect(inSheet(find.byTooltip('Text')), findsNothing);
       await tester.tap(imageIcon);
       await tester.pumpAndSettle();
-      expect(controller.text, 'Ocean at sunset');
       expect(find.byIcon(LucideIcons.imagePlus400), findsOneWidget);
-      expect(find.text('Image'), findsNothing);
-      expect(find.byIcon(LucideIcons.x400), findsNothing);
+      expect(tester.getSize(bar).height, idleHeight);
+      expect(capsule, findsOneWidget);
+      controller.text = 'Ocean at sunset';
+      await tester.pump();
+      expect(tester.getSize(bar).height, greaterThan(idleHeight));
       await tester.tap(find.byTooltip('Image'));
       await tester.pumpAndSettle();
-      await tester.tap(imageIcon);
+      expect(inSheet(find.byTooltip('Text')), findsNothing);
+      await tester.tap(videoIcon);
+      await tester.pumpAndSettle();
+      expect(controller.text, 'Ocean at sunset');
+      expect(find.byIcon(LucideIcons.video400), findsOneWidget);
+      expect(find.text('Video'), findsNothing);
+      expect(find.byIcon(LucideIcons.x400), findsNothing);
+      await tester.tap(find.byTooltip('Video'));
+      await tester.pumpAndSettle();
+      await tester.tap(videoIcon);
       await tester.pumpAndSettle();
       expect(find.byIcon(LucideIcons.sparkles400), findsOneWidget);
       expect(find.byTooltip('Text'), findsNothing);

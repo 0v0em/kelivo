@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/database/app_database.dart';
@@ -22,6 +23,7 @@ import 'package:Kelivo/features/settings/widgets/storage_contents_list.dart';
 import 'package:Kelivo/core/services/storage/storage_usage_service.dart';
 import 'package:Kelivo/features/workspace/widgets/files/file_browser.dart';
 import 'package:Kelivo/shared/widgets/ios_tactile.dart';
+import 'package:Kelivo/shared/widgets/snackbar.dart';
 import 'package:Kelivo/features/media/pages/media_creation_page.dart';
 import 'package:Kelivo/features/media/providers/media_creation_controller.dart';
 import 'package:Kelivo/features/media/widgets/creation_advanced_options.dart';
@@ -49,6 +51,7 @@ import 'package:http/testing.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image/image.dart' as image;
 import 'package:provider/provider.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import '../../support/business_test_harness.dart';
@@ -1162,15 +1165,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('1 / 1'), findsOneWidget);
         final thumbnail = find.bySemanticsLabel('Tab 1 of 1');
-        expect(thumbnail, findsOneWidget);
-        if (AppBrand.isVio && !desktop) {
-          expect(find.byIcon(LucideIcons.heart400), findsOneWidget);
-          expect(find.text('Favorite'), findsNothing);
-        }
+        expect(
+          thumbnail,
+          AppBrand.isVio && !desktop ? findsNothing : findsOneWidget,
+        );
         if (desktop) {
           expect(find.byTooltip('Previous creation'), findsOneWidget);
           expect(find.byTooltip('Next creation'), findsOneWidget);
-        } else {
+        } else if (!AppBrand.isVio) {
           expect(tester.getTopLeft(thumbnail).dx, 16);
           await tester.tapAt(tester.getCenter(thumbnail) + const Offset(95, 0));
           await tester.pumpAndSettle();
@@ -1389,24 +1391,15 @@ void main() {
       final viewport = find.byType(InteractiveViewer);
       if (AppBrand.isVio) {
         final l10n = AppLocalizations.of(tester.element(viewport))!;
-        final centers = <Offset>[];
-        for (final (label, icon) in [
-          (l10n.creationShare, LucideIcons.share400),
-          (l10n.creationFavorite, LucideIcons.heart400),
-          (l10n.creationEditImage, LucideIcons.squarePen400),
-          (l10n.creationSaveImage, LucideIcons.download400),
-          (l10n.creationSendToChat, LucideIcons.send400),
-        ]) {
-          final action = find.byTooltip(label).hitTestable();
-          expect(action, findsOneWidget);
-          expect(
-            find.descendant(of: action, matching: find.byIcon(icon)),
-            findsOneWidget,
-          );
-          expect(find.text(label), findsNothing);
-          expect(tester.getSize(action).width, greaterThanOrEqualTo(48));
-          centers.add(tester.getCenter(action));
-        }
+        final centers = [
+          for (final label in [
+            MaterialLocalizations.of(tester.element(viewport)).saveButtonLabel,
+            l10n.creationShare,
+            l10n.imageViewerPageEditButton,
+            l10n.chatHistoryPageDelete,
+          ])
+            tester.getCenter(find.text(label).hitTestable()),
+        ];
         final step = centers[1].dx - centers.first.dx;
         expect(step, greaterThanOrEqualTo(48));
         for (var i = 1; i < centers.length; i++) {
@@ -1433,6 +1426,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(viewport, findsOneWidget);
       await tester.tapAt(center);
+      if (AppBrand.isVio) {
+        await tester.pump(const Duration(milliseconds: 330));
+        expect(
+          tester
+              .widget<InteractiveViewer>(viewport)
+              .transformationController!
+              .value
+              .getMaxScaleOnAxis(),
+          1,
+        );
+        await tester.tap(find.byTooltip('Back').hitTestable().last);
+      }
       await tester.pumpAndSettle();
       expect(viewport, findsNothing);
       await tester.tap(find.byType(CreationArtworkTile).first);
@@ -1463,7 +1468,7 @@ void main() {
         expect(tester.getRect(incoming).left, lessThan(390));
         expect(
           tester.getRect(incoming).left - tester.getRect(viewport).right,
-          closeTo(8, .01),
+          closeTo(30, .01),
         );
       }
       await drag.up();
@@ -1478,6 +1483,194 @@ void main() {
       expect(viewport, findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },
+  );
+
+  testWidgets(
+    'Ryan rotates between photos and double taps to save the current crop',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await _pumpCreationGallery(tester, desktop: false);
+      final temp = Directory.systemTemp.createTempSync('ryan-shot-test-');
+      final paths = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = _ScreenshotPaths(temp.path);
+      const channel = MethodChannel('image_gallery_saver_plus');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      image.Image? screenshot;
+      int saves = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'saveFileToGallery');
+        final path = (call.arguments as Map)['file'] as String;
+        screenshot = image.decodePng(File(path).readAsBytesSync());
+        saves++;
+        return {'isSuccess': true};
+      });
+      addTearDown(() async {
+        messenger.setMockMethodCallHandler(channel, null);
+        PathProviderPlatform.instance = paths;
+        await temp.delete(recursive: true);
+      });
+
+      await tester.tap(find.text('Mountain trip').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(CreationArtworkTile).first);
+      await tester.pumpAndSettle();
+      final viewport = find.byType(InteractiveViewer);
+      final center = tester.getCenter(viewport);
+      final size = tester.getSize(viewport);
+      final transform = tester
+          .widget<InteractiveViewer>(viewport)
+          .transformationController!;
+
+      Future<void> turn(int direction) async {
+        final left = await tester.startGesture(center - const Offset(60, 0));
+        final right = await tester.startGesture(center + const Offset(60, 0));
+        for (var step = 1; step <= 12; step++) {
+          final angle = step * direction * .105;
+          final offset = Offset(math.cos(angle), math.sin(angle)) * 60;
+          await left.moveTo(center - offset);
+          await right.moveTo(center + offset);
+          await tester.pump();
+        }
+        await left.up();
+        await right.up();
+        await tester.pumpAndSettle();
+      }
+
+      await turn(1);
+      expect(find.text('2 / 2'), findsOneWidget);
+      await turn(-1);
+      expect(find.text('1 / 2'), findsOneWidget);
+
+      const tapOffset = Offset(34, 20);
+      await tester.tapAt(center + tapOffset);
+      await tester.pump(const Duration(milliseconds: 330));
+      expect(transform.value.getMaxScaleOnAxis(), 2.5);
+      final tapped = Offset(size.width / 2, size.height / 2) + tapOffset;
+      expect(
+        transform.toScene(Offset(size.width / 2, size.height / 2)).dx,
+        closeTo(tapped.dx, 1),
+      );
+
+      await tester.tapAt(center);
+      await tester.pump(const Duration(milliseconds: 55));
+      await tester.tapAt(center);
+      for (var attempt = 0; saves == 0 && attempt < 100; attempt++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump();
+      }
+      expect(saves, 1);
+      expect(screenshot?.width, closeTo(size.width, 1));
+      expect(screenshot?.height, lessThan(size.height));
+      expect(transform.value.getMaxScaleOnAxis(), 2.5);
+      await tester.tapAt(center);
+      await tester.pump(const Duration(milliseconds: 330));
+      expect(transform.value.getMaxScaleOnAxis(), 1);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    skip: !AppBrand.isVio,
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'Ryan previews and renames artwork with the full prompt on long press',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      const prompt =
+          '  Draw a mountain lake at sunrise.\nPreserve the reflections.  ';
+      final media = await _pumpCreationGallery(
+        tester,
+        desktop: false,
+        prompt: prompt,
+      );
+      String? copied;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await tester.tap(find.text('Mountain trip').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(CreationArtworkTile).first);
+      await tester.pumpAndSettle();
+
+      final heading = find.byKey(const ValueKey('creation-preview-prompt'));
+      await tester.longPress(heading);
+      await tester.pumpAndSettle();
+      expect(copied, prompt);
+      expect(
+        AppSnackBarManager().activeToasts.first.notification.message,
+        'Copied',
+      );
+      await tester.tap(find.byTooltip('Expand').hitTestable().last);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Collapse').hitTestable(), findsOneWidget);
+
+      final more = find.byTooltip('More').hitTestable().last;
+      final button = tester.getRect(more);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      final rename = find.text('Rename').hitTestable();
+      expect(tester.getTopLeft(rename).dy, greaterThan(button.bottom));
+      expect(find.text('Send to chat').hitTestable(), findsOneWidget);
+      expect(find.text('Copy prompt').hitTestable(), findsNothing);
+      expect(find.text('Delete creation').hitTestable(), findsNothing);
+      await tester.tap(rename);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).last, 'Blue hour');
+      await tester.tap(find.text('OK').hitTestable());
+      for (
+        var attempt = 0;
+        media.artworkTitle('image-0') != 'Blue hour' && attempt < 100;
+        attempt++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: heading, matching: find.text('Blue hour')),
+        findsOneWidget,
+      );
+      expect(
+        media.galleryItems(CreationGalleryFilter.all, 'Blue hour').single.id,
+        'image-0',
+      );
+      expect(media.batch('batch')!.prompt, prompt);
+      expect(
+        jsonDecode(
+          media.preferences.getString(
+            BusinessKeyRegistry.creationArtworkTitlesKey,
+          )!,
+        ),
+        {'image-0': 'Blue hour'},
+      );
+
+      copied = null;
+      await tester.longPress(heading);
+      await tester.pumpAndSettle();
+      expect(copied, prompt);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    skip: !AppBrand.isVio,
   );
 
   testWidgets(
@@ -2209,7 +2402,9 @@ void main() {
 
   for (final chat in [false, true]) {
     testWidgets(
-      '${chat ? 'chat' : 'creation timeline'} preserves a playing card through result publication',
+      chat
+          ? 'chat opens its published image preview and sends it to the composer'
+          : 'creation timeline preserves a playing card through result publication',
       (tester) async {
         final visibility = VisibilityDetectorController.instance;
         final previousInterval = visibility.updateInterval;
@@ -2389,14 +2584,26 @@ void main() {
           await runner.repository.watchItems().first;
         });
         await tester.pump();
-        expect(find.text('Creation ready · 0'), findsOneWidget);
+        final holdsResult = !chat || !AppBrand.isVio;
+        expect(
+          find.text('Creation ready · 0'),
+          holdsResult ? findsOneWidget : findsNothing,
+        );
         if (chat) {
-          expect(find.text('Image created'), findsOneWidget);
+          expect(
+            find.text('Image created'),
+            holdsResult ? findsOneWidget : findsNothing,
+          );
         }
         final images = find.byType(
           chat ? CreationFileImage : CreationArtworkTile,
         );
-        expect(images, chat ? findsNothing : findsNWidgets(2));
+        expect(
+          images,
+          chat
+              ? (holdsResult ? findsNothing : findsOneWidget)
+              : findsNWidgets(2),
+        );
         await tester.pump(const Duration(milliseconds: 1500));
         expect(find.text('Creation ready · 0'), findsNothing);
         if (chat) {
@@ -2414,7 +2621,12 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.byTooltip('More').hitTestable().last);
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Use as reference'));
+          if (AppBrand.isVio) {
+            expect(find.text('Use as reference').hitTestable(), findsNothing);
+          }
+          await tester.tap(
+            find.text(AppBrand.isVio ? 'Send to chat' : 'Use as reference'),
+          );
           await tester.pumpAndSettle();
           expect(
             events.whereType<PrefillChatImage>().single.path,
@@ -2630,6 +2842,7 @@ Future<MediaCreationController> _pumpCreationGallery(
   int laterBatches = 0,
   bool withReferences = false,
   ProviderConfig? provider,
+  String prompt = 'A wide mountain lake',
 }) async {
   final (harness, settings, runner, controller, folder) = (await tester
       .runAsync(() async {
@@ -2683,7 +2896,7 @@ Future<MediaCreationController> _pumpCreationGallery(
               providerId: _provider.id,
               modelId: _model,
               mode: MediaMode.image,
-              prompt: 'A wide mountain lake',
+              prompt: prompt,
               paramsJson: '{}',
               referencesJson: jsonEncode([for (final r in refs) r.toJson()]),
               status: GenerationStatus.succeeded,
@@ -2796,4 +3009,13 @@ Future<MediaCreationController> _pumpCreationGallery(
     ),
   );
   return controller;
+}
+
+class _ScreenshotPaths extends PathProviderPlatform {
+  _ScreenshotPaths(this.path);
+
+  final String path;
+
+  @override
+  Future<String?> getTemporaryPath() async => path;
 }

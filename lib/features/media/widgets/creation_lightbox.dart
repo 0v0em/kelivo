@@ -4,17 +4,19 @@ import 'creation_controls.dart';
 import 'creation_picker.dart';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui';
+import 'dart:ui' show ImageByteFormat, ImageFilter, TileMode;
+import 'dart:ui' as ui show Image;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/rendering.dart' show OffsetLayer, RenderRepaintBoundary;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:super_clipboard/super_clipboard.dart';
@@ -40,6 +42,7 @@ import '../../../theme/app_font_weights.dart';
 import '../../../utils/sandbox_path_resolver.dart';
 import '../../../utils/safe_resize_image.dart';
 import '../providers/media_creation_controller.dart';
+import '../../home/widgets/conversation_rename_dialog.dart';
 import '../../home/widgets/model_icon.dart';
 import 'creation_video_player.dart';
 
@@ -130,6 +133,8 @@ class _CreationLightbox extends StatefulWidget {
 
 class _CreationLightboxState extends State<_CreationLightbox> {
   final _transform = TransformationController();
+  final _artworkViewport = GlobalKey();
+  final _artworkPicture = GlobalKey();
   final _editFocus = FocusNode();
   final _thumbs = ScrollController();
   late final _deck = widget.deck.any((item) => item.id == widget.item.id)
@@ -138,9 +143,14 @@ class _CreationLightboxState extends State<_CreationLightbox> {
   late int _index = _deck.indexWhere((item) => item.id == widget.item.id);
   bool _editing = false;
   bool _zoomed = false;
+  bool _detailsExpanded = false;
   Offset _dragStart = Offset.zero;
   Offset _dragOffset = Offset.zero;
   bool _trackingPage = false;
+  bool _pinching = false;
+  bool _savingScreenshot = false;
+  int _rotationStep = 0;
+  Offset _doubleTapPosition = Offset.zero;
   double _pageExtent = 0;
   int? _settlingPage;
   static const _pageGap = 8.0;
@@ -172,9 +182,9 @@ class _CreationLightboxState extends State<_CreationLightbox> {
 
   MediaCreationController get _media => widget.controller;
   bool get desktop => widget.desktop;
+  bool get _compactMobile => AppBrand.isVio && !desktop;
   GenerationItemRow get _item => _media.item(_deck[_index].id) ?? _deck[_index];
-  bool get _slidesPictures =>
-      AppBrand.isVio && !desktop && _item.mode == MediaMode.image;
+  bool get _slidesPictures => _compactMobile && _item.mode == MediaMode.image;
 
   void _scaleChanged() {
     final zoomed = !_atFitScale;
@@ -213,6 +223,7 @@ class _CreationLightboxState extends State<_CreationLightbox> {
     setState(() {
       _index = index;
       _editing = false;
+      _detailsExpanded = false;
       _dragOffset = Offset.zero;
       _settlingPage = null;
     });
@@ -295,6 +306,7 @@ class _CreationLightboxState extends State<_CreationLightbox> {
     setState(() {
       _index = _index.clamp(0, _deck.length - 1);
       _editing = false;
+      _detailsExpanded = false;
     });
   }
 
@@ -341,7 +353,9 @@ class _CreationLightboxState extends State<_CreationLightbox> {
                   ? CrossAxisAlignment.center
                   : CrossAxisAlignment.stretch,
               children: [
-                if (!desktop && batch != null)
+                if (_compactMobile)
+                  _mobileDetails(context, item, batch)
+                else if (!desktop && batch != null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
                     child: Text(
@@ -355,10 +369,11 @@ class _CreationLightboxState extends State<_CreationLightbox> {
                       ),
                     ),
                   ),
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: desktop ? 4 : 8),
-                  child: _thumbnailStrip(),
-                ),
+                if (!_compactMobile)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: desktop ? 4 : 8),
+                    child: _thumbnailStrip(),
+                  ),
                 if (desktop)
                   Padding(
                     padding: const EdgeInsets.only(top: 4, bottom: 18),
@@ -467,7 +482,12 @@ class _CreationLightboxState extends State<_CreationLightbox> {
                   ),
             child: AnnotatedRegion<SystemUiOverlayStyle>(
               value: SystemUiOverlayStyle.light,
-              child: body,
+              child: _compactMobile
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [_mobileBackdrop(item), body],
+                    )
+                  : body,
             ),
           ),
         ),
@@ -527,6 +547,23 @@ class _CreationLightboxState extends State<_CreationLightbox> {
       );
     }
 
+    if (_compactMobile) {
+      return _mobileHeader(
+        context,
+        item,
+        batch,
+        favorite,
+        openSource: jump
+            ? () => _jump(topicId, item.batchId)
+            : jumpToChat
+            ? openChat
+            : null,
+        sourceLabel: jump
+            ? l10n.creationShowInTopic
+            : l10n.creationShowInConversation,
+      );
+    }
+
     final toolbarScale = MediaQuery.textScalerOf(context).scale(13) / 13;
     final compactTools =
         desktop &&
@@ -563,28 +600,9 @@ class _CreationLightboxState extends State<_CreationLightbox> {
               draftTopicId: widget.draftTopicId,
               includePrimary: compactTools,
               onEdit: _toggleEdit,
-              onUseAsReference: () {
-                if (widget.fromChat) {
-                  Navigator.of(context).pop();
-                  _sendArtworkToChat(context, item);
-                  return;
-                }
-                final result = addCreationReferences(
-                  context,
-                  _media,
-                  widget.draftTopicId,
-                  [item.path],
-                );
-                if (result == CreationReferenceResult.added ||
-                    result == CreationReferenceResult.alreadyAdded) {
-                  Navigator.of(context).pop();
-                }
-              },
+              onUseAsReference: () => _useAsReference(item),
               onDelete: () => _delete(item),
-              onSendToChat: () {
-                Navigator.of(context).pop();
-                _sendArtworkToChat(context, item);
-              },
+              onSendToChat: () => _sendToChat(item),
             ),
           ],
           desktop: desktop,
@@ -803,31 +821,142 @@ class _CreationLightboxState extends State<_CreationLightbox> {
       return;
     }
     if (offset == Offset.zero) return;
-    if (_slidesPictures && _pageExtent > 0 && offset.dx.abs() > 55) {
-      final step = offset.dx < 0 ? 1 : -1;
-      final target = _index + step;
-      if (target >= 0 && target < _deck.length) {
-        final end = Offset(-step * _pageExtent, 0);
-        if (offset == end || handoffDuration(context, 220) == Duration.zero) {
-          _switch(target);
-          return;
-        }
-        setState(() {
-          _settlingPage = target;
-          _dragOffset = end;
-        });
-        return;
+    if (offset.dx.abs() > 55 && _turnPage(offset.dx < 0 ? 1 : -1)) return;
+    setState(() => _dragOffset = Offset.zero);
+  }
+
+  bool _turnPage(int step) {
+    final target = _index + step;
+    if (target < 0 || target >= _deck.length) return false;
+    final end = Offset(-step * _pageExtent, 0);
+    if (!_slidesPictures ||
+        _pageExtent <= 0 ||
+        _dragOffset == end ||
+        handoffDuration(context, 220) == Duration.zero) {
+      _switch(target);
+    } else {
+      setState(() {
+        _settlingPage = target;
+        _dragOffset = end;
+      });
+    }
+    return true;
+  }
+
+  void _updatePictureGesture(ScaleUpdateDetails details) {
+    if (details.pointerCount > 1 ||
+        _transform.value.getMaxScaleOnAxis() > 1.02) {
+      _trackingPage = false;
+      if (_dragOffset != Offset.zero) setState(() => _dragOffset = Offset.zero);
+    }
+    if (_slidesPictures && details.pointerCount == 2 && _rotationStep == 0) {
+      _pinching |= (details.scale - 1).abs() > .20;
+      if (!_pinching && details.rotation.abs() >= math.pi / 6) {
+        _rotationStep = details.rotation.isNegative ? -1 : 1;
       }
     }
-    setState(() => _dragOffset = Offset.zero);
-    if (offset.dx.abs() > 55) _switch(_index + (offset.dx < 0 ? 1 : -1));
+    if (_trackingPage) _updatePageDrag(details.focalPoint);
+  }
+
+  Rect? _pictureRect(RenderBox viewport) {
+    final picture = _artworkPicture.currentContext?.findRenderObject();
+    if (picture is! RenderBox || !picture.attached || !picture.hasSize) {
+      return null;
+    }
+    return MatrixUtils.transformRect(
+      picture.getTransformTo(viewport),
+      Offset.zero & picture.size,
+    );
+  }
+
+  void _tapPicture(TapUpDetails details) {
+    final viewport = _artworkViewport.currentContext?.findRenderObject();
+    if (viewport is! RenderBox || !viewport.hasSize) return;
+    final point = viewport.globalToLocal(details.globalPosition);
+    final picture = _pictureRect(viewport);
+    if (picture == null || !picture.contains(point)) {
+      _dismissPreview();
+      return;
+    }
+    if (!_atFitScale) {
+      _transform.value = Matrix4.identity();
+      return;
+    }
+    const zoom = 2.5;
+    double center(double extent, double start, double end, double tap) {
+      final low = extent - end * zoom;
+      final high = -start * zoom;
+      if (low > high) return (low + high) / 2;
+      return (extent / 2 - tap * zoom).clamp(low, high);
+    }
+
+    _transform.value = Matrix4.diagonal3Values(zoom, zoom, 1)
+      ..setTranslationRaw(
+        center(viewport.size.width, picture.left, picture.right, point.dx),
+        center(viewport.size.height, picture.top, picture.bottom, point.dy),
+        0,
+      );
+  }
+
+  Future<void> _takeArtworkScreenshot() async {
+    if (_savingScreenshot) return;
+    final viewport = _artworkViewport.currentContext?.findRenderObject();
+    if (viewport is! _ArtworkCaptureRenderBox || !viewport.hasSize) return;
+    final picture = _pictureRect(viewport);
+    if (picture == null ||
+        !picture.contains(viewport.globalToLocal(_doubleTapPosition))) {
+      return;
+    }
+    final area = picture.intersect(Offset.zero & viewport.size);
+    if (area.isEmpty) return;
+    final ratio = math.min(2.5, MediaQuery.devicePixelRatioOf(context));
+    _savingScreenshot = true;
+    try {
+      await _runArtworkAction(context, () async {
+        final image = await viewport.capture(area, ratio);
+        final ByteData? bytes;
+        try {
+          bytes = await image.toByteData(format: ImageByteFormat.png);
+        } finally {
+          image.dispose();
+        }
+        if (bytes == null) throw StateError('Could not capture artwork');
+        final temp = await getTemporaryDirectory();
+        final directory = await temp.createTemp('ryan-artwork-');
+        try {
+          final name = 'Ryan-${DateTime.now().millisecondsSinceEpoch}';
+          final file = File(p.join(directory.path, '$name.png'));
+          await file.writeAsBytes(
+            bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+          );
+          await _saveArtworkToGallery(file.path, image: true);
+        } finally {
+          await directory.delete(recursive: true);
+        }
+        if (mounted) {
+          showAppSnackBar(
+            context,
+            type: NotificationType.success,
+            message: AppLocalizations.of(context)!.imageViewerPageSaveSuccess,
+          );
+        }
+      });
+    } finally {
+      _savingScreenshot = false;
+    }
   }
 
   Widget _picture(GenerationItemRow item, {bool active = true}) {
     final width = item.width, height = item.height;
     final knownSize =
         width != null && width > 0 && height != null && height > 0;
-    final radius = BorderRadius.circular(desktop ? 6 : 4);
+    final radius = BorderRadius.circular(
+      _compactMobile
+          ? 17
+          : desktop
+          ? 6
+          : 4,
+    );
     final image = IgnorePointer(
       // The native source also registers a long-press recognizer. Keep its
       // snapshot and image mounted, but let the viewer own every zoomed drag.
@@ -850,6 +979,7 @@ class _CreationLightboxState extends State<_CreationLightbox> {
                 : null,
           ),
           child: ClipRRect(
+            key: _compactMobile && active ? _artworkPicture : null,
             borderRadius: radius,
             child: CreationFileImage(
               item.path,
@@ -864,13 +994,19 @@ class _CreationLightboxState extends State<_CreationLightbox> {
         ),
       ),
     );
-    return SizedBox.expand(
+    final fitted = SizedBox.expand(
       child: knownSize
           ? Center(
               child: AspectRatio(aspectRatio: width / height, child: image),
             )
           : FittedBox(fit: BoxFit.contain, child: image),
     );
+    return _compactMobile
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 5),
+            child: fitted,
+          )
+        : fitted;
   }
 
   Widget _canvas(BuildContext context, GenerationItemRow item) {
@@ -882,6 +1018,15 @@ class _CreationLightboxState extends State<_CreationLightbox> {
         item: item,
         cover: CreationMediaCover(item, playOverlay: false),
       );
+      if (_compactMobile) {
+        view = Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 5),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(17),
+            child: view,
+          ),
+        );
+      }
       if (!desktop) {
         view = GestureDetector(
           onPanStart: (d) => _dragStart = d.globalPosition,
@@ -898,26 +1043,24 @@ class _CreationLightboxState extends State<_CreationLightbox> {
         maxScale: 4,
         onInteractionStart: (d) {
           _dragStart = d.focalPoint;
+          _pinching = false;
+          _rotationStep = 0;
           _trackingPage =
               !desktop && _transform.value.getMaxScaleOnAxis() <= 1.02;
         },
-        onInteractionUpdate: (d) {
-          if (!_trackingPage) return;
-          if (d.pointerCount > 1 ||
-              _transform.value.getMaxScaleOnAxis() > 1.02) {
-            _trackingPage = false;
-            if (_dragOffset != Offset.zero) {
-              setState(() => _dragOffset = Offset.zero);
-            }
-            return;
-          }
-          _updatePageDrag(d.focalPoint);
-        },
+        onInteractionUpdate: _updatePictureGesture,
         onInteractionEnd: (_) {
-          if (_trackingPage) _endPageDrag();
+          if (_rotationStep != 0) {
+            _turnPage(_rotationStep);
+          } else if (_trackingPage) {
+            _endPageDrag();
+          }
         },
         child: _picture(item),
       );
+      if (_slidesPictures) {
+        view = _ArtworkCaptureBoundary(key: _artworkViewport, child: view);
+      }
     }
     Widget arrow(IconData icon, String label, VoidCallback? tap) => SizedBox(
       width: MediaQuery.sizeOf(context).width < 650 ? 44 : 72,
@@ -965,7 +1108,13 @@ class _CreationLightboxState extends State<_CreationLightbox> {
                       ? GestureDetector(
                           excludeFromSemantics: true,
                           behavior: HitTestBehavior.opaque,
-                          onTap: _dismissPreview,
+                          onTap: slides ? null : _dismissPreview,
+                          onTapUp: slides ? _tapPicture : null,
+                          onDoubleTapDown: slides
+                              ? (details) =>
+                                    _doubleTapPosition = details.globalPosition
+                              : null,
+                          onDoubleTap: slides ? _takeArtworkScreenshot : null,
                           child: view,
                         )
                       : view;
@@ -1099,6 +1248,255 @@ class _CreationLightboxState extends State<_CreationLightbox> {
     );
   }
 
+  Widget _mobileBackdrop(GenerationItemRow item) {
+    final path =
+        item.thumbnailPath ?? (item.mode == MediaMode.image ? item.path : null);
+    return ExcludeSemantics(
+      child: IgnorePointer(
+        child: Opacity(
+          opacity: 1 - (_dragOffset.dy / 240).clamp(0.0, 1.0),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: Color(0xff28272c)),
+              if (path != null)
+                ImageFiltered(
+                  imageFilter: ImageFilter.blur(
+                    sigmaX: 30,
+                    sigmaY: 30,
+                    tileMode: TileMode.clamp,
+                  ),
+                  child: CreationFileImage(path, cacheWidth: 160),
+                ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0x990d0e12),
+                      Color(0xa4211e25),
+                      Color(0xdd141318),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _mobileHeader(
+    BuildContext context,
+    GenerationItemRow item,
+    GenerationBatchRow? batch,
+    VoidCallback onFavorite, {
+    required VoidCallback? openSource,
+    required String sourceLabel,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    final image = item.mode == MediaMode.image;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      child: Row(
+        children: [
+          IosIconButton(
+            icon: Directionality.of(context) == TextDirection.ltr
+                ? Lucide.ChevronLeft
+                : Lucide.ChevronRight,
+            size: 24,
+            minSize: 46,
+            color: Colors.white,
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onTap: _dismissPreview,
+          ),
+          Expanded(child: Center(child: _counter())),
+          Builder(
+            builder: (anchor) => IosIconButton(
+              icon: Lucide.Ellipsis,
+              size: 22,
+              minSize: 46,
+              shape: BoxShape.circle,
+              color: Colors.white,
+              tooltip: l10n.chatMessageWidgetMoreTooltip,
+              onTap: () => showCreationMenu(
+                anchor,
+                dark: true,
+                items: [
+                  DesktopContextMenuItem(
+                    icon: Lucide.Pencil,
+                    label: l10n.sideDrawerMenuRename,
+                    onTap: () => _renameArtwork(item, batch),
+                  ),
+                  if (image)
+                    DesktopContextMenuItem(
+                      icon: Lucide.MessageCircle,
+                      label: l10n.creationSendToChat,
+                      onTap: () => _sendToChat(item),
+                    ),
+                  if (image && !widget.fromChat)
+                    DesktopContextMenuItem(
+                      icon: LucideIcons.imagePlus,
+                      label: l10n.creationUseReference,
+                      onTap: () => _useAsReference(item),
+                    ),
+                  DesktopContextMenuItem(
+                    icon: Lucide.Heart,
+                    label: item.favorite
+                        ? l10n.creationUnfavorite
+                        : l10n.creationFavorite,
+                    checked: item.favorite,
+                    onTap: onFavorite,
+                  ),
+                  if (openSource != null)
+                    DesktopContextMenuItem(
+                      icon: LucideIcons.externalLink,
+                      label: sourceLabel,
+                      onTap: openSource,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _renameArtwork(
+    GenerationItemRow item,
+    GenerationBatchRow? batch,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final title = await showRenameDialog(
+      context,
+      initial: _media.artworkTitle(item.id) ?? batch?.prompt.trim() ?? '',
+      hint: l10n.sideDrawerMenuRename,
+    );
+    if (title == null || !mounted) return;
+    await _runArtworkAction(
+      context,
+      () => _media.renameArtwork(item.id, title),
+    );
+  }
+
+  void _sendToChat(GenerationItemRow item) {
+    Navigator.of(context).pop();
+    _sendArtworkToChat(context, item);
+  }
+
+  void _useAsReference(GenerationItemRow item) {
+    if (widget.fromChat) {
+      _sendToChat(item);
+      return;
+    }
+    final result = addCreationReferences(context, _media, widget.draftTopicId, [
+      item.path,
+    ]);
+    if (result == CreationReferenceResult.added ||
+        result == CreationReferenceResult.alreadyAdded) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Widget _mobileDetails(
+    BuildContext context,
+    GenerationItemRow item,
+    GenerationBatchRow? batch,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    final material = MaterialLocalizations.of(context);
+    final prompt = batch?.prompt ?? '';
+    final hasPrompt = prompt.trim().isNotEmpty;
+    final customTitle = _media.artworkTitle(item.id);
+    final title = customTitle ?? prompt.trim();
+    final width = item.width;
+    final height = item.height;
+    final created = item.createdAt.toLocal();
+    final caption = [
+      if (batch != null && batch.modelId.isNotEmpty) batch.modelId,
+      if (width != null && height != null && width > 0 && height > 0)
+        '$width × $height',
+      material.formatCompactDate(created),
+      material.formatTimeOfDay(TimeOfDay.fromDateTime(created)),
+    ].join(' · ');
+    void copyPrompt() => _copyArtworkPrompt(context, prompt);
+    void toggleDetails() =>
+        setState(() => _detailsExpanded = !_detailsExpanded);
+    Widget scrollPrompt(Widget text) => ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: math.min(126.0, MediaQuery.sizeOf(context).height * .18),
+      ),
+      child: SingleChildScrollView(child: text),
+    );
+
+    final expandTitle = _detailsExpanded && customTitle == null;
+    final heading = Text(
+      title,
+      maxLines: expandTitle ? null : 1,
+      overflow: expandTitle ? null : TextOverflow.ellipsis,
+      style: TextStyle(
+        color: Colors.white,
+        fontSize: 17,
+        fontWeight: AppFontWeights.semibold,
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(22, 2, 22, 5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (title.isNotEmpty)
+            Row(
+              children: [
+                Expanded(
+                  child: IosCardPress(
+                    key: const ValueKey('creation-preview-prompt'),
+                    baseColor: Colors.transparent,
+                    focusable: hasPrompt,
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    onTap: hasPrompt ? toggleDetails : null,
+                    onLongPress: hasPrompt ? copyPrompt : null,
+                    child: expandTitle ? scrollPrompt(heading) : heading,
+                  ),
+                ),
+                if (hasPrompt)
+                  IosIconButton(
+                    icon: _detailsExpanded
+                        ? Lucide.ChevronUp
+                        : Lucide.ChevronDown,
+                    size: 18,
+                    color: Colors.white70,
+                    minSize: 40,
+                    tooltip: _detailsExpanded
+                        ? l10n.chatMessageCollapseLongText
+                        : l10n.chatMessageExpandLongText,
+                    onTap: toggleDetails,
+                  ),
+              ],
+            ),
+          if (_detailsExpanded && customTitle != null && hasPrompt)
+            IosCardPress(
+              baseColor: Colors.transparent,
+              onLongPress: copyPrompt,
+              child: scrollPrompt(
+                Text(prompt, style: const TextStyle(color: Colors.white)),
+              ),
+            ),
+          Text(
+            caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _mobileToolbar(
     BuildContext context,
     GenerationItemRow item, {
@@ -1110,118 +1508,90 @@ class _CreationLightboxState extends State<_CreationLightbox> {
     final saveLabel = image ? l10n.creationSaveImage : l10n.creationSaveVideo;
     void save() => saveCreationArtwork(context, item, desktop: false);
     void share() => shareCreationArtwork(context, item);
-    void send() {
-      Navigator.of(context).pop();
-      _sendArtworkToChat(context, item);
-    }
-
-    if (!AppBrand.isVio) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _mobileAction(
-              item.favorite ? LucideIcons.starOff : LucideIcons.star,
-              item.favorite ? l10n.creationUnfavorite : l10n.creationFavorite,
-              onFavorite,
-            ),
-            _mobileAction(Lucide.Download, saveLabel, save),
-            _mobileAction(Lucide.Share, l10n.creationShare, share),
-            if (canEdit)
-              _mobileAction(Lucide.Pencil, l10n.creationEditImage, _toggleEdit),
-            if (image)
-              _mobileAction(LucideIcons.send, l10n.creationSendToChat, send),
-          ],
-        ),
-      );
-    }
-
-    Widget action(IconData icon, String label, VoidCallback onTap) =>
-        IosIconButton(
-          icon: icon,
-          size: 22,
-          minSize: 48,
-          color: Colors.white,
-          tooltip: label,
-          onTap: onTap,
-        );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              for (final button in [
-                action(LucideIcons.share400, l10n.creationShare, share),
-                _mobileFavorite(item, l10n, onFavorite),
+      padding: _compactMobile
+          ? const EdgeInsets.fromLTRB(14, 4, 14, 8)
+          : const EdgeInsets.fromLTRB(8, 4, 8, 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: _compactMobile
+            ? [
+                _mobileAction(
+                  Lucide.Download,
+                  MaterialLocalizations.of(context).saveButtonLabel,
+                  save,
+                ),
+                _mobileAction(Lucide.Share, l10n.creationShare, share),
                 if (canEdit)
-                  action(
+                  _mobileAction(
                     LucideIcons.squarePen400,
+                    l10n.imageViewerPageEditButton,
+                    _toggleEdit,
+                  ),
+                _mobileAction(
+                  Lucide.Trash2,
+                  l10n.chatHistoryPageDelete,
+                  () => _delete(item),
+                  color: const Color(0xffff9096),
+                ),
+              ]
+            : [
+                _mobileAction(
+                  item.favorite ? LucideIcons.starOff : LucideIcons.star,
+                  item.favorite
+                      ? l10n.creationUnfavorite
+                      : l10n.creationFavorite,
+                  onFavorite,
+                ),
+                _mobileAction(Lucide.Download, saveLabel, save),
+                _mobileAction(Lucide.Share, l10n.creationShare, share),
+                if (canEdit)
+                  _mobileAction(
+                    Lucide.Pencil,
                     l10n.creationEditImage,
                     _toggleEdit,
                   ),
-                action(LucideIcons.download400, saveLabel, save),
                 if (image)
-                  action(LucideIcons.send400, l10n.creationSendToChat, send),
-              ])
-                Flexible(child: button),
-            ],
-          ),
-        ),
+                  _mobileAction(
+                    LucideIcons.send,
+                    l10n.creationSendToChat,
+                    () => _sendToChat(item),
+                  ),
+              ],
       ),
     );
   }
 
-  Widget _mobileFavorite(
-    GenerationItemRow item,
-    AppLocalizations l10n,
-    VoidCallback onTap,
-  ) => Semantics(
-    selected: item.favorite,
-    child: IosIconButton(
-      icon: LucideIcons.heart400,
-      size: 22,
-      minSize: 48,
-      color: item.favorite ? const Color(0xffff829b) : Colors.white,
-      builder: item.favorite
-          ? (color) => SvgPicture.string(
-              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5Z"/></svg>',
-              width: 22,
-              height: 22,
-              colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-            )
-          : null,
-      tooltip: item.favorite ? l10n.creationUnfavorite : l10n.creationFavorite,
+  Widget _mobileAction(
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    Color color = Colors.white,
+  }) => Expanded(
+    child: IosCardPress(
       onTap: onTap,
+      focusable: true,
+      baseColor: Colors.transparent,
+      padding: EdgeInsets.symmetric(
+        horizontal: 4,
+        vertical: _compactMobile ? 7 : 6,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: _compactMobile ? 22 : 21),
+          SizedBox(height: _compactMobile ? 4 : 3),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: color, fontSize: _compactMobile ? 12 : 11),
+          ),
+        ],
+      ),
     ),
   );
-
-  Widget _mobileAction(IconData icon, String label, VoidCallback onTap) =>
-      Flexible(
-        child: IosCardPress(
-          onTap: onTap,
-          focusable: true,
-          baseColor: Colors.transparent,
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: Colors.white, size: 21),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white, fontSize: 11),
-              ),
-            ],
-          ),
-        ),
-      );
 }
 
 String _artworkRatio(GenerationItemRow item, AppLocalizations l10n) {
@@ -1229,6 +1599,24 @@ String _artworkRatio(GenerationItemRow item, AppLocalizations l10n) {
   if (w == null || h == null || w <= 0 || h <= 0) return l10n.creationAuto;
   final divisor = w.gcd(h);
   return '${w ~/ divisor}:${h ~/ divisor}';
+}
+
+class _ArtworkCaptureBoundary extends RepaintBoundary {
+  const _ArtworkCaptureBoundary({super.key, required super.child});
+
+  @override
+  _ArtworkCaptureRenderBox createRenderObject(BuildContext context) =>
+      _ArtworkCaptureRenderBox();
+}
+
+class _ArtworkCaptureRenderBox extends RenderRepaintBoundary {
+  Future<ui.Image> capture(Rect area, double pixelRatio) {
+    final paintedLayer = layer;
+    if (paintedLayer is! OffsetLayer) {
+      throw StateError('Artwork is not painted yet');
+    }
+    return paintedLayer.toImage(area, pixelRatio: pixelRatio);
+  }
 }
 
 String _readRatio(GenerationBatchRow? batch) {
@@ -1625,16 +2013,7 @@ List<ActionSheetItem> _artworkActions(
       ActionSheetItem(
         icon: Lucide.Copy,
         label: l10n.creationCopyPrompt,
-        onTap: () async {
-          await Clipboard.setData(ClipboardData(text: batch.prompt));
-          if (context.mounted) {
-            showAppSnackBar(
-              context,
-              type: NotificationType.success,
-              message: l10n.creationOptionCopied,
-            );
-          }
-        },
+        onTap: () => _copyArtworkPrompt(context, batch.prompt),
       ),
     if (image)
       ActionSheetItem(
@@ -1660,6 +2039,18 @@ List<ActionSheetItem> _artworkActions(
     ),
   ];
 }
+
+Future<void> _copyArtworkPrompt(BuildContext context, String prompt) =>
+    _runArtworkAction(context, () async {
+      await Clipboard.setData(ClipboardData(text: prompt));
+      if (context.mounted) {
+        showAppSnackBar(
+          context,
+          type: NotificationType.success,
+          message: AppLocalizations.of(context)!.creationOptionCopied,
+        );
+      }
+    });
 
 Future<void> _runArtworkAction(
   BuildContext context,
@@ -1711,16 +2102,8 @@ Future<void> saveCreationArtwork(
     );
     if (target == null) return;
     if (!p.equals(path, target)) await File(path).copy(target);
-  } else if (defaultTargetPlatform == TargetPlatform.iOS &&
-      item.mode == MediaMode.image) {
-    if (!await NativeFileSave.saveImageToGallery(sourcePath: path)) {
-      throw StateError('Could not save creation');
-    }
   } else {
-    final result = await ImageGallerySaverPlus.saveFile(path);
-    if (result is! Map || result['isSuccess'] != true) {
-      throw StateError('Could not save creation');
-    }
+    await _saveArtworkToGallery(path, image: item.mode == MediaMode.image);
   }
   if (context.mounted) {
     showAppSnackBar(
@@ -1730,6 +2113,16 @@ Future<void> saveCreationArtwork(
     );
   }
 });
+
+Future<void> _saveArtworkToGallery(String path, {required bool image}) async {
+  if (defaultTargetPlatform == TargetPlatform.iOS && image) {
+    if (await NativeFileSave.saveImageToGallery(sourcePath: path)) return;
+  } else {
+    final result = await ImageGallerySaverPlus.saveFile(path);
+    if (result is Map && result['isSuccess'] == true) return;
+  }
+  throw StateError('Could not save creation');
+}
 
 Future<void> _copyArtwork(BuildContext context, GenerationItemRow item) =>
     _runArtworkAction(context, () async {

@@ -15,7 +15,6 @@ import '../../chat/models/conversation_find_candidate.dart';
 import '../../chat/services/conversation_find_service.dart';
 import '../../chat/services/conversation_find_worker.dart';
 import '../../chat/widgets/conversation_find_bar.dart';
-import '../../chat/widgets/viewport_block_list.dart' show ReplyRevealTarget;
 import '../../../shared/widgets/app_selection_area.dart';
 import '../../../shared/widgets/action_sheet.dart';
 import '../../../shared/widgets/source_rect_scroll.dart';
@@ -253,7 +252,6 @@ class _HomePageState extends State<HomePage>
   int _activeUpdateReplies() =>
       _controller.chatController.loadingConversationIds.length;
   late final QuoteInteractionController _quoteInteractions;
-  final _replyReveal = ValueNotifier<ReplyRevealTarget?>(null);
   bool _quoteSyncScheduled = false;
   (String?, int)? _quoteSourceVersion;
   int _quoteJumpSerial = 0;
@@ -757,7 +755,6 @@ class _HomePageState extends State<HomePage>
     _controller.dispose();
     _inputController.removeListener(_syncQuoteHighlights);
     _quoteInteractions.dispose();
-    _replyReveal.dispose();
     _inputFocus.dispose();
     _inputController.dispose();
     _scrollController.dispose();
@@ -1122,10 +1119,7 @@ class _HomePageState extends State<HomePage>
             navigation: _controller.uiSearchNavigation,
             child: QuoteInteractionScope(
               controller: _quoteInteractions,
-              child: ValueListenableProvider<ReplyRevealTarget?>.value(
-                value: _replyReveal,
-                child: _buildPage(context),
-              ),
+              child: _buildPage(context),
             ),
           ),
         ),
@@ -1882,34 +1876,6 @@ class _HomePageState extends State<HomePage>
     composerOverlaysTimeline: !AppBrand.isVio || _usesTabletChatLayout(context),
   );
 
-  Future<void> _revealReplyBody(String id) async {
-    final conversationId = _controller.currentConversation?.id;
-    final target = (messageId: id, anchor: GlobalKey());
-    _replyReveal.value = target;
-    try {
-      await scrollToSourceGeometry(
-        isCurrent: () =>
-            mounted &&
-            _replyReveal.value == target &&
-            _controller.currentConversation?.id == conversationId &&
-            _controller.scrollCtrl.lastJumpUserMessageId == id,
-        locate: () {
-          final box = target.anchor.currentContext?.findRenderObject();
-          return box is RenderBox && box.attached && box.hasSize
-              ? box.localToGlobal(Offset.zero) & box.size
-              : null;
-        },
-        scrollToRect: (rect) => _controller.scrollCtrl.scrollToSourceRect(
-          rect,
-          bottomInset: 0,
-          alignTop: true,
-        ),
-      );
-    } finally {
-      if (mounted && _replyReveal.value == target) _replyReveal.value = null;
-    }
-  }
-
   Widget _buildMessageListView(
     BuildContext context, {
     bool fullWidth = false,
@@ -2394,6 +2360,7 @@ class _HomePageState extends State<HomePage>
               return const SizedBox.shrink();
           }
         }
+        final showMessageSteps = !_isRyanPhone(context);
         return ScrollNavButtonsPanel(
           visible: visible,
           hoverEnabled: hoverEnabled,
@@ -2405,10 +2372,12 @@ class _HomePageState extends State<HomePage>
               : null,
           bottomOffset: bottomInset + 12,
           onScrollToTop: () => _controller.scrollToTop(animate: false),
-          onPreviousMessage: _controller.jumpToPreviousQuestion,
-          onNextMessage: () => _controller.jumpToNextQuestion(
-            revealReplyBody: _isRyanPhone(context) ? _revealReplyBody : null,
-          ),
+          onPreviousMessage: showMessageSteps
+              ? _controller.jumpToPreviousQuestion
+              : null,
+          onNextMessage: showMessageSteps
+              ? _controller.jumpToNextQuestion
+              : null,
           onScrollToBottom: _controller.forceScrollToBottom,
         );
       },
