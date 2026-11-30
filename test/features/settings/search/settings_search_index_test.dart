@@ -18,6 +18,26 @@ void main() {
     expect(index.search('赞助'), isEmpty);
   }, skip: !AppBrand.isVio);
 
+  test('Ryan can find retained settings and skips removed entries', () {
+    final ids = index.entries.map((entry) => entry.id);
+    expect(
+      ids,
+      containsAll([
+        'ryanUserAvatar',
+        'ryanMessageTimes',
+        'ryanLanguages',
+        'providers',
+        'defaultModel',
+        'backup',
+        'networkProxy',
+      ]),
+    );
+    expect(ids, isNot(contains('scheduledTasks')));
+    expect(ids, isNot(contains('toolSchemas')));
+    expect(ids, isNot(contains('displaySettingsPageAppFontTitle')));
+    expect(index.search('时间戳').first.id, 'ryanMessageTimes');
+  }, skip: !AppBrand.isVio);
+
   test('exact setting names rank first; all query words must match', () {
     expect(
       index.search(en.displaySettingsPageShowToolCardsTitle).first.id,

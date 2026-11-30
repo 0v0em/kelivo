@@ -61,7 +61,6 @@ class ChatInputSection extends StatelessWidget {
     required this.mediaController,
     required this.isTablet,
     this.welcomeLayout = false,
-    this.welcomeShortcuts,
     required this.isLoading,
     required this.isToolModel,
     required this.isReasoningModel,
@@ -112,7 +111,6 @@ class ChatInputSection extends StatelessWidget {
   final ChatInputBarController mediaController;
   final bool isTablet;
   final bool welcomeLayout;
-  final Widget? welcomeShortcuts;
   final bool isLoading;
 
   // Model capability checkers
@@ -267,7 +265,6 @@ class ChatInputSection extends StatelessWidget {
           : null,
       focusNode: inputFocus,
       welcomeLayout: welcomeLayout,
-      welcomeShortcuts: welcomeShortcuts,
       controller: inputController,
       mediaController: mediaController,
       asrProvider: asr,

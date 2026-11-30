@@ -1,4 +1,6 @@
 import 'ryan_language_page.dart';
+import 'auto_retry_page.dart';
+import 'mobile_background_settings_page.dart';
 import '../../../core/app_brand.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -13,6 +15,7 @@ import '../../provider/pages/providers_page.dart';
 import 'display_settings_page.dart';
 import 'settings_search_page.dart';
 import '../widgets/settings_search_entry.dart';
+import '../widgets/settings_search_field.dart' show SettingsSearchOrigin;
 import '../../mcp/pages/mcp_page.dart';
 import '../../workspace/pages/skills_page.dart';
 import '../../workspace/pages/workspace_settings_page.dart';
@@ -122,25 +125,39 @@ class SettingsPage extends StatelessWidget {
       ),
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: Tooltip(
-          message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
-            icon: Lucide.ArrowLeft,
-            color: cs.onSurface,
-            size: 22,
-            onTap: () => Navigator.of(context).maybePop(),
-          ),
+    final appBar = AppBar(
+      leading: Tooltip(
+        message: l10n.settingsPageBackButton,
+        child: _TactileIconButton(
+          icon: Lucide.ArrowLeft,
+          color: cs.onSurface,
+          size: 22,
+          onTap: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(l10n.settingsPageTitle),
       ),
-      body: SettingsSearchList(
-        onSearch: (origin) => showMobileSettingsSearch(
+      title: Text(l10n.settingsPageTitle),
+    );
+
+    Future<void> openSearch(SettingsSearchOrigin origin) =>
+        showMobileSettingsSearch(
           context,
           origin: origin,
           onColorMode: pickThemeMode,
+        );
+
+    if (AppBrand.isVio) {
+      return Scaffold(
+        appBar: appBar,
+        body: SettingsSearchList(
+          onSearch: openSearch,
+          children: _ryanSettings(context, settings, modeLabel, pickThemeMode),
         ),
+      );
+    }
+    return Scaffold(
+      appBar: appBar,
+      body: SettingsSearchList(
+        onSearch: openSearch,
         children: [
           if (needsSetup)
             Padding(
@@ -235,19 +252,17 @@ class SettingsPage extends StatelessWidget {
                 },
               ),
               _iosDivider(context),
-              if (!AppBrand.isVio || !needsSetup) ...[
-                _iosNavRow(
-                  context,
-                  icon: Lucide.Cable,
-                  label: l10n.settingsPageProviders,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const ProvidersPage()),
-                    );
-                  },
-                ),
-                _iosDivider(context),
-              ],
+              _iosNavRow(
+                context,
+                icon: Lucide.Cable,
+                label: l10n.settingsPageProviders,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ProvidersPage()),
+                  );
+                },
+              ),
+              _iosDivider(context),
               _iosNavRow(
                 context,
                 icon: Lucide.Earth,
@@ -264,37 +279,15 @@ class SettingsPage extends StatelessWidget {
               _iosNavRow(
                 context,
                 icon: Lucide.Volume2,
-                label: AppBrand.isVio
-                    ? l10n.ryanVoiceSettings
-                    : l10n.settingsPageTts,
+                label: l10n.settingsPageTts,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const TtsServicesPage()),
                   );
                 },
               ),
-              if (AppBrand.isVio) ...[
-                _iosDivider(context),
-                _iosNavRow(
-                  context,
-                  icon: Lucide.Languages,
-                  label: l10n.ryanLanguageTools,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const RyanLanguagePage()),
-                  ),
-                ),
-              ],
               _iosDivider(context),
-              if (AppBrand.isVio)
-                ExpansionTile(
-                  leading: const Icon(Lucide.SlidersHorizontal, size: 19),
-                  title: Text(l10n.compressAdvanced),
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  children: _advancedModelAndServiceRows(context, l10n),
-                )
-              else
-                ..._advancedModelAndServiceRows(context, l10n),
+              ..._advancedModelAndServiceRows(context, l10n),
             ],
           ),
 
@@ -328,11 +321,7 @@ class SettingsPage extends StatelessWidget {
           ),
 
           const SizedBox(height: 12),
-          header(
-            AppBrand.isVio
-                ? l10n.ryanSettingsTools
-                : l10n.settingsPageAboutSection,
-          ),
+          header(l10n.settingsPageAboutSection),
           SectionCard(
             children: [
               if (!AppBrand.isVio) ...[
@@ -426,6 +415,152 @@ class SettingsPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  List<Widget> _ryanSettings(
+    BuildContext context,
+    SettingsProvider settings,
+    String Function(ThemeMode) modeLabel,
+    VoidCallback pickThemeMode,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    Widget link(IconData icon, String label, Widget page) => _iosNavRow(
+      context,
+      icon: icon,
+      label: label,
+      onTap: () => Navigator.of(
+        context,
+      ).push<void>(MaterialPageRoute(builder: (_) => page)),
+    );
+
+    Widget group(List<Widget> rows) => SectionCard(
+      children: [
+        for (var index = 0; index < rows.length; index++) ...[
+          if (index > 0) _iosDivider(context),
+          rows[index],
+        ],
+      ],
+    );
+
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(12, 15, 12, 6),
+      child: Text(text, style: theme.textTheme.labelLarge),
+    );
+
+    final usesLogs =
+        settings.requestLogEnabled ||
+        settings.flutterLogEnabled ||
+        settings.contextLogEnabled;
+
+    return [
+      heading(l10n.settingsPageGeneralSection),
+      group([
+        _iosNavRow(
+          context,
+          icon: Lucide.SunMoon,
+          label: l10n.settingsPageColorMode,
+          detailText: modeLabel(settings.themeMode),
+          onTap: pickThemeMode,
+        ),
+        link(
+          Lucide.Monitor,
+          l10n.settingsPageDisplay,
+          const DisplaySettingsPage(),
+        ),
+        link(
+          Lucide.Languages,
+          l10n.ryanLanguageTools,
+          const RyanLanguagePage(),
+        ),
+      ]),
+      heading(l10n.settingsPageModelsServicesSection),
+      group([
+        link(Lucide.Cable, l10n.settingsPageProviders, const ProvidersPage()),
+        link(
+          Lucide.Boxes,
+          l10n.settingsPageDefaultModel,
+          const DefaultModelPage(),
+        ),
+        link(Lucide.Volume2, l10n.ryanVoiceSettings, const TtsServicesPage()),
+      ]),
+      heading(l10n.settingsPageDataSection),
+      group([
+        link(Lucide.Database, l10n.settingsPageBackup, const BackupPage()),
+        _iosNavRow(
+          context,
+          icon: Lucide.HardDrive,
+          label: l10n.settingsPageChatStorage,
+          detailBuilder: (_) => const _ChatStorageSummary(),
+          onTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => const StorageSpacePage()),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 12),
+      SectionCard(
+        children: [
+          ExpansionTile(
+            leading: const Icon(Lucide.SlidersHorizontal, size: 19),
+            title: Text(l10n.compressAdvanced),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            children: [
+              link(
+                Lucide.Bot,
+                l10n.settingsPageAssistant,
+                const AssistantSettingsPage(),
+              ),
+              link(
+                Lucide.Earth,
+                l10n.settingsPageSearch,
+                const SearchServicesPage(),
+              ),
+              link(
+                Lucide.EthernetPort,
+                l10n.settingsPageNetworkProxy,
+                const NetworkProxyPage(),
+              ),
+              link(
+                Lucide.RefreshCw,
+                l10n.settingsPageAutoRetry,
+                const AutoRetryPage(),
+              ),
+              if (defaultTargetPlatform == TargetPlatform.android ||
+                  defaultTargetPlatform == TargetPlatform.iOS)
+                link(
+                  Lucide.Activity,
+                  l10n.backgroundSettingsTitle,
+                  const MobileBackgroundSettingsPage(),
+                ),
+              link(Lucide.Terminal, l10n.settingsPageMcp, const McpPage()),
+              link(
+                Lucide.FolderCode,
+                l10n.settingsPageWorkspace,
+                const WorkspaceSettingsPage(),
+              ),
+              link(
+                Lucide.Brain,
+                l10n.settingsPageMemory,
+                const MemorySettingsPage(),
+              ),
+              link(
+                Lucide.ChartColumnBig,
+                l10n.settingsPageStatistics,
+                const StatsPage(),
+              ),
+              if (usesLogs)
+                link(
+                  Lucide.FileText,
+                  l10n.settingsPageLogs,
+                  const LogViewerPage(),
+                ),
+            ],
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+    ];
   }
 
   List<Widget> _advancedModelAndServiceRows(

@@ -19524,4 +19524,23 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ryanOfflineUnsupported => '기기 내 번역은 중국어, 영어, 일본어 텍스트를 지원해요.';
+
+  @override
+  String get ryanEditUserText => '수정';
+
+  @override
+  String get ryanModelDefaultsHint =>
+      '채팅 모델을 선택하세요. 이미지나 동영상을 만들 때는 Ryan이 맞는 모델을 자동으로 선택해요.';
+
+  @override
+  String get ryanReturnToChat => '채팅으로 돌아가기';
+
+  @override
+  String get ryanAttachmentPhotos => '갤러리';
+
+  @override
+  String get ryanAttachmentCamera => '카메라';
+
+  @override
+  String get ryanAttachmentFiles => '파일';
 }

@@ -19646,4 +19646,23 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ryanOfflineUnsupported => '端末内翻訳は中国語・英語・日本語の文章に対応しています。';
+
+  @override
+  String get ryanEditUserText => '編集';
+
+  @override
+  String get ryanModelDefaultsHint =>
+      'チャット用モデルを選択してください。画像や動画の生成には、Ryan が対応モデルを自動で選びます。';
+
+  @override
+  String get ryanReturnToChat => 'チャットに戻る';
+
+  @override
+  String get ryanAttachmentPhotos => 'アルバム';
+
+  @override
+  String get ryanAttachmentCamera => 'カメラ';
+
+  @override
+  String get ryanAttachmentFiles => 'ファイル';
 }

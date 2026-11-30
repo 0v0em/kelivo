@@ -801,7 +801,6 @@ class ChatInputBar extends StatefulWidget {
     this.sendButtonTooltip,
     this.backgroundImageActive = false,
     this.welcomeLayout = false,
-    this.welcomeShortcuts,
     this.inputBackgroundOpacityLight =
         SettingsProvider.defaultChatInputBackgroundOpacityLight,
     this.inputBackgroundOpacityDark =
@@ -834,7 +833,6 @@ class ChatInputBar extends StatefulWidget {
   final bool loading;
   final bool hasQueuedInput;
   final bool welcomeLayout;
-  final Widget? welcomeShortcuts;
   final String? queuedPreviewText;
   final String? queuedStatusLabel;
   final String? queuedSubtitle;
@@ -4729,7 +4727,7 @@ class _ChatInputBarState extends State<ChatInputBar>
             children: [
               if (widget.onSelectModel != null)
                 IosIconButton(
-                  icon: LucideIcons.orbit400,
+                  icon: LucideIcons.globe400,
                   color: colors.onSurface,
                   minSize: 44,
                   shape: BoxShape.circle,
@@ -4793,6 +4791,7 @@ class _ChatInputBarState extends State<ChatInputBar>
   }) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
+    final editing = widget.sendButtonTooltip != null;
     final canAttach = widget.showMoreButton && widget.onMore != null;
     final mode = parseChatCreation(_controller.text).mode;
 
@@ -4809,13 +4808,12 @@ class _ChatInputBarState extends State<ChatInputBar>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (widget.onSelectModel != null)
+                if (!editing && widget.onSelectModel != null)
                   Flexible(
                     child: SizedBox(
                       width: 60,
                       child: _PhoneComposerButton(
-                        icon: LucideIcons.orbit400,
-                        label: l10n.ryanModelButton,
+                        icon: LucideIcons.globe400,
                         tooltip: l10n.chatInputBarSelectModelTooltip,
                         onTap: _composerLocked ? null : widget.onSelectModel,
                         onLongPress: _composerLocked
@@ -4830,28 +4828,28 @@ class _ChatInputBarState extends State<ChatInputBar>
                       width: 60,
                       child: _PhoneComposerButton(
                         icon: LucideIcons.paperclip400,
-                        label: l10n.chatComposerAttachments,
                         tooltip: l10n.chatComposerAddAttachment,
                         active: widget.moreOpen,
                         onTap: _composerLocked ? null : widget.onMore,
                       ),
                     ),
                   ),
-                Flexible(
-                  child: SizedBox(
-                    width: 64,
-                    child: _PhoneComposerButton(
-                      icon: switch (mode) {
-                        ChatCreationMode.image => LucideIcons.imagePlus400,
-                        ChatCreationMode.video => LucideIcons.video400,
-                        _ => LucideIcons.sparkles400,
-                      },
-                      label: l10n.creationTitle,
-                      active: mode?.mediaMode != null,
-                      onTap: _composerLocked ? null : _chooseCreationMode,
+                if (!editing)
+                  Flexible(
+                    child: SizedBox(
+                      width: 64,
+                      child: _PhoneComposerButton(
+                        icon: switch (mode) {
+                          ChatCreationMode.image => LucideIcons.imagePlus400,
+                          ChatCreationMode.video => LucideIcons.video400,
+                          _ => LucideIcons.sparkles400,
+                        },
+                        tooltip: l10n.creationTitle,
+                        active: mode?.mediaMode != null,
+                        onTap: _composerLocked ? null : _chooseCreationMode,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -4859,15 +4857,14 @@ class _ChatInputBarState extends State<ChatInputBar>
         const Spacer(),
         Flexible(
           child: SizedBox(
-            width: 82,
+            width: 56,
             child: _PhoneComposerButton(
               icon: stopVisible
                   ? LucideIcons.square400
                   : LucideIcons.arrowUp400,
-              label: stopVisible
+              tooltip: stopVisible
                   ? l10n.chatMessageWidgetStopTooltip
-                  : l10n.chatComposerSend,
-              tooltip: stopVisible ? null : widget.sendButtonTooltip,
+                  : widget.sendButtonTooltip ?? l10n.chatComposerSend,
               prominent: true,
               onTap: stopVisible
                   ? widget.onStop
@@ -5338,7 +5335,11 @@ class _ChatInputBarState extends State<ChatInputBar>
                                                         ? _expandButtonExtent +
                                                               AppSpacing.xs
                                                         : AppSpacing.md) +
-                                                    (usePhoneActions ? 36 : 0),
+                                                    (usePhoneActions &&
+                                                            widget.sendButtonTooltip ==
+                                                                null
+                                                        ? 36
+                                                        : 0),
                                                 isDesktop
                                                     ? AppSpacing.sm
                                                     : AppSpacing.xs,
@@ -5475,10 +5476,8 @@ class _ChatInputBarState extends State<ChatInputBar>
                                                   onKeyEvent: _handleKeyEvent,
                                                   autofocus: false,
                                                   decoration: InputDecoration(
-                                                    hintText: compactWelcome
-                                                        ? AppLocalizations.of(
-                                                            context,
-                                                          )!.ryanWelcomeInput
+                                                    hintText: AppBrand.isVio
+                                                        ? null
                                                         : _hint(context),
                                                     hintFadeDuration:
                                                         Duration.zero,
@@ -5511,7 +5510,8 @@ class _ChatInputBarState extends State<ChatInputBar>
                                         ..._welcomeComposerControls(
                                           showVoiceInput,
                                         )
-                                      else if (usePhoneActions)
+                                      else if (usePhoneActions &&
+                                          widget.sendButtonTooltip == null)
                                         PositionedDirectional(
                                           top: 0,
                                           end: expandedLayout || _canExpand
@@ -5744,8 +5744,6 @@ class _ChatInputBarState extends State<ChatInputBar>
                   ],
                 ),
               ),
-              if (compactWelcome && widget.welcomeShortcuts != null)
-                widget.welcomeShortcuts!,
             ],
           ),
         ),
@@ -6058,19 +6056,17 @@ class _CompactIconButton extends StatelessWidget {
 class _PhoneComposerButton extends StatelessWidget {
   const _PhoneComposerButton({
     required this.icon,
-    required this.label,
+    required this.tooltip,
     required this.onTap,
-    this.tooltip,
     this.onLongPress,
     this.active = false,
     this.prominent = false,
   });
 
   final IconData icon;
-  final String label;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
-  final String? tooltip;
+  final String tooltip;
   final bool active;
   final bool prominent;
 
@@ -6099,27 +6095,9 @@ class _PhoneComposerButton extends StatelessWidget {
           onTap: onTap,
           onLongPress: onLongPress,
           enabled: enabled,
-          tooltip: tooltip ?? label,
-          builder: (color) => ExcludeSemantics(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: color, size: 22),
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: AppFontWeights.semibold,
-                    height: 1.1,
-                    color: color,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          tooltip: tooltip,
+          icon: icon,
+          size: 22,
         ),
       ),
     );

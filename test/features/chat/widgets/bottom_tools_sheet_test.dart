@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -201,6 +202,47 @@ void main() {
     await tester.pump();
     return AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
   }
+
+  testWidgets('Ryan attachment panel orders gallery, camera and files', (
+    tester,
+  ) async {
+    final picked = <String>[];
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SettingsProvider>.value(
+        value: settings,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: BottomToolsSheet(
+              attachmentsOnly: true,
+              onPhotos: () => picked.add('gallery'),
+              onCamera: () => picked.add('camera'),
+              onUpload: () => picked.add('files'),
+            ),
+          ),
+        ),
+      ),
+    );
+    final icons = [
+      find.byIcon(LucideIcons.imagePlus400),
+      find.byIcon(LucideIcons.camera400),
+      find.byIcon(LucideIcons.fileUp400),
+    ];
+    for (final icon in icons) {
+      await tester.tap(icon);
+      await tester.pump();
+    }
+    expect(
+      tester.getCenter(icons[0]).dx,
+      lessThan(tester.getCenter(icons[1]).dx),
+    );
+    expect(
+      tester.getCenter(icons[1]).dx,
+      lessThan(tester.getCenter(icons[2]).dx),
+    );
+    expect(picked, ['gallery', 'camera', 'files']);
+  });
 
   testWidgets('more sheet retains browser entry with a window icon', (
     tester,

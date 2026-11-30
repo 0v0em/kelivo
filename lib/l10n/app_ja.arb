@@ -5826,5 +5826,11 @@
   "ryanOfflineDownload": "翻訳モデルをダウンロード",
   "ryanOfflineDownloaded": "翻訳モデルをダウンロード済み",
   "ryanOfflineFailed": "端末内翻訳を利用できません。モデルのダウンロードを確認してください。",
-  "ryanOfflineUnsupported": "端末内翻訳は中国語・英語・日本語の文章に対応しています。"
+  "ryanOfflineUnsupported": "端末内翻訳は中国語・英語・日本語の文章に対応しています。",
+  "ryanEditUserText": "編集",
+  "ryanModelDefaultsHint": "チャット用モデルを選択してください。画像や動画の生成には、Ryan が対応モデルを自動で選びます。",
+  "ryanReturnToChat": "チャットに戻る",
+  "ryanAttachmentPhotos": "アルバム",
+  "ryanAttachmentCamera": "カメラ",
+  "ryanAttachmentFiles": "ファイル"
 }

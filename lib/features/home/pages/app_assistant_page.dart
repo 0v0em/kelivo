@@ -209,7 +209,7 @@ class _AppAssistantPageState extends State<AppAssistantPage> {
         title: Text(l10n.ryanAppAssistant),
         actions: [
           IosIconButton(
-            icon: LucideIcons.orbit400,
+            icon: LucideIcons.globe400,
             minSize: 44,
             tooltip: l10n.chatInputBarSelectModelTooltip,
             onTap: _busy ? null : widget.onSelectModel,

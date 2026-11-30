@@ -1,3 +1,5 @@
+import '../../../core/app_brand.dart';
+import '../../../shared/widgets/section_card.dart';
 import '../../../core/models/media_creation.dart';
 import '../widgets/creation_default_models.dart';
 import '../../chat/widgets/compression_template_library.dart';
@@ -34,6 +36,200 @@ class DefaultModelPage extends StatelessWidget {
         initialModelId: modelId,
       );
     }
+
+    final supportingModels = <Widget>[
+      const SizedBox(height: 12),
+      _PerChatModelCard(
+        value: settings.perChatModelEnabled,
+        onChanged: settings.setPerChatModelEnabled,
+      ),
+      const SizedBox(height: 12),
+      if (!AppBrand.isVio || settings.titleModelProvider != null) ...[
+        _ModelCard(
+          icon: Lucide.NotebookTabs,
+          title: l10n.defaultModelPageTitleModelTitle,
+          subtitle: l10n.defaultModelPageTitleModelSubtitle,
+          modelProvider: settings.titleModelProvider,
+          modelId: settings.titleModelId,
+          fallbackProvider: settings.currentModelProvider,
+          fallbackModelId: settings.currentModelId,
+          disabledWhenUnset: !settings.isTitleGenerationEnabled,
+          showResetWhenUnset: !settings.isTitleGenerationEnabled,
+          resetTooltip: l10n.defaultModelPageUseCurrentModel,
+          onReset: () async {
+            await settings.resetTitleModel();
+          },
+          onDisable: settings.isTitleGenerationEnabled
+              ? () async {
+                  await settings.disableTitleGeneration();
+                }
+              : null,
+          onPick: () async {
+            final sel = await showModelSelectorWithCurrentChatFallback(
+              context,
+              initialProviderKey: settings.titleModelProvider,
+              initialModelId: settings.titleModelId,
+            );
+            if (sel != null) {
+              await settings.setTitleModel(sel.providerKey, sel.modelId);
+            }
+          },
+          configAction: () => _showTitlePromptSheet(context),
+        ),
+      ],
+      const SizedBox(height: 12),
+      if (!AppBrand.isVio || settings.summaryModelProvider != null) ...[
+        _ModelCard(
+          icon: Lucide.FileText,
+          title: l10n.defaultModelPageSummaryModelTitle,
+          subtitle: l10n.defaultModelPageSummaryModelSubtitle,
+          modelProvider: settings.summaryModelProvider,
+          modelId: settings.summaryModelId,
+          fallbackProvider:
+              settings.titleModelProvider ?? settings.currentModelProvider,
+          fallbackModelId: settings.titleModelId ?? settings.currentModelId,
+          onReset: () async {
+            await settings.resetSummaryModel();
+          },
+          onPick: () async {
+            final sel = await pickConfiguredModel(
+              settings.summaryModelProvider,
+              settings.summaryModelId,
+            );
+            if (sel != null) {
+              await settings.setSummaryModel(sel.providerKey, sel.modelId);
+            }
+          },
+          configAction: () => _showSummaryPromptSheet(context),
+        ),
+      ],
+      const SizedBox(height: 12),
+      _ModelCard(
+        icon: Lucide.MessagesSquare,
+        title: l10n.defaultModelPageSuggestionModelTitle,
+        subtitle: l10n.defaultModelPageSuggestionModelSubtitle,
+        modelProvider: settings.isSuggestionGenerationEnabled
+            ? settings.suggestionModelProvider
+            : null,
+        modelId: settings.isSuggestionGenerationEnabled
+            ? settings.suggestionModelId
+            : null,
+        fallbackProvider: settings.currentModelProvider,
+        fallbackModelId: settings.currentModelId,
+        disabledWhenUnset: !settings.isSuggestionGenerationEnabled,
+        showResetWhenUnset: !settings.isSuggestionGenerationEnabled,
+        resetTooltip: l10n.defaultModelPageUseCurrentModel,
+        onReset: () async {
+          await settings.resetSuggestionModel();
+        },
+        onDisable: settings.isSuggestionGenerationEnabled
+            ? () async {
+                await settings.disableSuggestionGeneration();
+              }
+            : null,
+        onPick: () async {
+          final sel = await showModelSelectorWithCurrentChatFallback(
+            context,
+            initialProviderKey: settings.suggestionModelProvider,
+            initialModelId: settings.suggestionModelId,
+          );
+          if (sel != null) {
+            await settings.setSuggestionModel(sel.providerKey, sel.modelId);
+          }
+        },
+        configAction: () => _showSuggestionPromptSheet(context),
+      ),
+      const SizedBox(height: 12),
+      if (!AppBrand.isVio || settings.compressModelProvider != null) ...[
+        _ModelCard(
+          icon: Lucide.package2,
+          title: l10n.defaultModelPageCompressModelTitle,
+          subtitle: l10n.defaultModelPageCompressModelSubtitle,
+          modelProvider: settings.compressModelProvider,
+          modelId: settings.compressModelId,
+          fallbackProvider:
+              settings.summaryModelProvider ??
+              settings.titleModelProvider ??
+              settings.currentModelProvider,
+          fallbackModelId:
+              settings.summaryModelId ??
+              settings.titleModelId ??
+              settings.currentModelId,
+          onReset: () async {
+            await settings.resetCompressModel();
+          },
+          onPick: () async {
+            final sel = await pickConfiguredModel(
+              settings.compressModelProvider,
+              settings.compressModelId,
+            );
+            if (sel != null) {
+              await settings.setCompressModel(sel.providerKey, sel.modelId);
+            }
+          },
+          configAction: () => _showCompressPromptSheet(context),
+          footer: const _ThinkingSwitchRow(task: _BackgroundModelTask.compress),
+        ),
+      ],
+      const SizedBox(height: 12),
+      _ModelCard(
+        icon: Lucide.Languages,
+        title: l10n.defaultModelPageTranslateModelTitle,
+        subtitle: l10n.defaultModelPageTranslateModelSubtitle,
+        modelProvider: settings.translateModelProvider,
+        modelId: settings.translateModelId,
+        fallbackProvider: settings.currentModelProvider,
+        fallbackModelId: settings.currentModelId,
+        onReset: () async {
+          await settings.resetTranslateModel();
+        },
+        onPick: () async {
+          final sel = await pickConfiguredModel(
+            settings.translateModelProvider,
+            settings.translateModelId,
+          );
+          if (sel != null) {
+            await settings.setTranslateModel(sel.providerKey, sel.modelId);
+          }
+        },
+        configAction: () => _showTranslatePromptSheet(context),
+      ),
+      const SizedBox(height: 12),
+      _ModelCard(
+        icon: Lucide.Eye,
+        title: l10n.defaultModelPageOcrModelTitle,
+        subtitle: l10n.defaultModelPageOcrModelSubtitle,
+        modelProvider: settings.ocrModelProvider,
+        modelId: settings.ocrModelId,
+        disabledWhenUnset: true,
+        onReset: () async {
+          await settings.resetOcrModel();
+        },
+        onPick: () async {
+          final sel = await pickConfiguredModel(
+            settings.ocrModelProvider,
+            settings.ocrModelId,
+          );
+          if (sel != null) {
+            if (!modelSupportsOcrImageInput(
+              settings,
+              sel.providerKey,
+              sel.modelId,
+            )) {
+              if (!context.mounted) return;
+              showAppSnackBar(
+                context,
+                message: l10n.defaultModelPageOcrModelRequiresImageInput,
+                type: NotificationType.error,
+              );
+              return;
+            }
+            await settings.setOcrModel(sel.providerKey, sel.modelId);
+          }
+        },
+        configAction: () => showOcrPromptSheet(context),
+      ),
+    ];
 
     return Scaffold(
       backgroundColor: cs.surface,
@@ -72,196 +268,44 @@ class DefaultModelPage extends StatelessWidget {
               }
             },
           ),
-          const SizedBox(height: 16),
-          _PerChatModelCard(
-            value: settings.perChatModelEnabled,
-            onChanged: settings.setPerChatModelEnabled,
-          ),
-          const SizedBox(height: 16),
-          _ModelCard(
-            icon: Lucide.NotebookTabs,
-            title: l10n.defaultModelPageTitleModelTitle,
-            subtitle: l10n.defaultModelPageTitleModelSubtitle,
-            modelProvider: settings.titleModelProvider,
-            modelId: settings.titleModelId,
-            fallbackProvider: settings.currentModelProvider,
-            fallbackModelId: settings.currentModelId,
-            disabledWhenUnset: !settings.isTitleGenerationEnabled,
-            showResetWhenUnset: !settings.isTitleGenerationEnabled,
-            resetTooltip: l10n.defaultModelPageUseCurrentModel,
-            onReset: () async {
-              await settings.resetTitleModel();
-            },
-            onDisable: settings.isTitleGenerationEnabled
-                ? () async {
-                    await settings.disableTitleGeneration();
-                  }
-                : null,
-            onPick: () async {
-              final sel = await showModelSelectorWithCurrentChatFallback(
-                context,
-                initialProviderKey: settings.titleModelProvider,
-                initialModelId: settings.titleModelId,
-              );
-              if (sel != null) {
-                await settings.setTitleModel(sel.providerKey, sel.modelId);
-              }
-            },
-            configAction: () => _showTitlePromptSheet(context),
-          ),
-          const SizedBox(height: 16),
-          _ModelCard(
-            icon: Lucide.FileText,
-            title: l10n.defaultModelPageSummaryModelTitle,
-            subtitle: l10n.defaultModelPageSummaryModelSubtitle,
-            modelProvider: settings.summaryModelProvider,
-            modelId: settings.summaryModelId,
-            fallbackProvider:
-                settings.titleModelProvider ?? settings.currentModelProvider,
-            fallbackModelId: settings.titleModelId ?? settings.currentModelId,
-            onReset: () async {
-              await settings.resetSummaryModel();
-            },
-            onPick: () async {
-              final sel = await pickConfiguredModel(
-                settings.summaryModelProvider,
-                settings.summaryModelId,
-              );
-              if (sel != null) {
-                await settings.setSummaryModel(sel.providerKey, sel.modelId);
-              }
-            },
-            configAction: () => _showSummaryPromptSheet(context),
-          ),
-          const SizedBox(height: 16),
-          _ModelCard(
-            icon: Lucide.MessagesSquare,
-            title: l10n.defaultModelPageSuggestionModelTitle,
-            subtitle: l10n.defaultModelPageSuggestionModelSubtitle,
-            modelProvider: settings.isSuggestionGenerationEnabled
-                ? settings.suggestionModelProvider
-                : null,
-            modelId: settings.isSuggestionGenerationEnabled
-                ? settings.suggestionModelId
-                : null,
-            fallbackProvider: settings.currentModelProvider,
-            fallbackModelId: settings.currentModelId,
-            disabledWhenUnset: !settings.isSuggestionGenerationEnabled,
-            showResetWhenUnset: !settings.isSuggestionGenerationEnabled,
-            resetTooltip: l10n.defaultModelPageUseCurrentModel,
-            onReset: () async {
-              await settings.resetSuggestionModel();
-            },
-            onDisable: settings.isSuggestionGenerationEnabled
-                ? () async {
-                    await settings.disableSuggestionGeneration();
-                  }
-                : null,
-            onPick: () async {
-              final sel = await showModelSelectorWithCurrentChatFallback(
-                context,
-                initialProviderKey: settings.suggestionModelProvider,
-                initialModelId: settings.suggestionModelId,
-              );
-              if (sel != null) {
-                await settings.setSuggestionModel(sel.providerKey, sel.modelId);
-              }
-            },
-            configAction: () => _showSuggestionPromptSheet(context),
-          ),
-          const SizedBox(height: 16),
-          _ModelCard(
-            icon: Lucide.package2,
-            title: l10n.defaultModelPageCompressModelTitle,
-            subtitle: l10n.defaultModelPageCompressModelSubtitle,
-            modelProvider: settings.compressModelProvider,
-            modelId: settings.compressModelId,
-            fallbackProvider:
-                settings.summaryModelProvider ??
-                settings.titleModelProvider ??
-                settings.currentModelProvider,
-            fallbackModelId:
-                settings.summaryModelId ??
-                settings.titleModelId ??
-                settings.currentModelId,
-            onReset: () async {
-              await settings.resetCompressModel();
-            },
-            onPick: () async {
-              final sel = await pickConfiguredModel(
-                settings.compressModelProvider,
-                settings.compressModelId,
-              );
-              if (sel != null) {
-                await settings.setCompressModel(sel.providerKey, sel.modelId);
-              }
-            },
-            configAction: () => _showCompressPromptSheet(context),
-            footer: const _ThinkingSwitchRow(
-              task: _BackgroundModelTask.compress,
+          if (AppBrand.isVio) ...[
+            const SizedBox(height: 14),
+            Text(l10n.ryanModelDefaultsHint),
+            const SizedBox(height: 14),
+            SectionCard(
+              children: [
+                ExpansionTile(
+                  leading: const Icon(Lucide.Sparkles),
+                  title: Text(l10n.creationTitle),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+                  children: [
+                    for (final slot in CreationModelSlot.values)
+                      if (slot != CreationModelSlot.promptEnhance ||
+                          settings.creationModel(slot) != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: _buildCreationCard(context, settings, slot),
+                        ),
+                  ],
+                ),
+                ExpansionTile(
+                  leading: const Icon(Lucide.SlidersHorizontal),
+                  title: Text(l10n.compressAdvanced),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+                  children: supportingModels,
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 16),
-          _ModelCard(
-            icon: Lucide.Languages,
-            title: l10n.defaultModelPageTranslateModelTitle,
-            subtitle: l10n.defaultModelPageTranslateModelSubtitle,
-            modelProvider: settings.translateModelProvider,
-            modelId: settings.translateModelId,
-            fallbackProvider: settings.currentModelProvider,
-            fallbackModelId: settings.currentModelId,
-            onReset: () async {
-              await settings.resetTranslateModel();
-            },
-            onPick: () async {
-              final sel = await pickConfiguredModel(
-                settings.translateModelProvider,
-                settings.translateModelId,
-              );
-              if (sel != null) {
-                await settings.setTranslateModel(sel.providerKey, sel.modelId);
-              }
-            },
-            configAction: () => _showTranslatePromptSheet(context),
-          ),
-          const SizedBox(height: 16),
-          _ModelCard(
-            icon: Lucide.Eye,
-            title: l10n.defaultModelPageOcrModelTitle,
-            subtitle: l10n.defaultModelPageOcrModelSubtitle,
-            modelProvider: settings.ocrModelProvider,
-            modelId: settings.ocrModelId,
-            disabledWhenUnset: true,
-            onReset: () async {
-              await settings.resetOcrModel();
-            },
-            onPick: () async {
-              final sel = await pickConfiguredModel(
-                settings.ocrModelProvider,
-                settings.ocrModelId,
-              );
-              if (sel != null) {
-                if (!modelSupportsOcrImageInput(
-                  settings,
-                  sel.providerKey,
-                  sel.modelId,
-                )) {
-                  if (!context.mounted) return;
-                  showAppSnackBar(
-                    context,
-                    message: l10n.defaultModelPageOcrModelRequiresImageInput,
-                    type: NotificationType.error,
-                  );
-                  return;
-                }
-                await settings.setOcrModel(sel.providerKey, sel.modelId);
-              }
-            },
-            configAction: () => showOcrPromptSheet(context),
-          ),
-          for (final slot in CreationModelSlot.values) ...[
-            const SizedBox(height: 16),
-            _buildCreationCard(context, settings, slot),
+          ] else ...[
+            ...supportingModels,
+            for (final slot in CreationModelSlot.values) ...[
+              const SizedBox(height: 16),
+              _buildCreationCard(context, settings, slot),
+            ],
           ],
         ],
       ),

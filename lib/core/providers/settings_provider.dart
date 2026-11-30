@@ -1151,11 +1151,13 @@ class SettingsProvider extends ChangeNotifier {
     // display settings
     _desktopFullWidthChat =
         prefs.getBool(_displayDesktopFullWidthChatKey) ?? false;
-    _showUserAvatar = prefs.getBool(_displayShowUserAvatarKey) ?? true;
+    _showUserAvatar =
+        prefs.getBool(_displayShowUserAvatarKey) ?? !AppBrand.isVio;
     _showModelIcon = prefs.getBool(_displayShowModelIconKey) ?? true;
     _showModelNameTimestamp =
         prefs.getBool(_displayShowModelNameTimestampKey) ?? true;
-    _showTokenStats = prefs.getBool(_displayShowTokenStatsKey) ?? true;
+    _showTokenStats =
+        prefs.getBool(_displayShowTokenStatsKey) ?? !AppBrand.isVio;
     _showTotalTokens = prefs.getBool(_displayShowTotalTokensKey) ?? false;
     _tokenFooterPlacement =
         prefs.getString(_tokenFooterPlacementKey) ==
@@ -1181,16 +1183,20 @@ class SettingsProvider extends ChangeNotifier {
         prefs.getBool(_displayShowUserNameTimestampKey) ?? true;
     // new split settings: default to the legacy combined setting value for backward compat
     final legacyUserNameTs = _showUserNameTimestamp;
-    _showUserName = prefs.getBool(_displayShowUserNameKey) ?? legacyUserNameTs;
+    _showUserName =
+        prefs.getBool(_displayShowUserNameKey) ??
+        (!AppBrand.isVio && legacyUserNameTs);
     _showUserTimestamp =
-        prefs.getBool(_displayShowUserTimestampKey) ?? legacyUserNameTs;
+        prefs.getBool(_displayShowUserTimestampKey) ??
+        (!AppBrand.isVio && legacyUserNameTs);
     final legacyModelNameTs = _showModelNameTimestamp;
     _showModelName =
         prefs.getBool(_displayShowModelNameKey) ?? legacyModelNameTs;
     _showModelTimestamp =
-        prefs.getBool(_displayShowModelTimestampKey) ?? legacyModelNameTs;
+        prefs.getBool(_displayShowModelTimestampKey) ??
+        (!AppBrand.isVio && legacyModelNameTs);
     _showUserMessageActions =
-        prefs.getBool(_displayShowUserMessageActionsKey) ?? true;
+        prefs.getBool(_displayShowUserMessageActionsKey) ?? !AppBrand.isVio;
     _showThinkingCards = prefs.getBool(_displayShowThinkingCardsKey) ?? true;
     _showToolCards = prefs.getBool(_displayShowToolCardsKey) ?? true;
     _inlineChatImages = prefs.getBool(_inlineChatImagesKey) ?? false;
@@ -5362,7 +5368,7 @@ Requirements:
   }
 
   // Display settings: user avatar and model icon visibility
-  bool _showUserAvatar = true;
+  bool _showUserAvatar = !AppBrand.isVio;
   bool get showUserAvatar => _showUserAvatar;
   Future<void> setShowUserAvatar(bool v) async {
     if (_showUserAvatar == v) return;
@@ -5384,7 +5390,7 @@ Requirements:
   }
 
   // Display: user name only (for user messages)
-  bool _showUserName = true;
+  bool _showUserName = !AppBrand.isVio;
   bool get showUserName => _showUserName;
   Future<void> setShowUserName(bool v) async {
     if (_showUserName == v) return;
@@ -5395,7 +5401,7 @@ Requirements:
   }
 
   // Display: user timestamp only (for user messages)
-  bool _showUserTimestamp = true;
+  bool _showUserTimestamp = !AppBrand.isVio;
   bool get showUserTimestamp => _showUserTimestamp;
   Future<void> setShowUserTimestamp(bool v) async {
     if (_showUserTimestamp == v) return;
@@ -5405,7 +5411,7 @@ Requirements:
     await prefs.setBool(_displayShowUserTimestampKey, v);
   }
 
-  bool _showUserMessageActions = true;
+  bool _showUserMessageActions = !AppBrand.isVio;
   bool get showUserMessageActions => _showUserMessageActions;
   Future<void> setShowUserMessageActions(bool v) async {
     if (_showUserMessageActions == v) return;
@@ -5448,7 +5454,7 @@ Requirements:
   }
 
   // Display: model timestamp only (for assistant messages)
-  bool _showModelTimestamp = true;
+  bool _showModelTimestamp = !AppBrand.isVio;
   bool get showModelTimestamp => _showModelTimestamp;
   Future<void> setShowModelTimestamp(bool v) async {
     if (_showModelTimestamp == v) return;
@@ -5459,7 +5465,19 @@ Requirements:
   }
 
   // Display: token/context stats
-  bool _showTokenStats = true;
+  bool get showMessageTimestamps => _showUserTimestamp || _showModelTimestamp;
+
+  Future<void> setMessageTimestamps(bool visible) async {
+    if (_showUserTimestamp == visible && _showModelTimestamp == visible) return;
+    _showUserTimestamp = _showModelTimestamp = visible;
+    notifyListeners();
+    await _preferences.setMany({
+      _displayShowUserTimestampKey: visible,
+      _displayShowModelTimestampKey: visible,
+    });
+  }
+
+  bool _showTokenStats = !AppBrand.isVio;
   bool get showTokenStats => _showTokenStats;
   Future<void> setShowTokenStats(bool v) async {
     if (_showTokenStats == v) return;

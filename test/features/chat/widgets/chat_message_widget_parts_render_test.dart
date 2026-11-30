@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:async';
 import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/features/chat/widgets/message_more_sheet.dart';
@@ -23,6 +24,7 @@ import 'package:Kelivo/core/models/message_part_snapshot.dart';
 import 'package:Kelivo/core/models/token_usage.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/providers/tts_provider.dart';
+import 'package:Kelivo/core/providers/user_provider.dart';
 import 'package:Kelivo/features/chat/pages/image_viewer_page.dart';
 import 'package:Kelivo/features/chat/widgets/chat_message_widget.dart';
 import 'package:Kelivo/features/chat/services/conversation_find_service.dart';
@@ -88,6 +90,60 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets(
+    'Ryan long presses user text to copy or edit the whole message',
+    (tester) async {
+      var copied = 0;
+      var edited = 0;
+      final message = ChatMessage(
+        id: 'user-edit-popup',
+        conversationId: 'chat',
+        role: 'user',
+        content: 'edit this question',
+      );
+      await tester.pumpWidget(
+        _buildHarness(
+          child: ChangeNotifierProvider(
+            create: (_) =>
+                UserProvider(preferences: createBusinessTestPreferences()),
+            child: ChatMessageWidget(
+              message: message,
+              showUserAvatar: false,
+              onCopy: () => copied++,
+              onEdit: () => edited++,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(ChatMessageWidget)),
+      )!;
+      final bubble = find.byKey(
+        const ValueKey('user-message-text-bubble:user-edit-popup'),
+      );
+
+      await tester.longPress(bubble);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.shareProviderSheetCopyButton), findsOneWidget);
+      expect(find.text(l10n.ryanEditUserText), findsOneWidget);
+      expect(find.text(l10n.selectionQuote), findsNothing);
+      expect(find.text(l10n.messageMoreSheetDelete), findsNothing);
+      await tester.tap(find.text(l10n.shareProviderSheetCopyButton));
+      await tester.pumpAndSettle();
+      expect(copied, 1);
+
+      await tester.longPress(bubble);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.ryanEditUserText));
+      await tester.pumpAndSettle();
+      expect(edited, 1);
+      expect(find.text(l10n.ryanEditUserText), findsNothing);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+    skip: !AppBrand.isVio,
+  );
+
+  testWidgets(
     'Ryan separates text selection, whole reply copying and double tap actions',
     (tester) async {
       final androidMenu = AndroidSelectionMenuMock();
@@ -138,6 +194,22 @@ void main() {
       expect(
         find.descendant(of: row, matching: find.byIcon(Lucide.Ellipsis)),
         findsNothing,
+      );
+      final copyButton = find.descendant(
+        of: row,
+        matching: find.byIcon(LucideIcons.copy400),
+      );
+      final speakButton = find.byTooltip(l10n.chatMessageWidgetSpeakTooltip);
+      final regenerateButton = find.byTooltip(
+        l10n.chatMessageWidgetRegenerateTooltip,
+      );
+      expect(
+        tester.getCenter(copyButton).dx,
+        lessThan(tester.getCenter(speakButton).dx),
+      );
+      expect(
+        tester.getCenter(speakButton).dx,
+        lessThan(tester.getCenter(regenerateButton).dx),
       );
       await tester.tap(find.byTooltip(l10n.chatMessageWidgetSpeakTooltip));
       expect(spoke, 1);

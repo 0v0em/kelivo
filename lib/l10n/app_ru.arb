@@ -5826,5 +5826,11 @@
   "ryanOfflineDownload": "Скачать модели перевода",
   "ryanOfflineDownloaded": "Модели перевода загружены",
   "ryanOfflineFailed": "Перевод на устройстве недоступен. Проверьте загрузку моделей.",
-  "ryanOfflineUnsupported": "Перевод на устройстве принимает текст на китайском, английском или японском."
+  "ryanOfflineUnsupported": "Перевод на устройстве принимает текст на китайском, английском или японском.",
+  "ryanEditUserText": "Изменить",
+  "ryanModelDefaultsHint": "Выберите модель чата. Для изображений и видео Ryan автоматически подберёт подходящую модель.",
+  "ryanReturnToChat": "К чату",
+  "ryanAttachmentPhotos": "Галерея",
+  "ryanAttachmentCamera": "Камера",
+  "ryanAttachmentFiles": "Файлы"
 }

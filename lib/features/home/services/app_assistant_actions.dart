@@ -139,10 +139,7 @@ AppAssistantProposal? _setting(
     ),
     'timestamps' => (
       l10n.ryanAssistantTimestamps,
-      (bool visible) async {
-        await settings.setShowModelTimestamp(visible);
-        await settings.setShowUserTimestamp(visible);
-      },
+      settings.setMessageTimestamps,
     ),
     'token_stats' => (
       l10n.displaySettingsPageShowTokenStatsTitle,

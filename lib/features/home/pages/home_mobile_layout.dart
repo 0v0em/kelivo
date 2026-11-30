@@ -56,7 +56,7 @@ class HomeMobileScaffold extends StatelessWidget {
     this.appBarOverride,
     this.onOpenCreation,
     this.onOpenAppAssistant,
-    this.onOpenHome,
+    this.onReturnToChat,
     this.creationSelected = false,
     this.welcome = false,
     required this.body,
@@ -90,7 +90,7 @@ class HomeMobileScaffold extends StatelessWidget {
   final PreferredSizeWidget? appBarOverride;
   final VoidCallback? onOpenCreation;
   final VoidCallback? onOpenAppAssistant;
-  final VoidCallback? onOpenHome;
+  final VoidCallback? onReturnToChat;
   final bool creationSelected;
   final bool welcome;
   final Widget body;
@@ -109,8 +109,7 @@ class HomeMobileScaffold extends StatelessWidget {
       barrierDismissible: true,
       drawer: SideDrawer(
         userName: context.watch<UserProvider>().name,
-        onOpenHome: onOpenHome,
-        onOpenAppAssistant: onOpenAppAssistant,
+        onReturnToChat: onReturnToChat,
         assistantName: _getAssistantName(context),
         onOpenCreation: onOpenCreation,
         creationSelected: creationSelected,

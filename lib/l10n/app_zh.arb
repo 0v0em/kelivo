@@ -7128,5 +7128,11 @@
   "ryanOfflineDownload": "下载翻译模型",
   "ryanOfflineDownloaded": "翻译模型已下载",
   "ryanOfflineFailed": "本机翻译暂不可用。检查翻译模型是否下载后再试。",
-  "ryanOfflineUnsupported": "本机翻译支持中文、英语或日语文本。"
+  "ryanOfflineUnsupported": "本机翻译支持中文、英语或日语文本。",
+  "ryanEditUserText": "修改",
+  "ryanModelDefaultsHint": "选好聊天模型就能开始。需要生成图片或视频时，Ryan 会自动选用支持的模型。",
+  "ryanReturnToChat": "返回聊天",
+  "ryanAttachmentPhotos": "相册",
+  "ryanAttachmentCamera": "相机",
+  "ryanAttachmentFiles": "文件"
 }

@@ -5826,5 +5826,11 @@
   "ryanOfflineDownload": "3a563e5a8475f388291a49e6391ba2b968301f1b83bddda39dde48b8ac3baa4b",
   "ryanOfflineDownloaded": "3c35d1a3e77bab6d3f6ff3727dc8c84392f189df4a774aa2ee5f6e0ca4045bd5",
   "ryanOfflineFailed": "6baf715e1bb0840e7f2cedd03888b6f9f7654ce653807fd3e274bcd0855593e3",
-  "ryanOfflineUnsupported": "3bddc709277d4ad49e650b49ae5542d8ba0128bf18cc75967958101e8383f2d9"
+  "ryanOfflineUnsupported": "3bddc709277d4ad49e650b49ae5542d8ba0128bf18cc75967958101e8383f2d9",
+  "ryanEditUserText": "edbaa7dfd663feddc7e51d44b5e51699718ddd06c320999313c0095c3ac8457e",
+  "ryanModelDefaultsHint": "a45ddef63531afd8d8dcc07e0e55f93a19117d6fd292983c1129c36802e9379d",
+  "ryanReturnToChat": "525a350a8c668b1bb2842f0484e57f4c7c876e4f49cd713abc6a4ef934857a56",
+  "ryanAttachmentPhotos": "d2c6656ae25a414b80f5acaa39f27b70c9c89768456b13d54e1876b66a5efeb6",
+  "ryanAttachmentCamera": "d9ac8334204342b16c139648913c39efa6cda38d5df0ad9c0112e61074fd6378",
+  "ryanAttachmentFiles": "b28e6b78d069ea1ca0a3ffce4bcf6c0afdef310b48a2afc0315f2a0150deb0d7"
 }

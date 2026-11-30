@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../core/app_brand.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/ios_tactile.dart';
 import '../../../theme/app_font_weights.dart';
 
 class MobileChatWelcome extends StatelessWidget {
@@ -106,55 +105,6 @@ class MobileChatWelcome extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class MobileChatShortcuts extends StatelessWidget {
-  const MobileChatShortcuts({
-    super.key,
-    required this.onOpenCreation,
-    required this.onOpenProviders,
-  });
-
-  final VoidCallback? onOpenCreation;
-  final VoidCallback onOpenProviders;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final l10n = AppLocalizations.of(context)!;
-    Widget shortcut(IconData icon, String label, VoidCallback onTap) {
-      return IosCardPress(
-        borderRadius: BorderRadius.circular(28),
-        baseColor: colors.surfaceContainerLow,
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: .6)),
-        padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 12),
-        onTap: onTap,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 8,
-          children: [
-            Icon(icon, size: 18, color: colors.onSurface),
-            Text(label, style: theme.textTheme.labelLarge),
-          ],
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 10,
-        runSpacing: 8,
-        children: [
-          if (onOpenCreation case final open?)
-            shortcut(Lucide.Sparkles, l10n.ryanCreationWorkbench, open),
-          shortcut(Lucide.Boxes, l10n.settingsPageProviders, onOpenProviders),
-        ],
       ),
     );
   }

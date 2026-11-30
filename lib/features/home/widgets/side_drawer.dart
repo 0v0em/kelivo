@@ -1,7 +1,5 @@
-import '../../settings/pages/ryan_language_page.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../settings/pages/settings_page.dart';
-import '../../settings/pages/tts_services_page.dart';
 import '../../../core/models/usage_event.dart';
 import '../../../core/providers/external_backup_auto_provider.dart';
 import '../../../core/services/backup/backup_folder_access.dart';
@@ -76,8 +74,7 @@ class SideDrawer extends StatefulWidget {
     this.onSelectConversation,
     this.onNewConversation,
     this.onOpenCreation,
-    this.onOpenHome,
-    this.onOpenAppAssistant,
+    this.onReturnToChat,
     this.creationSelected = false,
     this.closePickerTicker,
     this.loadingConversationIds = const <String>{},
@@ -96,8 +93,7 @@ class SideDrawer extends StatefulWidget {
   onSelectConversation;
   final FutureOr<void> Function({bool closeDrawer})? onNewConversation;
   final VoidCallback? onOpenCreation;
-  final VoidCallback? onOpenHome;
-  final VoidCallback? onOpenAppAssistant;
+  final VoidCallback? onReturnToChat;
   final bool creationSelected;
   final ValueNotifier<int>? closePickerTicker;
   final Set<String> loadingConversationIds;
@@ -1577,7 +1573,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                 footer,
               ],
             )
-          : widget.onOpenHome != null
+          : widget.onReturnToChat != null
           ? _buildRyanDrawer(
               chats: list,
               selectionHeader: search,
@@ -1729,22 +1725,18 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
               child: Column(
                 children: [
                   backupBanner,
-                  entry(
-                    LucideIcons.house400,
-                    l10n.ryanDrawerHome,
-                    widget.onOpenHome,
-                  ),
-                  if (widget.onOpenAppAssistant != null)
+                  if (widget.creationSelected)
                     entry(
-                      LucideIcons.botMessageSquare400,
-                      l10n.ryanAppAssistant,
-                      widget.onOpenAppAssistant,
+                      LucideIcons.arrowLeft400,
+                      l10n.ryanReturnToChat,
+                      widget.onReturnToChat,
+                    )
+                  else if (widget.onOpenCreation != null)
+                    entry(
+                      LucideIcons.sparkles400,
+                      l10n.ryanCreationWorkbench,
+                      widget.onOpenCreation,
                     ),
-                  entry(
-                    LucideIcons.layoutGrid400,
-                    l10n.ryanDrawerTools,
-                    _openRyanDrawerTools,
-                  ),
                   if (assistant != null)
                     _MobileAssistantBlock(
                       header: assistant,
@@ -1764,12 +1756,24 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
           ),
         if (!_selectionMode)
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(25, 12, 18, 3),
-            child: Text(
-              l10n.ryanDrawerChats,
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(color: colors.onSurfaceVariant),
+            padding: const EdgeInsetsDirectional.fromSTEB(25, 4, 14, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.ryanDrawerChats,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                IosIconButton(
+                  icon: LucideIcons.history400,
+                  minSize: 44,
+                  tooltip: l10n.sideDrawerHistory,
+                  onTap: () => _openMobileEntry(SidebarEntry.history),
+                ),
+              ],
             ),
           ),
         Expanded(flex: 3, child: chats),
@@ -1798,68 +1802,15 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                   icon: LucideIcons.settings400,
                   minSize: 44,
                   tooltip: l10n.ryanAssistantSettings,
-                  onTap: () => _openRyanDrawerPage(const SettingsPage()),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(builder: (_) => const SettingsPage()),
+                  ),
                 ),
               ],
             ),
           ),
       ],
     );
-  }
-
-  void _openRyanDrawerPage(Widget page) {
-    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
-  }
-
-  Future<void> _openRyanDrawerTools() async {
-    final l10n = AppLocalizations.of(context)!;
-    final open = await showModalBottomSheet<VoidCallback>(
-      context: context,
-      showDragHandle: true,
-      useSafeArea: true,
-      builder: (sheet) {
-        Widget row(IconData icon, String label, VoidCallback open) => ListTile(
-          leading: Icon(icon),
-          title: Text(label),
-          onTap: () => Navigator.of(sheet).pop(open),
-        );
-        return SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (widget.onOpenCreation case final creation?)
-                row(
-                  LucideIcons.sparkles400,
-                  l10n.ryanCreationWorkbench,
-                  creation,
-                ),
-              row(
-                LucideIcons.history400,
-                l10n.sideDrawerHistory,
-                () => _openMobileEntry(SidebarEntry.history),
-              ),
-              row(
-                LucideIcons.languages400,
-                l10n.selectionTranslate,
-                () => _openMobileEntry(SidebarEntry.translate),
-              ),
-              row(
-                LucideIcons.audioWaveform400,
-                l10n.ryanVoiceSettings,
-                () => _openRyanDrawerPage(const TtsServicesPage()),
-              ),
-              row(
-                LucideIcons.languages400,
-                l10n.ryanLanguageTools,
-                () => _openRyanDrawerPage(const RyanLanguagePage()),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-    if (mounted) open?.call();
   }
 
   Widget _buildListArea(

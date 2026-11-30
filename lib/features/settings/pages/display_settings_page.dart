@@ -1,3 +1,4 @@
+import '../../../core/app_brand.dart';
 import '../widgets/settings_search_target.dart';
 import '../widgets/text_attachment_limit_row.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
@@ -42,7 +43,7 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
-    context.watch<SettingsProvider>();
+    final settings = context.watch<SettingsProvider>();
 
     String paletteName() {
       final settings = context.read<SettingsProvider>();
@@ -50,19 +51,30 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
       return palette.displayName(l10n);
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: Tooltip(
-          message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
-            icon: Lucide.ArrowLeft,
-            color: cs.onSurface,
-            size: 22,
-            onTap: () => Navigator.of(context).maybePop(),
-          ),
+    final appBar = AppBar(
+      leading: Tooltip(
+        message: l10n.settingsPageBackButton,
+        child: _TactileIconButton(
+          icon: Lucide.ArrowLeft,
+          color: cs.onSurface,
+          size: 22,
+          onTap: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(l10n.settingsPageDisplay),
       ),
+      title: Text(l10n.settingsPageDisplay),
+    );
+
+    if (AppBrand.isVio) {
+      return Scaffold(
+        appBar: appBar,
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          children: _ryanDisplayRows(context, settings, l10n),
+        ),
+      );
+    }
+    return Scaffold(
+      appBar: appBar,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         children: [
@@ -461,6 +473,63 @@ class _DisplaySettingsPageState extends State<DisplaySettingsPage> {
       if (language != null) await settings.setAppLocale(language.locale);
     }
   }
+
+  List<Widget> _ryanDisplayRows(
+    BuildContext context,
+    SettingsProvider settings,
+    AppLocalizations l10n,
+  ) => [
+    SectionCard(
+      children: [
+        _iosSwitchRow(
+          context,
+          icon: Lucide.User,
+          label: l10n.displaySettingsPageShowUserAvatarTitle,
+          value: settings.showUserAvatar,
+          onChanged: settings.setShowUserAvatar,
+        ),
+        _iosDivider(context),
+        _iosSwitchRow(
+          context,
+          icon: Lucide.clock,
+          label: l10n.ryanAssistantTimestamps,
+          value: settings.showMessageTimestamps,
+          onChanged: settings.setMessageTimestamps,
+        ),
+        _iosDivider(context),
+        _iosNavRow(
+          context,
+          icon: Lucide.Type,
+          label: l10n.displaySettingsPageChatFontSizeTitle,
+          detailText: '${(settings.chatFontScale * 100).round()}%',
+          onTap: () => _showChatFontSizeSheet(context),
+        ),
+        _iosDivider(context),
+        _iosSwitchRow(
+          context,
+          icon: Lucide.ArrowDown,
+          label: l10n.displaySettingsPageAutoScrollEnableTitle,
+          value: settings.autoScrollEnabled,
+          onChanged: settings.setAutoScrollEnabled,
+        ),
+        _iosDivider(context),
+        _iosSwitchRow(
+          context,
+          icon: Lucide.Calculator,
+          label: l10n.displaySettingsPageShowTokenStatsTitle,
+          value: settings.showTokenStats,
+          onChanged: settings.setShowTokenStats,
+        ),
+        _iosDivider(context),
+        _iosNavRow(
+          context,
+          icon: Lucide.ChevronsUpDown,
+          label: l10n.ryanAssistantNavigation,
+          onTap: () => _showMobileMessageNavModeSheet(context),
+        ),
+      ],
+    ),
+  ];
 
   Future<void> _showChatFontSizeSheet(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;

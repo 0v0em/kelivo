@@ -26103,5 +26103,29 @@
   "ryanOfflineUnsupported": "On-device translation accepts Chinese, English, or Japanese text.",
   "@ryanOfflineUnsupported": {
     "description": "Ryan voice and language settings interface text. On-device translation accepts Chinese, English, or Japanese text."
+  },
+  "ryanEditUserText": "Edit",
+  "@ryanEditUserText": {
+    "description": "Action in the long-press menu of a user message that opens the chat composer for editing that message."
+  },
+  "ryanModelDefaultsHint": "Choose your chat model. Ryan picks a compatible model for images and videos when needed.",
+  "@ryanModelDefaultsHint": {
+    "description": "Short helper text on Ryan’s default-model page. A suitable model can be selected automatically for creation and fallback uses."
+  },
+  "ryanReturnToChat": "Back to chat",
+  "@ryanReturnToChat": {
+    "description": "Sidebar action shown inside the creation workbench, returning to the active conversation."
+  },
+  "ryanAttachmentPhotos": "Gallery",
+  "@ryanAttachmentPhotos": {
+    "description": "Button in the Ryan attachment sheet that opens the gallery to choose existing photos."
+  },
+  "ryanAttachmentCamera": "Camera",
+  "@ryanAttachmentCamera": {
+    "description": "Button in the Ryan attachment sheet that opens the camera to take a photo."
+  },
+  "ryanAttachmentFiles": "Files",
+  "@ryanAttachmentFiles": {
+    "description": "Button in the Ryan attachment sheet that opens the file picker to attach documents."
   }
 }

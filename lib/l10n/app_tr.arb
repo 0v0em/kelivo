@@ -5826,5 +5826,11 @@
   "ryanOfflineDownload": "Çeviri modellerini indir",
   "ryanOfflineDownloaded": "Çeviri modelleri indirildi",
   "ryanOfflineFailed": "Cihazda çeviri kullanılamıyor. Model indirmesini kontrol edin.",
-  "ryanOfflineUnsupported": "Cihazdaki çeviri Çince, İngilizce ve Japonca metni destekler."
+  "ryanOfflineUnsupported": "Cihazdaki çeviri Çince, İngilizce ve Japonca metni destekler.",
+  "ryanEditUserText": "Düzenle",
+  "ryanModelDefaultsHint": "Sohbet modelinizi seçin. Ryan gerektiğinde görseller ve videolar için uyumlu bir model seçer.",
+  "ryanReturnToChat": "Sohbete dön",
+  "ryanAttachmentPhotos": "Galeri",
+  "ryanAttachmentCamera": "Kamera",
+  "ryanAttachmentFiles": "Dosyalar"
 }

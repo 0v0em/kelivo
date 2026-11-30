@@ -20153,4 +20153,23 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ryanOfflineUnsupported =>
       'On-device translation accepts Chinese, English, or Japanese text.';
+
+  @override
+  String get ryanEditUserText => 'Edit';
+
+  @override
+  String get ryanModelDefaultsHint =>
+      'Choose your chat model. Ryan picks a compatible model for images and videos when needed.';
+
+  @override
+  String get ryanReturnToChat => 'Back to chat';
+
+  @override
+  String get ryanAttachmentPhotos => 'Gallery';
+
+  @override
+  String get ryanAttachmentCamera => 'Camera';
+
+  @override
+  String get ryanAttachmentFiles => 'Files';
 }

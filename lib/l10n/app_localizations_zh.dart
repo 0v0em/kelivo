@@ -18960,6 +18960,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ryanOfflineUnsupported => '本机翻译支持中文、英语或日语文本。';
+
+  @override
+  String get ryanEditUserText => '修改';
+
+  @override
+  String get ryanModelDefaultsHint => '选好聊天模型就能开始。需要生成图片或视频时，Ryan 会自动选用支持的模型。';
+
+  @override
+  String get ryanReturnToChat => '返回聊天';
+
+  @override
+  String get ryanAttachmentPhotos => '相册';
+
+  @override
+  String get ryanAttachmentCamera => '相机';
+
+  @override
+  String get ryanAttachmentFiles => '文件';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37918,6 +37936,24 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ryanOfflineUnsupported => '本机翻译支持中文、英语或日语文本。';
+
+  @override
+  String get ryanEditUserText => '修改';
+
+  @override
+  String get ryanModelDefaultsHint => '选好聊天模型就能开始。需要生成图片或视频时，Ryan 会自动选用支持的模型。';
+
+  @override
+  String get ryanReturnToChat => '返回聊天';
+
+  @override
+  String get ryanAttachmentPhotos => '相册';
+
+  @override
+  String get ryanAttachmentCamera => '相机';
+
+  @override
+  String get ryanAttachmentFiles => '文件';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -56944,4 +56980,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ryanOfflineUnsupported => '裝置端翻譯支援中文、英文或日文文字。';
+
+  @override
+  String get ryanEditUserText => '修改';
+
+  @override
+  String get ryanModelDefaultsHint => '選好聊天模型就能開始。需要產生圖片或影片時，Ryan 會自動選用支援的模型。';
+
+  @override
+  String get ryanReturnToChat => '返回聊天';
+
+  @override
+  String get ryanAttachmentPhotos => '相簿';
+
+  @override
+  String get ryanAttachmentCamera => '相機';
+
+  @override
+  String get ryanAttachmentFiles => '檔案';
 }

@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -124,10 +125,17 @@ void main() {
         onMore: () => attachments++,
         onSelectModel: () => modelPicks++,
       );
-      expect(find.text('Ask Ryan'), findsOneWidget);
+      expect(
+        tester
+            .widget<LongMessageEditor>(find.byType(LongMessageEditor))
+            .decoration
+            .hintText,
+        isNull,
+      );
       expect(find.text('Send'), findsNothing);
       await tester.tap(find.byTooltip('Add an attachment'));
       expect(attachments, 1);
+      expect(find.byIcon(LucideIcons.globe400), findsOneWidget);
       await tester.tap(find.byTooltip('Select Model'));
       expect(modelPicks, 1);
 
@@ -139,13 +147,19 @@ void main() {
       expect(controller.text, 'Hello Ryan');
       expect(tester.state(editor), same(original));
       expect(focusNode.hasFocus, isTrue);
-      expect(find.text('Send'), findsOneWidget);
+      expect(find.text('Send'), findsNothing);
+      expect(find.byTooltip('Send'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.globe400), findsOneWidget);
       await tester.tap(find.byTooltip('Select Model'));
       expect(modelPicks, 2);
 
       await tester.enterText(find.byType(EditableText), '');
       await tester.pumpAndSettle();
-      expect(find.text('Ask Ryan'), findsOneWidget);
+      expect(
+        tester.widget<LongMessageEditor>(editor).decoration.hintText,
+        isNull,
+      );
+      expect(find.text('Send'), findsNothing);
       expect(tester.takeException(), isNull);
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),
@@ -167,9 +181,10 @@ void main() {
 
       await pumpBar(tester, controller, focusNode, onMore: () => attachments++);
       expect(find.text('Model'), findsNothing);
-      expect(find.text('Send'), findsOneWidget);
-      await tester.tap(find.text('Attach'));
-      await tester.tap(find.text('Create'));
+      expect(find.text('Send'), findsNothing);
+      expect(find.byTooltip('Send'), findsOneWidget);
+      await tester.tap(find.byTooltip('Add an attachment'));
+      await tester.tap(find.byTooltip('Create'));
       await tester.pumpAndSettle();
       expect(find.text('Default Model'), findsOneWidget);
       await tester.tap(find.text('Video'));
@@ -178,12 +193,12 @@ void main() {
       expect(controller.text, 'Video: ');
       controller.text = 'Video: Ocean at sunset';
       await tester.pump();
-      await tester.tap(find.text('Create'));
+      await tester.tap(find.byTooltip('Create'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Image'));
       await tester.pumpAndSettle();
       expect(controller.text, 'Image: Ocean at sunset');
-      await tester.tap(find.text('Create'));
+      await tester.tap(find.byTooltip('Create'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Default Model'));
       await tester.pumpAndSettle();

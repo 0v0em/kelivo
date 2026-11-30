@@ -20265,4 +20265,23 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get ryanOfflineUnsupported =>
       'Cihazdaki çeviri Çince, İngilizce ve Japonca metni destekler.';
+
+  @override
+  String get ryanEditUserText => 'Düzenle';
+
+  @override
+  String get ryanModelDefaultsHint =>
+      'Sohbet modelinizi seçin. Ryan gerektiğinde görseller ve videolar için uyumlu bir model seçer.';
+
+  @override
+  String get ryanReturnToChat => 'Sohbete dön';
+
+  @override
+  String get ryanAttachmentPhotos => 'Galeri';
+
+  @override
+  String get ryanAttachmentCamera => 'Kamera';
+
+  @override
+  String get ryanAttachmentFiles => 'Dosyalar';
 }

@@ -15,9 +15,11 @@ class UserMessageEditOverlay extends StatelessWidget {
     required this.onCancel,
     required this.onSaveOnly,
     required this.onPreviewTap,
+    this.compact = false,
   });
 
   final bool visible;
+  final bool compact;
   final String previewText;
   final double topInset;
   final double bottomInset;
@@ -51,22 +53,32 @@ class UserMessageEditOverlay extends StatelessWidget {
                   onTap: onCancel,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: cs.surface.withValues(alpha: isDark ? 0.78 : 0.82),
+                      color: compact
+                          ? cs.scrim.withValues(alpha: .28)
+                          : cs.surface.withValues(alpha: isDark ? 0.78 : 0.82),
                     ),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: const [0.0, 0.85, 1.0],
-                          colors: [
-                            cs.surface.withValues(alpha: isDark ? 0.86 : 0.90),
-                            cs.surface.withValues(alpha: isDark ? 0.80 : 0.84),
-                            cs.surface.withValues(alpha: isDark ? 0.78 : 0.82),
-                          ],
-                        ),
-                      ),
-                    ),
+                    child: compact
+                        ? null
+                        : DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                stops: const [0.0, 0.85, 1.0],
+                                colors: [
+                                  cs.surface.withValues(
+                                    alpha: isDark ? 0.86 : 0.90,
+                                  ),
+                                  cs.surface.withValues(
+                                    alpha: isDark ? 0.80 : 0.84,
+                                  ),
+                                  cs.surface.withValues(
+                                    alpha: isDark ? 0.78 : 0.82,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -104,6 +116,7 @@ class UserMessageEditOverlay extends StatelessWidget {
                       previewMaxLines = 6;
                     }
                     final showPreview =
+                        !compact &&
                         previewText.trim().isNotEmpty &&
                         availablePreviewHeight >= minPreviewHeight;
 
@@ -116,38 +129,40 @@ class UserMessageEditOverlay extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              IosCardPress(
-                                onTap: onSaveOnly,
-                                borderRadius: BorderRadius.circular(18),
-                                baseColor: cs.primary.withValues(
-                                  alpha: isDark ? 0.18 : 0.12,
-                                ),
-                                pressedBlendStrength: isDark ? 0.18 : 0.12,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 13,
-                                  vertical: 8,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Lucide.Check,
-                                      size: 16,
-                                      color: cs.primary,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      l10n.userMessageEditSaveOnly,
-                                      style: TextStyle(
+                              if (!compact) ...[
+                                IosCardPress(
+                                  onTap: onSaveOnly,
+                                  borderRadius: BorderRadius.circular(18),
+                                  baseColor: cs.primary.withValues(
+                                    alpha: isDark ? 0.18 : 0.12,
+                                  ),
+                                  pressedBlendStrength: isDark ? 0.18 : 0.12,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 13,
+                                    vertical: 8,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Lucide.Check,
+                                        size: 16,
                                         color: cs.primary,
-                                        fontSize: 13,
-                                        fontWeight: AppFontWeights.semibold,
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        l10n.userMessageEditSaveOnly,
+                                        style: TextStyle(
+                                          color: cs.primary,
+                                          fontSize: 13,
+                                          fontWeight: AppFontWeights.semibold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
+                                const SizedBox(width: 8),
+                              ],
                               IosCardPress(
                                 onTap: onCancel,
                                 borderRadius: BorderRadius.circular(18),

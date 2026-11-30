@@ -799,6 +799,7 @@ class HomeViewModel extends ChangeNotifier {
     ChatMessage message, {
     bool assistantAsNewReply = false,
     bool omitImages = false,
+    bool preserveFollowingMessages = false,
     String? expectedContextState,
   }) async {
     final conversation = _chatService
@@ -824,6 +825,7 @@ class HomeViewModel extends ChangeNotifier {
       conversation: conversation,
       assistantOverride: assistant,
       assistantAsNewReply: assistantAsNewReply,
+      preserveFollowingMessages: preserveFollowingMessages,
     );
 
     if (!result.success) {

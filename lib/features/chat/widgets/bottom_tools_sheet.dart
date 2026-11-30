@@ -72,10 +72,15 @@ class BottomToolsSheet extends StatelessWidget {
     }) {
       return Expanded(
         child: IosCardPress(
-          baseColor: Colors.transparent,
+          baseColor: attachmentsOnly
+              ? Theme.of(context).colorScheme.surfaceContainerHigh
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(22),
           pressedScale: 0.98,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+          padding: EdgeInsets.symmetric(
+            horizontal: 6,
+            vertical: attachmentsOnly ? 18 : 14,
+          ),
           onTap: onTap,
           child: Center(
             child: Column(
@@ -196,6 +201,33 @@ class BottomToolsSheet extends StatelessWidget {
     })
     roundedAction,
   }) {
+    if (attachmentsOnly) {
+      return [
+        Row(
+          spacing: 8,
+          children: [
+            if (onPhotos != null)
+              roundedAction(
+                icon: LucideIcons.imagePlus400,
+                label: l10n.ryanAttachmentPhotos,
+                onTap: onPhotos,
+              ),
+            if (onCamera != null)
+              roundedAction(
+                icon: LucideIcons.camera400,
+                label: l10n.ryanAttachmentCamera,
+                onTap: onCamera,
+              ),
+            if (onUpload != null)
+              roundedAction(
+                icon: LucideIcons.fileUp400,
+                label: l10n.ryanAttachmentFiles,
+                onTap: onUpload,
+              ),
+          ],
+        ),
+      ];
+    }
     final actions = <Widget>[
       if (onPhotos != null)
         roundedAction(

@@ -1834,7 +1834,10 @@ class HomePageController extends ChangeNotifier {
           _userMessageEditState?.messageId == editState.messageId) {
         _exitUserMessageEdit(clearDraft: false);
       }
-      await regenerateAtMessage(newMsg);
+      await regenerateAtMessage(
+        newMsg,
+        preserveFollowingMessages: AppBrand.isVio,
+      );
       return ChatInputSubmissionResult.sent;
     }
     if (currentConversation == null) {
@@ -1953,11 +1956,12 @@ class HomePageController extends ChangeNotifier {
     ChatMessage message, {
     bool assistantAsNewReply = false,
     bool omitImages = false,
+    bool preserveFollowingMessages = false,
   }) async {
     if (currentConversation == null) return;
-    final deletingTail = _context
-        .read<SettingsProvider>()
-        .regenerateDeleteTrailingMessages;
+    final deletingTail =
+        !preserveFollowingMessages &&
+        _context.read<SettingsProvider>().regenerateDeleteTrailingMessages;
     final source = await _chatService.loadRegenerationSourceGroups(
       message.conversationId,
       message.id,
@@ -1983,9 +1987,7 @@ class HomePageController extends ChangeNotifier {
     _warmupSerial++;
 
     if (!_context.mounted) return;
-    final settings = _context.read<SettingsProvider>();
-    if (settings.regenerateDeleteTrailingMessages &&
-        currentConversation?.id == message.conversationId) {
+    if (deletingTail && currentConversation?.id == message.conversationId) {
       final versioning = _messageGenerationService
           .calculateRegenerationVersioning(
             message: message,
@@ -2004,6 +2006,7 @@ class HomePageController extends ChangeNotifier {
       message,
       omitImages: omitImages,
       assistantAsNewReply: assistantAsNewReply,
+      preserveFollowingMessages: preserveFollowingMessages,
       expectedContextState: approved,
     );
     if (success) {

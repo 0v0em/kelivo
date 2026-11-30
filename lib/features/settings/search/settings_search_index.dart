@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations_zh.dart';
 enum SettingsSearchDestination {
   display,
   colorMode,
+  languages,
   theme,
   themeAdvanced,
   chatDisplay,
@@ -51,6 +52,7 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
   String title(AppLocalizations l) => switch (this) {
     SettingsSearchDestination.display => l.settingsPageDisplay,
     SettingsSearchDestination.colorMode => l.settingsPageColorMode,
+    SettingsSearchDestination.languages => l.ryanLanguageTools,
     SettingsSearchDestination.theme => l.displaySettingsPageThemeSettingsTitle,
     SettingsSearchDestination.themeAdvanced => l.themeAdvancedSettingsPageTitle,
     SettingsSearchDestination.chatDisplay =>
@@ -95,6 +97,7 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
   IconData get icon => switch (this) {
     SettingsSearchDestination.display => LucideIcons.monitor,
     SettingsSearchDestination.colorMode => LucideIcons.sunMoon,
+    SettingsSearchDestination.languages => LucideIcons.languages,
     SettingsSearchDestination.theme => LucideIcons.palette,
     SettingsSearchDestination.themeAdvanced => LucideIcons.layers,
     SettingsSearchDestination.chatDisplay => LucideIcons.messageCircle,
@@ -129,6 +132,28 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
     SettingsSearchDestination.logs => LucideIcons.fileText,
     SettingsSearchDestination.about => LucideIcons.info,
     SettingsSearchDestination.sponsor => LucideIcons.heart,
+  };
+
+  bool get isAvailableInRyan => switch (this) {
+    SettingsSearchDestination.display ||
+    SettingsSearchDestination.colorMode ||
+    SettingsSearchDestination.languages ||
+    SettingsSearchDestination.assistant ||
+    SettingsSearchDestination.providers ||
+    SettingsSearchDestination.defaultModel ||
+    SettingsSearchDestination.search ||
+    SettingsSearchDestination.tts ||
+    SettingsSearchDestination.networkProxy ||
+    SettingsSearchDestination.autoRetry ||
+    SettingsSearchDestination.background ||
+    SettingsSearchDestination.mcp ||
+    SettingsSearchDestination.workspace ||
+    SettingsSearchDestination.memory ||
+    SettingsSearchDestination.backup ||
+    SettingsSearchDestination.storage ||
+    SettingsSearchDestination.stats ||
+    SettingsSearchDestination.logs => true,
+    _ => false,
   };
 
   bool get isDisplaySection => switch (this) {
@@ -211,6 +236,7 @@ class SettingsSearchIndex {
       TargetPlatform.linux => true,
       _ => false,
     };
+    final ryanMobile = AppBrand.isVio && !desktop;
     final en = AppLocalizationsEn();
     final zh = AppLocalizationsZh();
     final hant = AppLocalizationsZhHant();
@@ -223,6 +249,21 @@ class SettingsSearchIndex {
       bool page = false,
       String? targetLabel,
     }) {
+      if (ryanMobile) {
+        if (!destination.isAvailableInRyan) return;
+        if (destination == SettingsSearchDestination.display &&
+            !const {
+              'display',
+              'displaySettingsPageChatFontSizeTitle',
+              'displaySettingsPageAutoScrollEnableTitle',
+              'ryanUserAvatar',
+              'ryanMessageTimes',
+              'ryanChatNavigation',
+              'ryanChatUsage',
+            }.contains(id)) {
+          return;
+        }
+      }
       final path = <String>[
         l.settingsPageTitle,
         if (destination.isDisplaySection ||
@@ -254,6 +295,39 @@ class SettingsSearchIndex {
       page: true,
       keywords: 'display appearance 显示 顯示 外观 外觀',
     );
+    if (ryanMobile) {
+      add(
+        'ryanLanguages',
+        SettingsSearchDestination.languages,
+        (l) => l.ryanLanguageTools,
+        page: true,
+        keywords: 'language chinese english japanese 语言 中文 英文 日语',
+      );
+      add(
+        'ryanUserAvatar',
+        SettingsSearchDestination.display,
+        (l) => l.displaySettingsPageShowUserAvatarTitle,
+        keywords: 'avatar profile 头像 頭像',
+      );
+      add(
+        'ryanMessageTimes',
+        SettingsSearchDestination.display,
+        (l) => l.ryanAssistantTimestamps,
+        keywords: 'time timestamp user assistant 时间 時間 时间戳 日期',
+      );
+      add(
+        'ryanChatNavigation',
+        SettingsSearchDestination.display,
+        (l) => l.ryanAssistantNavigation,
+        keywords: 'message navigation jump scroll 聊天 跳转 捲動',
+      );
+      add(
+        'ryanChatUsage',
+        SettingsSearchDestination.display,
+        (l) => l.displaySettingsPageShowTokenStatsTitle,
+        keywords: 'token usage 消耗 用量',
+      );
+    }
     add(
       'colorMode',
       SettingsSearchDestination.colorMode,
@@ -380,7 +454,7 @@ class SettingsSearchIndex {
     add(
       'tts',
       SettingsSearchDestination.tts,
-      (l) => l.settingsPageTts,
+      (l) => ryanMobile ? l.ryanVoiceSettings : l.settingsPageTts,
       page: true,
       keywords:
           'tts asr stt speech voice audio recognition whisper 语音 語音 朗读 朗讀 识别 識別 声音 聲音 转文字',
@@ -1032,8 +1106,8 @@ class SettingsSearchIndex {
     suggestions = List.unmodifiable([
       for (final id in [
         'providers',
-        'theme',
-        'displaySettingsPageLanguageTitle',
+        ryanMobile ? 'colorMode' : 'theme',
+        ryanMobile ? 'ryanLanguages' : 'displaySettingsPageLanguageTitle',
         'displaySettingsPageChatFontSizeTitle',
         'backup',
         'tts',

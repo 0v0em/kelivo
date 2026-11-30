@@ -35095,6 +35095,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On-device translation accepts Chinese, English, or Japanese text.'**
   String get ryanOfflineUnsupported;
+
+  /// Action in the long-press menu of a user message that opens the chat composer for editing that message.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get ryanEditUserText;
+
+  /// Short helper text on Ryan’s default-model page. A suitable model can be selected automatically for creation and fallback uses.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your chat model. Ryan picks a compatible model for images and videos when needed.'**
+  String get ryanModelDefaultsHint;
+
+  /// Sidebar action shown inside the creation workbench, returning to the active conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to chat'**
+  String get ryanReturnToChat;
+
+  /// Button in the Ryan attachment sheet that opens the gallery to choose existing photos.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get ryanAttachmentPhotos;
+
+  /// Button in the Ryan attachment sheet that opens the camera to take a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get ryanAttachmentCamera;
+
+  /// Button in the Ryan attachment sheet that opens the file picker to attach documents.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get ryanAttachmentFiles;
 }
 
 class _AppLocalizationsDelegate

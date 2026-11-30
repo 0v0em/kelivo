@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/app_brand.dart';
 import "../../../support/business_test_harness.dart";
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/features/settings/pages/display_settings_page.dart';
@@ -15,6 +16,45 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(const {});
   });
+
+  testWidgets('Ryan can restore the avatar and the message timestamps', (
+    tester,
+  ) async {
+    final preferences = createBusinessTestPreferences();
+    final settings = SettingsProvider(preferences);
+    addTearDown(settings.dispose);
+    await settings.loaded;
+    expect(settings.showUserAvatar, isFalse);
+    expect(settings.showUserTimestamp, isFalse);
+    expect(settings.showModelTimestamp, isFalse);
+    expect(settings.showUserMessageActions, isFalse);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: settings,
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DisplaySettingsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final labels = AppLocalizations.of(
+      tester.element(find.byType(DisplaySettingsPage)),
+    )!;
+    await tester.tap(find.text(labels.displaySettingsPageShowUserAvatarTitle));
+    await tester.tap(find.text(labels.ryanAssistantTimestamps));
+    await tester.pumpAndSettle();
+    expect(settings.showUserAvatar, isTrue);
+    expect(settings.showUserTimestamp, isTrue);
+    expect(settings.showModelTimestamp, isTrue);
+
+    await tester.tap(find.text(labels.ryanAssistantTimestamps));
+    await tester.pumpAndSettle();
+    expect(settings.showUserTimestamp, isFalse);
+    expect(settings.showModelTimestamp, isFalse);
+  }, skip: !AppBrand.isVio);
 
   testWidgets('input background opacity sheet shows light and dark controls', (
     tester,

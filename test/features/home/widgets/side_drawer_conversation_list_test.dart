@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/models/media_creation.dart';
 import 'package:Kelivo/features/home/services/chat_image_routing.dart';
 import 'package:Kelivo/features/home/utils/model_display_helper.dart';
@@ -184,6 +185,9 @@ void main() {
     bool showChatListDate = false,
     AssistantProvider? assistantProvider,
     InteractiveDrawerController? mobileDrawer,
+    VoidCallback? openCreation,
+    VoidCallback? returnToChat,
+    bool creationSelected = false,
     ValueListenable<ChatCreationDraft>? creationDraft,
     ModelDisplayInfo? Function(ChatCreationDraft)? previewModel,
     SettingsProvider? settingsProvider,
@@ -223,6 +227,9 @@ void main() {
                   creationDraft: creationDraft,
                   previewModel: previewModel,
                   onToggleDrawer: mobileDrawer.toggle,
+                  onOpenCreation: openCreation,
+                  onReturnToChat: returnToChat,
+                  creationSelected: creationSelected,
                   onDismissKeyboard: () {},
                   onSelectConversation: (id) => onSelectConversation?.call(id),
                   onNewConversation: () {},
@@ -318,6 +325,50 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 400));
   }
+
+  testWidgets(
+    'Ryan sidebar gives the workbench one direct entry',
+    (tester) async {
+      final service = createService();
+      final drawer = InteractiveDrawerController(initialValue: 1);
+      addTearDown(drawer.dispose);
+      var opened = 0;
+      var returned = 0;
+      Future<void> mount({bool inCreation = false}) => pumpDrawer(
+        tester,
+        service,
+        mobileDrawer: drawer,
+        creationSelected: inCreation,
+        openCreation: () => opened++,
+        returnToChat: () => returned++,
+      );
+
+      await mount();
+      final labels = AppLocalizations.of(
+        tester.element(find.byType(SideDrawer)),
+      )!;
+      expect(find.text(labels.ryanDrawerHome), findsNothing);
+      expect(find.text(labels.ryanDrawerTools), findsNothing);
+      expect(find.text(labels.ryanAppAssistant), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(SideDrawer),
+          matching: find.byTooltip(labels.sideDrawerHistory),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(labels.ryanCreationWorkbench));
+      expect(opened, 1);
+
+      await mount(inCreation: true);
+      expect(find.text(labels.ryanCreationWorkbench), findsNothing);
+      await tester.tap(find.text(labels.ryanReturnToChat));
+      expect(returned, 1);
+      await tester.pumpWidget(const SizedBox());
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+    skip: !AppBrand.isVio,
+  );
 
   Finder assistantLoadingDots(String name) => find.descendant(
     of: find.ancestor(of: find.text(name), matching: find.byType(IosCardPress)),

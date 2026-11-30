@@ -1259,17 +1259,6 @@ class _HomePageState extends State<HomePage>
         !_controller.isLoadingWindow &&
         _controller.messages.isEmpty;
     final creationAvailable = context.read<MediaCreationController?>() != null;
-    Widget? shortcuts;
-    if (welcome &&
-        !_controller.isTemporaryConversation &&
-        MediaQuery.viewInsetsOf(context).bottom == 0) {
-      shortcuts = MobileChatShortcuts(
-        onOpenCreation: creationAvailable ? _openCreation : null,
-        onOpenProviders: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const ProvidersPage())),
-      );
-    }
     return PopScope(
       canPop: !creation,
       onPopInvokedWithResult: (didPop, _) {
@@ -1283,7 +1272,7 @@ class _HomePageState extends State<HomePage>
         welcome: welcome,
         onOpenCreation: creationAvailable ? _openCreation : null,
         onOpenAppAssistant: AppBrand.isVio ? _openAppAssistant : null,
-        onOpenHome: AppBrand.isVio
+        onReturnToChat: AppBrand.isVio
             ? () {
                 _openChatSurface();
                 unawaited(_drawerController.close());
@@ -1356,22 +1345,14 @@ class _HomePageState extends State<HomePage>
               )
             : _chatFindShortcuts(
                 _wrapWithDropTarget(
-                  _buildMobileBody(
-                    context,
-                    welcome: welcome,
-                    welcomeShortcuts: shortcuts,
-                  ),
+                  _buildMobileBody(context, welcome: welcome),
                 ),
               ),
       ),
     );
   }
 
-  Widget _buildMobileBody(
-    BuildContext context, {
-    required bool welcome,
-    Widget? welcomeShortcuts,
-  }) {
+  Widget _buildMobileBody(BuildContext context, {required bool welcome}) {
     final bottomContentPadding = _controller.inputBarHeight + 16;
     final topContentPadding = _chatTopOverlayInset(context) + 8;
     final backgroundImageActive = _assistantBackgroundActive(context);
@@ -1423,7 +1404,6 @@ class _HomePageState extends State<HomePage>
                     context,
                     isTablet: false,
                     welcomeLayout: welcome,
-                    welcomeShortcuts: welcomeShortcuts,
                   ),
                 ),
               ),
@@ -1906,7 +1886,6 @@ class _HomePageState extends State<HomePage>
     BuildContext context, {
     required bool isTablet,
     bool welcomeLayout = false,
-    Widget? welcomeShortcuts,
   }) {
     final conversation = watchComposerConversation(
       context,
@@ -1951,7 +1930,6 @@ class _HomePageState extends State<HomePage>
       mediaController: _mediaController,
       isTablet: isTablet,
       welcomeLayout: welcomeLayout,
-      welcomeShortcuts: welcomeShortcuts,
       isLoading: _controller.isCurrentConversationLoading,
       isToolModel: _controller.isToolModel,
       isReasoningModel: _controller.isReasoningModel,
@@ -2168,6 +2146,7 @@ class _HomePageState extends State<HomePage>
         ListenableBuilder(
           listenable: _find,
           builder: (_, _) => UserMessageEditOverlay(
+            compact: AppBrand.isVio && PlatformUtils.isMobileTarget,
             visible:
                 editState != null && !_controller.selecting && !_find.opened,
             previewText: editState?.previewText ?? '',

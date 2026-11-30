@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/features/home/controllers/stream_controller.dart'
     show ReasoningSegmentData;
 import 'package:Kelivo/core/database/app_database.dart';
@@ -649,6 +650,7 @@ void main() {
           name: 'SiliconFlow',
           apiKey: 'race-test-key',
           baseUrl: baseUrl,
+          models: const ['test-model'],
           providerType: ProviderKind.openai,
         ),
       );
@@ -4666,6 +4668,62 @@ WHEN NEW.state = 'failed' BEGIN SELECT RAISE(ABORT, 'terminal write failed'); EN
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'editing an earlier user message generates from that edited turn',
+    (tester) async {
+      final controller = await pumpHarness(tester);
+      await tester.runAsync(() async {
+        final conversation = await openConversation(controller);
+        await controller.sendMessage(ChatInputData(text: 'first question'));
+        await waitFor(
+          () =>
+              !controller.chatController.isConversationLoading(conversation.id),
+          'first reply finished',
+        );
+        final original = (await service.loadMessages(
+          conversation.id,
+        )).firstWhere((message) => message.role == 'user');
+        await controller.sendMessage(ChatInputData(text: 'later question'));
+        await waitFor(
+          () =>
+              !controller.chatController.isConversationLoading(conversation.id),
+          'later reply finished',
+        );
+        if (AppBrand.isVio) {
+          await settings.setRegenerateDeleteTrailingMessages(true);
+        }
+        await controller.startUserMessageEdit(original);
+        expect(
+          await controller.sendMessage(ChatInputData(text: 'revised question')),
+          ChatInputSubmissionResult.sent,
+        );
+        await waitFor(() => streamRequestCount == 3, 'edited request started');
+        await waitFor(
+          () =>
+              !controller.chatController.isConversationLoading(conversation.id),
+          'edited reply finished',
+        );
+        final request = jsonEncode(streamRequests.last);
+        expect(request, contains('revised question'));
+        expect(request, isNot(contains('first question')));
+        expect(request, isNot(contains('later question')));
+
+        expect(controller.currentConversation!.id, conversation.id);
+        final groups = await service.loadMessages(conversation.id);
+        expect(
+          groups.map((message) => message.content),
+          contains('later question'),
+        );
+        final revised = groups.singleWhere(
+          (message) => message.content == 'revised question',
+        );
+        expect(revised.groupId, original.groupId ?? original.id);
+        expect(revised.version, 1);
+      });
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('temporary user edit saves and sends the in-memory version', (
     tester,
   ) async {
@@ -4695,6 +4753,11 @@ WHEN NEW.state = 'failed' BEGIN SELECT RAISE(ABORT, 'terminal write failed'); EN
       await waitFor(
         () => !controller.chatController.isConversationLoading(convo.id),
         'edited temporary streaming to finish',
+      );
+      expect(jsonEncode(streamRequests.last), contains('edited question'));
+      expect(
+        jsonEncode(streamRequests.last),
+        isNot(contains('original question')),
       );
       final edited = service
           .getMessages(convo.id)

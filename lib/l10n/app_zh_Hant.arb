@@ -5826,5 +5826,11 @@
   "ryanOfflineDownload": "下載翻譯模型",
   "ryanOfflineDownloaded": "翻譯模型已下載",
   "ryanOfflineFailed": "裝置端翻譯暫時無法使用。確認翻譯模型已下載後再試。",
-  "ryanOfflineUnsupported": "裝置端翻譯支援中文、英文或日文文字。"
+  "ryanOfflineUnsupported": "裝置端翻譯支援中文、英文或日文文字。",
+  "ryanEditUserText": "修改",
+  "ryanModelDefaultsHint": "選好聊天模型就能開始。需要產生圖片或影片時，Ryan 會自動選用支援的模型。",
+  "ryanReturnToChat": "返回聊天",
+  "ryanAttachmentPhotos": "相簿",
+  "ryanAttachmentCamera": "相機",
+  "ryanAttachmentFiles": "檔案"
 }

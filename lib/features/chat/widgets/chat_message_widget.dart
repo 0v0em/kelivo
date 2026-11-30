@@ -1442,7 +1442,6 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
   bool _inlineThinkManuallyToggled = false;
   // User message context menu state
   final GlobalKey _userBubbleKey = GlobalKey();
-  OverlayEntry? _userMenuOverlay;
   // Desktop anchored menus for bottom action buttons
   final GlobalKey _moreBtnKey1 = GlobalKey();
   final GlobalKey _moreBtnKey2 = GlobalKey();
@@ -1767,10 +1766,6 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
 
   @override
   void dispose() {
-    try {
-      _userMenuOverlay?.remove();
-    } catch (_) {}
-    _userMenuOverlay = null;
     _reasoningTimer?.cancel();
     _reasoningTimer = null;
     _reasoningTick.dispose();
@@ -1785,6 +1780,71 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       _usesMobileMessageMenu && !widget.message.isStreaming
       ? widget.onMore
       : null;
+
+  bool get _usesRyanUserMenu => AppBrand.isVio && PlatformUtils.isMobileTarget;
+
+  Future<void> _showRyanUserMenu() async {
+    final bubble = _userBubbleKey.currentContext?.findRenderObject();
+    final overlay = Navigator.of(context).overlay?.context.findRenderObject();
+    if (bubble is! RenderBox || overlay is! RenderBox || !bubble.hasSize) {
+      return;
+    }
+
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    final origin = bubble.localToGlobal(Offset.zero, ancestor: overlay);
+    final bounds = origin & bubble.size;
+    final position = RelativeRect.fromSize(
+      Rect.fromLTRB(
+        bounds.left,
+        bounds.bottom + 4,
+        bounds.right,
+        bounds.bottom + 4,
+      ),
+      overlay.size,
+    );
+    Haptics.light();
+
+    final action = await showMenu<_UserTextAction>(
+      context: context,
+      position: position,
+      color: colors.surfaceContainerHigh,
+      surfaceTintColor: Colors.transparent,
+      elevation: 5,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      constraints: const BoxConstraints(minWidth: 132, maxWidth: 176),
+      items: [
+        PopupMenuItem(
+          value: _UserTextAction.copy,
+          child: _UserTextMenuLabel(
+            icon: LucideIcons.copy400,
+            label: l10n.shareProviderSheetCopyButton,
+          ),
+        ),
+        if (widget.onEdit != null)
+          PopupMenuItem(
+            value: _UserTextAction.edit,
+            child: _UserTextMenuLabel(
+              icon: LucideIcons.pencil400,
+              label: l10n.ryanEditUserText,
+            ),
+          ),
+      ],
+    );
+    if (!mounted) return;
+    switch (action) {
+      case _UserTextAction.copy:
+        if (widget.onCopy case final copy?) {
+          copy();
+        } else {
+          await copyUiMessage(context, widget.message);
+        }
+      case _UserTextAction.edit:
+        widget.onEdit?.call();
+      case null:
+        return;
+    }
+  }
 
   void _showUserContextMenu() {
     // Haptic feedback (optional)
@@ -2110,6 +2170,10 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     );
     final visualText = mappedUser.text;
     final showUserActions = userMessageSettings.showActions;
+    final showHeader =
+        widget.showUserAvatar ||
+        userMessageSettings.showName ||
+        userMessageSettings.showTimestamp;
     final showVersionSwitcher = (widget.versionCount ?? 1) > 1;
     final mediaPreview = _buildAttachmentPreview(
       context,
@@ -2143,48 +2207,49 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          // Header: User info and avatar
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              if (userMessageSettings.showName ||
-                  userMessageSettings.showTimestamp)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (userMessageSettings.showName)
-                      Text(
-                        userName,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: AppFontWeights.medium,
-                          color: cs.onSurface.withValues(alpha: 0.7),
+          if (showHeader) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (userMessageSettings.showName ||
+                    userMessageSettings.showTimestamp)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (userMessageSettings.showName)
+                        Text(
+                          userName,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: AppFontWeights.medium,
+                            color: cs.onSurface.withValues(alpha: 0.7),
+                          ),
                         ),
-                      ),
-                    if (userMessageSettings.showName &&
-                        userMessageSettings.showTimestamp)
-                      const SizedBox(height: 2),
-                    if (userMessageSettings.showTimestamp)
-                      Text(
-                        _dateFormat.format(widget.message.timestamp),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: cs.onSurface.withValues(alpha: 0.5),
+                      if (userMessageSettings.showName &&
+                          userMessageSettings.showTimestamp)
+                        const SizedBox(height: 2),
+                      if (userMessageSettings.showTimestamp)
+                        Text(
+                          _dateFormat.format(widget.message.timestamp),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: cs.onSurface.withValues(alpha: 0.5),
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-              if (widget.showUserAvatar) ...[
-                const SizedBox(width: 8),
-                // User avatar
-                _buildUserAvatar(userAvatarType, userAvatarValue, cs),
+                    ],
+                  ),
+                if (widget.showUserAvatar) ...[
+                  const SizedBox(width: 8),
+                  // User avatar
+                  _buildUserAvatar(userAvatarType, userAvatarValue, cs),
+                ],
               ],
-            ],
-          ),
-          const SizedBox(height: 8),
+            ),
+            const SizedBox(height: 8),
+          ],
           // Message content (context menu: long-press on mobile, right-click on desktop)
           GestureDetector(
-            onLongPress: PlatformUtils.isMobileTarget && !_usesMobileMessageMenu
+            onLongPress: PlatformUtils.isMobileTarget && !_usesRyanUserMenu
                 ? _showUserContextMenu
                 : null,
             onSecondaryTapDown: (details) {
@@ -2197,7 +2262,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
             },
             behavior: HitTestBehavior.translucent,
             child: Container(
-              key: _userBubbleKey,
+              key: _usesRyanUserMenu ? null : _userBubbleKey,
               constraints: BoxConstraints(
                 maxWidth: MediaQuery.sizeOf(context).width * 0.75,
               ),
@@ -2208,7 +2273,16 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                   if (mediaPreview != null) mediaPreview,
                   if (mediaPreview != null && textBubble != null)
                     const SizedBox(height: 8),
-                  if (textBubble != null) textBubble,
+                  if (textBubble != null)
+                    _usesRyanUserMenu
+                        ? GestureDetector(
+                            key: _userBubbleKey,
+                            behavior: HitTestBehavior.opaque,
+                            onLongPress: _showRyanUserMenu,
+                            onDoubleTap: _messageDoubleTap,
+                            child: textBubble,
+                          )
+                        : textBubble,
                 ],
               ),
             ),
@@ -2495,9 +2569,8 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         child: content,
       ),
     );
-    if (isDesktop || _messageDoubleTap != null) {
+    if (isDesktop) {
       content = AppSelectionArea(
-        onMessageDoubleTap: _messageDoubleTap,
         key: ValueKey('user_${widget.message.id}'),
         message: widget.message,
         sourceText: visualText,
@@ -3439,6 +3512,22 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     final cs = Theme.of(context).colorScheme;
     final fg = computeChatSurfaceForegroundPalette(context);
     final l10n = AppLocalizations.of(context)!;
+    Widget regenerateButton() => SizedBox(
+      width: 28,
+      height: 28,
+      child: Center(
+        child: IosIconButton(
+          size: 16,
+          padding: EdgeInsets.all(4),
+          icon: AppBrand.isVio ? LucideIcons.refreshCw400 : Lucide.RefreshCw,
+          color: cs.onSurface.withValues(alpha: 0.9),
+          tooltip: l10n.chatMessageWidgetRegenerateTooltip,
+          onTap: widget.onRegenerate == null
+              ? null
+              : () => _confirmRegeneration(widget.onRegenerate!),
+        ),
+      ),
+    );
     final showModelName = context.select<SettingsProvider, bool>(
       (s) => s.showModelName,
     );
@@ -4158,25 +4247,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                 ),
                               ),
                             ),
-                            SizedBox(
-                              width: 28,
-                              height: 28,
-                              child: Center(
-                                child: IosIconButton(
-                                  size: 16,
-                                  padding: EdgeInsets.all(4),
-                                  icon: AppBrand.isVio
-                                      ? LucideIcons.refreshCw400
-                                      : Lucide.RefreshCw,
-                                  color: cs.onSurface.withValues(alpha: 0.9),
-                                  onTap: widget.onRegenerate == null
-                                      ? null
-                                      : () => _confirmRegeneration(
-                                          widget.onRegenerate!,
-                                        ),
-                                ),
-                              ),
-                            ),
+                            if (!AppBrand.isVio) regenerateButton(),
                             if (!AppBrand.isVio ||
                                 (widget.onSpeak != null &&
                                     widget.message.content.trim().isNotEmpty))
@@ -4228,6 +4299,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                   );
                                 },
                               ),
+                            if (AppBrand.isVio) regenerateButton(),
                             if (!AppBrand.isVio) ...[
                               SizedBox(
                                 width: 28,
@@ -4546,6 +4618,26 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     }
     return ChatSurfaceTheme(palette: palette, child: child);
   }
+}
+
+enum _UserTextAction { copy, edit }
+
+class _UserTextMenuLabel extends StatelessWidget {
+  const _UserTextMenuLabel({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 10,
+    children: [
+      Icon(icon, size: 18),
+      Flexible(
+        child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
+      ),
+    ],
+  );
 }
 
 class _AnimatedPopup extends StatefulWidget {

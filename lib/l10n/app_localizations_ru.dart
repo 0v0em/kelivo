@@ -20506,4 +20506,23 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get ryanOfflineUnsupported =>
       'Перевод на устройстве принимает текст на китайском, английском или японском.';
+
+  @override
+  String get ryanEditUserText => 'Изменить';
+
+  @override
+  String get ryanModelDefaultsHint =>
+      'Выберите модель чата. Для изображений и видео Ryan автоматически подберёт подходящую модель.';
+
+  @override
+  String get ryanReturnToChat => 'К чату';
+
+  @override
+  String get ryanAttachmentPhotos => 'Галерея';
+
+  @override
+  String get ryanAttachmentCamera => 'Камера';
+
+  @override
+  String get ryanAttachmentFiles => 'Файлы';
 }
