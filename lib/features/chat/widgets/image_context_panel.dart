@@ -15,6 +15,7 @@ import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/responsive/screen_type_helper.dart';
 import '../../../shared/widgets/custom_bottom_sheet.dart';
+import '../../../shared/widgets/feature_help_button.dart';
 import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/ios_text_button.dart';
@@ -254,13 +255,23 @@ class _ImageContextPanelState extends State<ImageContextPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      l10n.imageContextDescription,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.5,
-                        color: cs.onSurface.withValues(alpha: 0.55),
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.imageContextDescription,
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.5,
+                              color: cs.onSurface.withValues(alpha: 0.55),
+                            ),
+                          ),
+                        ),
+                        FeatureHelpButton(
+                          message: l10n.featureHelpImageContext,
+                        ),
+                      ],
                     ),
                     if (settings != null) ...[
                       const SizedBox(height: 18),

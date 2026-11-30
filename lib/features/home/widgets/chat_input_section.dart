@@ -29,6 +29,8 @@ import '../../../features/workspace/workspace_navigation.dart';
 import '../../../theme/design_tokens.dart';
 import 'chat_input_bar.dart';
 import 'model_icon.dart';
+import '../services/local_tool_toggle.dart';
+import '../services/local_tools_service.dart';
 import '../../chat/widgets/context_operations_panel.dart';
 
 /// Callback for checking if a model supports tool calling.
@@ -218,6 +220,18 @@ class ChatInputSection extends StatelessWidget {
     final tools = supportsModelTools
         ? _toolsState(context, a, workspaceBound)
         : (active: false, connectionIssue: false);
+    final imageToolAvailable =
+        supportsModelTools &&
+        a != null &&
+        !context.select<ChatService?, bool>(
+          (chat) => chat?.isTemporaryConversation(conversationId) ?? false,
+        );
+    final imageToolEnabled =
+        a?.localToolIds.contains(LocalToolNames.generateImage) ?? false;
+    final imageToolActive =
+        imageToolAvailable &&
+        imageToolEnabled &&
+        watchHasDefaultImageModel(context);
     final bar = ChatInputBar(
       documentRoute: documentRoute,
       chatModelProviderKey: pk,
@@ -271,6 +285,15 @@ class ChatInputSection extends StatelessWidget {
       showToolsButton: supportsModelTools,
       toolsActive: tools.active,
       toolsConnectionIssue: tools.connectionIssue,
+      imageGenerationActive: imageToolActive,
+      onToggleImageGeneration: imageToolAvailable
+          ? () => setLocalToolEnabled(
+              context,
+              assistant: a,
+              toolId: LocalToolNames.generateImage,
+              value: !imageToolActive,
+            )
+          : null,
       showQuickPhraseButton: _hasQuickPhrases(context, a),
       onQuickPhrase: onQuickPhrase,
       onLongPressQuickPhrase: onLongPressQuickPhrase,

@@ -157,6 +157,7 @@ class BuiltinToolsSection extends StatelessWidget {
           children: [
             SpecFieldHeader(
               label: l10n.modelDetailSheetBuiltinToolsTab,
+              help: l10n.featureHelpBuiltInTools,
               source: controller.isBuiltInToolsOverridden
                   ? SpecSource.override
                   : SpecSource.fallback,

@@ -34355,6 +34355,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move it outside the loop so all three retries share the same key and the server can detect duplicates.'**
   String get tokenUsagePreviewDesktop;
+
+  /// Accessibility label for the small exclamation-mark button that shows a plain-language explanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain this feature'**
+  String get featureHelpAction;
+
+  /// Help in the chat attachment menu. The user can send a mix of files and text.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos or files, then type your question and send everything together.'**
+  String get featureHelpAttachments;
+
+  /// Help beside the chat image generation setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for a new picture in chat. To change an existing picture, attach it or tell the assistant which one to use.'**
+  String get featureHelpImageGeneration;
+
+  /// Help for the chat context usage meter and model context limits.
+  ///
+  /// In en, this message translates to:
+  /// **'This shows how much of the conversation the model can read at once, including your draft and any files it reads.'**
+  String get featureHelpContext;
+
+  /// Help for the MCP section in chat tools.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP connects the assistant to tools from other apps and services, such as search or databases.'**
+  String get featureHelpMcp;
+
+  /// Help for the local tools group in chat.
+  ///
+  /// In en, this message translates to:
+  /// **'These tools let the assistant do things during a chat, such as generate an image or use features on your device.'**
+  String get featureHelpLocalTools;
+
+  /// Help for the workspace settings and chat workspace group.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the assistant a folder where it can read your files and save the files it makes.'**
+  String get featureHelpWorkspace;
+
+  /// Help beside the input types in model settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what you can send this model, such as text, photos, audio, or PDFs.'**
+  String get featureHelpModelInput;
+
+  /// Help beside the output types in model settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what this model can return, such as a written answer, image, or audio.'**
+  String get featureHelpModelOutput;
+
+  /// Help beside model capabilities such as tools and structured output.
+  ///
+  /// In en, this message translates to:
+  /// **'These switches describe extra things the model already supports, such as using tools or returning a fixed format.'**
+  String get featureHelpModelAbilities;
+
+  /// Help for reasoning levels, budgets, and default in model settings.
+  ///
+  /// In en, this message translates to:
+  /// **'This controls how much time or effort the model spends thinking before it answers.'**
+  String get featureHelpReasoning;
+
+  /// Help for API protocol in model and media settings.
+  ///
+  /// In en, this message translates to:
+  /// **'The protocol tells Kelivo how to talk to the provider. Leave it on Auto unless the provider tells you which format to use.'**
+  String get featureHelpProtocol;
+
+  /// Help for model sampling settings such as temperature and top-p.
+  ///
+  /// In en, this message translates to:
+  /// **'These settings control whether answers stay predictable or vary more each time.'**
+  String get featureHelpSampling;
+
+  /// Help for replaying reasoning in later chat turns.
+  ///
+  /// In en, this message translates to:
+  /// **'Some providers need the model’s earlier reasoning sent back with your next message.'**
+  String get featureHelpReasoningReplay;
+
+  /// Help for the model cost estimate section.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the provider’s rates here so Kelivo can estimate the cost of your conversations.'**
+  String get featureHelpPricing;
+
+  /// Help for custom headers and body fields in model settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra settings sent to the provider with each request. Add only the values your provider asks for.'**
+  String get featureHelpCustomRequest;
+
+  /// Help for the provider response speed tiers.
+  ///
+  /// In en, this message translates to:
+  /// **'Some providers offer faster replies at a different price. Choose which speeds to show in chat.'**
+  String get featureHelpResponseSpeed;
+
+  /// Help for provider-hosted tools in model settings.
+  ///
+  /// In en, this message translates to:
+  /// **'These tools run on the provider’s side. Available tools depend on the model you use.'**
+  String get featureHelpBuiltInTools;
+
+  /// Help for the maximum number of reference images in media model settings.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how many images the model can use as examples or edit in one request.'**
+  String get featureHelpImageReferences;
+
+  /// Help beside the API base URL field for a provider.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the server address Kelivo sends your chat requests to. Copy it from your provider.'**
+  String get featureHelpProviderAddress;
+
+  /// Help beside a provider API key field.
+  ///
+  /// In en, this message translates to:
+  /// **'This key lets Kelivo use your provider account. Treat it like a password.'**
+  String get featureHelpApiKey;
+
+  /// Help in provider and model request budget settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Set how many images and how much data Kelivo can send in one message.'**
+  String get featureHelpRequestBudget;
+
+  /// Help for the list of images included in future requests in a conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which pictures from this chat the model can see when it answers.'**
+  String get featureHelpImageContext;
 }
 
 class _AppLocalizationsDelegate

@@ -25,6 +25,7 @@ class ModalityAbilitySection extends StatelessWidget {
           children: [
             SpecFieldHeader(
               label: l10n.modelDetailSheetInputModesLabel,
+              help: l10n.featureHelpModelInput,
               source: controller.sourceOf(ModelSpecField.input),
               overridden: controller.isOverridden(ModelSpecField.input),
               onReset: () => controller.reset(ModelSpecField.input),
@@ -58,6 +59,7 @@ class ModalityAbilitySection extends StatelessWidget {
               const SizedBox(height: 8),
               SpecFieldHeader(
                 label: l10n.modelDetailSheetOutputModesLabel,
+                help: l10n.featureHelpModelOutput,
                 source: controller.sourceOf(ModelSpecField.output),
                 overridden: controller.isOverridden(ModelSpecField.output),
                 onReset: () => controller.reset(ModelSpecField.output),
@@ -80,6 +82,7 @@ class ModalityAbilitySection extends StatelessWidget {
               const SizedBox(height: 8),
               SpecFieldHeader(
                 label: l10n.modelDetailSheetAbilitiesLabel,
+                help: l10n.featureHelpModelAbilities,
                 source: controller.sourceOf(ModelSpecField.abilities),
                 overridden: controller.isOverridden(ModelSpecField.abilities),
                 onReset: () => controller.reset(ModelSpecField.abilities),

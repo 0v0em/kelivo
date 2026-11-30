@@ -229,6 +229,9 @@ class ModelDefaultsGuesser {
         RegExp(r'(^|[-_/])embed(?:dings?)?([-.]|$)').hasMatch(id);
   }
 
+  static bool isTextToImageRoute(String modelId) =>
+      _matches(_normalizeGuesserId(modelId), r'(?:^|[/-])text-to-image$');
+
   static ModelGuess guess(String modelId, {ModelSpec? base}) {
     final spec = base ?? ModelSpec(id: modelId, displayName: modelId);
     final id = _normalizeGuesserId(modelId);
@@ -248,7 +251,16 @@ class ModelDefaultsGuesser {
     }
 
     final mediaId = id.split('/').last;
-    if (!forceEmbedding &&
+    if (!forceEmbedding && isTextToImageRoute(id)) {
+      draft.type = ModelType.image;
+      draft.input
+        ..clear()
+        ..add(Modality.text);
+      draft.output
+        ..clear()
+        ..add(Modality.image);
+      draft.abilities.clear();
+    } else if (!forceEmbedding &&
         !_isImageModelId(mediaId) &&
         _isVideoModelId(mediaId)) {
       draft.type = ModelType.video;

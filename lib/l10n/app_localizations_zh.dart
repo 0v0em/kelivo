@@ -18589,6 +18589,75 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tokenUsagePreviewDesktop => '把它提到循环外，三次重试共用同一个键，服务端就能识别并去重。';
+
+  @override
+  String get featureHelpAction => '解释这个功能';
+
+  @override
+  String get featureHelpAttachments => '先加照片或文件，再输入问题，一起发送。';
+
+  @override
+  String get featureHelpImageGeneration => '在聊天里直接说想画什么。要改图，就附上图片或说清楚要改哪一张。';
+
+  @override
+  String get featureHelpContext => '这里显示模型一次能读多少内容，包括聊天记录、草稿和它读到的文件。';
+
+  @override
+  String get featureHelpMcp => 'MCP 让助手使用外部应用和服务的工具，比如搜索或查询数据库。';
+
+  @override
+  String get featureHelpLocalTools => '开启后，助手能在聊天里做更多事，比如生成图片或使用设备功能。';
+
+  @override
+  String get featureHelpWorkspace => '给助手一个文件夹，它就能读取里面的文件，也能把生成的文件存进去。';
+
+  @override
+  String get featureHelpModelInput => '这里决定你能给模型发什么，比如文字、图片、音频或 PDF。';
+
+  @override
+  String get featureHelpModelOutput => '这里决定模型能回什么，比如文字、图片或音频。';
+
+  @override
+  String get featureHelpModelAbilities => '这些开关标记模型本来就有的能力，比如用工具或按固定格式回答。';
+
+  @override
+  String get featureHelpReasoning => '这决定模型回答前花多少时间或精力思考。';
+
+  @override
+  String get featureHelpProtocol => '这是 Kelivo 和供应商通信的方式。供应商没指定时，用「自动」就好。';
+
+  @override
+  String get featureHelpSampling => '这里决定回答偏稳定，还是每次更有变化。';
+
+  @override
+  String get featureHelpReasoningReplay => '有些供应商需要把模型之前的思考过程和你的下一条消息一起发回去。';
+
+  @override
+  String get featureHelpPricing => '填入供应商的收费标准，Kelivo 就能估算聊天花费。';
+
+  @override
+  String get featureHelpCustomRequest => '这些是随请求发给供应商的额外设置。只填供应商要求的项目。';
+
+  @override
+  String get featureHelpResponseSpeed => '有些供应商会给更快的回复另定价格。这里决定聊天中显示哪些速度可选。';
+
+  @override
+  String get featureHelpBuiltInTools => '这些工具由供应商运行。你能用哪些，取决于所选模型。';
+
+  @override
+  String get featureHelpImageReferences => '这里显示模型一次最多能参考或编辑几张图。';
+
+  @override
+  String get featureHelpProviderAddress => '这是 Kelivo 发送聊天请求的服务器地址。从供应商那里复制即可。';
+
+  @override
+  String get featureHelpApiKey => '这个密钥让 Kelivo 使用你的供应商账号。请像保管密码一样保管它。';
+
+  @override
+  String get featureHelpRequestBudget => '设置 Kelivo 一次最多能发几张图、多少数据。';
+
+  @override
+  String get featureHelpImageContext => '选择回答时模型还能看到这段聊天里的哪些图片。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37176,6 +37245,75 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tokenUsagePreviewDesktop => '把它提到循环外，三次重试共用同一个键，服务端就能识别并去重。';
+
+  @override
+  String get featureHelpAction => '解释这个功能';
+
+  @override
+  String get featureHelpAttachments => '先加照片或文件，再输入问题，一起发送。';
+
+  @override
+  String get featureHelpImageGeneration => '在聊天里直接说想画什么。要改图，就附上图片或说清楚要改哪一张。';
+
+  @override
+  String get featureHelpContext => '这里显示模型一次能读多少内容，包括聊天记录、草稿和它读到的文件。';
+
+  @override
+  String get featureHelpMcp => 'MCP 让助手使用外部应用和服务的工具，比如搜索或查询数据库。';
+
+  @override
+  String get featureHelpLocalTools => '开启后，助手能在聊天里做更多事，比如生成图片或使用设备功能。';
+
+  @override
+  String get featureHelpWorkspace => '给助手一个文件夹，它就能读取里面的文件，也能把生成的文件存进去。';
+
+  @override
+  String get featureHelpModelInput => '这里决定你能给模型发什么，比如文字、图片、音频或 PDF。';
+
+  @override
+  String get featureHelpModelOutput => '这里决定模型能回什么，比如文字、图片或音频。';
+
+  @override
+  String get featureHelpModelAbilities => '这些开关标记模型本来就有的能力，比如用工具或按固定格式回答。';
+
+  @override
+  String get featureHelpReasoning => '这决定模型回答前花多少时间或精力思考。';
+
+  @override
+  String get featureHelpProtocol => '这是 Kelivo 和供应商通信的方式。供应商没指定时，用「自动」就好。';
+
+  @override
+  String get featureHelpSampling => '这里决定回答偏稳定，还是每次更有变化。';
+
+  @override
+  String get featureHelpReasoningReplay => '有些供应商需要把模型之前的思考过程和你的下一条消息一起发回去。';
+
+  @override
+  String get featureHelpPricing => '填入供应商的收费标准，Kelivo 就能估算聊天花费。';
+
+  @override
+  String get featureHelpCustomRequest => '这些是随请求发给供应商的额外设置。只填供应商要求的项目。';
+
+  @override
+  String get featureHelpResponseSpeed => '有些供应商会给更快的回复另定价格。这里决定聊天中显示哪些速度可选。';
+
+  @override
+  String get featureHelpBuiltInTools => '这些工具由供应商运行。你能用哪些，取决于所选模型。';
+
+  @override
+  String get featureHelpImageReferences => '这里显示模型一次最多能参考或编辑几张图。';
+
+  @override
+  String get featureHelpProviderAddress => '这是 Kelivo 发送聊天请求的服务器地址。从供应商那里复制即可。';
+
+  @override
+  String get featureHelpApiKey => '这个密钥让 Kelivo 使用你的供应商账号。请像保管密码一样保管它。';
+
+  @override
+  String get featureHelpRequestBudget => '设置 Kelivo 一次最多能发几张图、多少数据。';
+
+  @override
+  String get featureHelpImageContext => '选择回答时模型还能看到这段聊天里的哪些图片。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -55832,4 +55970,73 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tokenUsagePreviewDesktop => '把它提到迴圈外，三次重試共用同一個鍵，伺服器就能識別並去重。';
+
+  @override
+  String get featureHelpAction => '解釋這個功能';
+
+  @override
+  String get featureHelpAttachments => '先加照片或檔案，再輸入問題，一起傳送。';
+
+  @override
+  String get featureHelpImageGeneration => '在聊天裡直接說想畫什麼。要改圖，就附上圖片或說清楚要改哪一張。';
+
+  @override
+  String get featureHelpContext => '這裡顯示模型一次能讀多少內容，包括聊天記錄、草稿和它讀到的檔案。';
+
+  @override
+  String get featureHelpMcp => 'MCP 讓助手使用外部應用程式和服務的工具，例如搜尋或查詢資料庫。';
+
+  @override
+  String get featureHelpLocalTools => '開啟後，助手能在聊天裡做更多事，例如生成圖片或使用裝置功能。';
+
+  @override
+  String get featureHelpWorkspace => '給助手一個資料夾，它就能讀取裡面的檔案，也能把生成的檔案存進去。';
+
+  @override
+  String get featureHelpModelInput => '這裡決定你能給模型傳什麼，例如文字、圖片、音訊或 PDF。';
+
+  @override
+  String get featureHelpModelOutput => '這裡決定模型能回什麼，例如文字、圖片或音訊。';
+
+  @override
+  String get featureHelpModelAbilities => '這些開關標記模型本來就有的能力，例如用工具或按固定格式回答。';
+
+  @override
+  String get featureHelpReasoning => '這決定模型回答前花多少時間或精力思考。';
+
+  @override
+  String get featureHelpProtocol => '這是 Kelivo 和供應商通訊的方式。供應商沒指定時，用「自動」就好。';
+
+  @override
+  String get featureHelpSampling => '這裡決定回答偏穩定，還是每次更有變化。';
+
+  @override
+  String get featureHelpReasoningReplay => '有些供應商需要把模型之前的思考過程和你的下一則訊息一起傳回去。';
+
+  @override
+  String get featureHelpPricing => '填入供應商的收費標準，Kelivo 就能估算聊天花費。';
+
+  @override
+  String get featureHelpCustomRequest => '這些是隨請求傳給供應商的額外設定。只填供應商要求的項目。';
+
+  @override
+  String get featureHelpResponseSpeed => '有些供應商會給更快的回覆另定價格。這裡決定聊天中顯示哪些速度可選。';
+
+  @override
+  String get featureHelpBuiltInTools => '這些工具由供應商執行。你能用哪些，取決於所選模型。';
+
+  @override
+  String get featureHelpImageReferences => '這裡顯示模型一次最多能參考或編輯幾張圖。';
+
+  @override
+  String get featureHelpProviderAddress => '這是 Kelivo 傳送聊天請求的伺服器位址。從供應商那裡複製即可。';
+
+  @override
+  String get featureHelpApiKey => '這個金鑰讓 Kelivo 使用你的供應商帳號。請像保管密碼一樣保管它。';
+
+  @override
+  String get featureHelpRequestBudget => '設定 Kelivo 一次最多能傳幾張圖、多少資料。';
+
+  @override
+  String get featureHelpImageContext => '選擇回答時模型還能看到這段聊天裡的哪些圖片。';
 }

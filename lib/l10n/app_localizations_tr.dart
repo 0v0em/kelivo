@@ -19841,4 +19841,95 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get tokenUsagePreviewDesktop =>
       'Döngünün dışına taşıyın; böylece üç yeniden deneme de aynı anahtarı paylaşır ve sunucu yinelenenleri algılayabilir.';
+
+  @override
+  String get featureHelpAction => 'Bu özelliği açıkla';
+
+  @override
+  String get featureHelpAttachments =>
+      'Fotoğraf veya dosya ekleyin, sorunuzu yazın ve hepsini birlikte gönderin.';
+
+  @override
+  String get featureHelpImageGeneration =>
+      'Sohbette ne çizileceğini söyleyin. Bir resmi değiştirmek için onu ekleyin veya hangisini istediğinizi belirtin.';
+
+  @override
+  String get featureHelpContext =>
+      'Modelin sohbeti, taslağı ve dosya içeriğini bir kerede ne kadar okuyabildiğini gösterir.';
+
+  @override
+  String get featureHelpMcp =>
+      'MCP, arama veya veri tabanı gibi dış hizmetlerin araçlarını asistana bağlar.';
+
+  @override
+  String get featureHelpLocalTools =>
+      'Bu araçlar, asistanın resim oluşturmasını veya cihazdaki özellikleri kullanmasını sağlar.';
+
+  @override
+  String get featureHelpWorkspace =>
+      'Asistanın dosyaları okuyup ürettiklerini kaydedebileceği bir klasör seçin.';
+
+  @override
+  String get featureHelpModelInput =>
+      'Bu modele metin, fotoğraf, ses veya PDF gibi neler gönderebileceğinizi seçin.';
+
+  @override
+  String get featureHelpModelOutput =>
+      'Modelin metin, resim veya ses gibi hangi biçimlerde yanıt verebileceğini seçin.';
+
+  @override
+  String get featureHelpModelAbilities =>
+      'Bu anahtarlar, araç kullanma veya belirli bir biçimde yanıt verme gibi modelin zaten desteklediği özellikleri gösterir.';
+
+  @override
+  String get featureHelpReasoning =>
+      'Modelin yanıt vermeden önce düşünmeye ne kadar zaman veya çaba ayıracağını belirler.';
+
+  @override
+  String get featureHelpProtocol =>
+      'Protokol, Kelivo’nun sağlayıcıyla nasıl konuşacağını belirler. Sağlayıcı bir biçim belirtmediyse Otomatik’i seçin.';
+
+  @override
+  String get featureHelpSampling =>
+      'Yanıtların ne kadar öngörülebilir veya çeşitli olacağını belirler.';
+
+  @override
+  String get featureHelpReasoningReplay =>
+      'Bazı sağlayıcıların bir sonraki mesajla birlikte modelin önceki akıl yürütmesini de alması gerekir.';
+
+  @override
+  String get featureHelpPricing =>
+      'Kelivo’nun sohbet maliyetini tahmin edebilmesi için sağlayıcının fiyatlarını girin.';
+
+  @override
+  String get featureHelpCustomRequest =>
+      'Her istekte sağlayıcıya ek olarak gönderilen ayarlardır. Yalnızca sağlayıcınızın istediği değerleri ekleyin.';
+
+  @override
+  String get featureHelpResponseSpeed =>
+      'Bazı sağlayıcılar hızlı yanıtlar için farklı ücret alır. Sohbette gösterilecek hızları seçin.';
+
+  @override
+  String get featureHelpBuiltInTools =>
+      'Bu araçlar sağlayıcının tarafında çalışır. Kullanılabilir araçlar modele göre değişir.';
+
+  @override
+  String get featureHelpImageReferences =>
+      'Modelin bir istekte örnek alabileceği veya düzenleyebileceği resim sayısıdır.';
+
+  @override
+  String get featureHelpProviderAddress =>
+      'Kelivo’nun sohbet isteklerini gönderdiği sunucu adresidir. Sağlayıcınızdan kopyalayın.';
+
+  @override
+  String get featureHelpApiKey =>
+      'Bu anahtar Kelivo’nun sağlayıcı hesabınızı kullanmasını sağlar. Parola gibi saklayın.';
+
+  @override
+  String get featureHelpRequestBudget =>
+      'Kelivo’nun tek istekte gönderebileceği resim sayısını ve veri boyutunu belirleyin.';
+
+  @override
+  String get featureHelpImageContext =>
+      'Modelin yanıt verirken bu sohbetten hangi resimleri görebileceğini seçin.';
 }

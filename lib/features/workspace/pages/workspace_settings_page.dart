@@ -14,6 +14,7 @@ import 'package:Kelivo/features/workspace/workspace_layout.dart';
 import 'package:Kelivo/shared/widgets/ios_settings_rows.dart';
 import 'package:Kelivo/shared/widgets/ios_tactile.dart';
 import 'package:Kelivo/shared/widgets/section_card.dart';
+import 'package:Kelivo/shared/widgets/feature_help_button.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
 import 'package:Kelivo/utils/platform_utils.dart';
 
@@ -69,7 +70,10 @@ class _WorkspaceSettingsPageState extends State<WorkspaceSettingsPage> {
           onTap: () => Navigator.of(context).maybePop(),
         ),
         title: Text(l10n.settingsPageWorkspace),
-        actions: desktopLayout ? null : workspaceMgmtCreateActions(context),
+        actions: [
+          FeatureHelpButton(message: l10n.featureHelpWorkspace),
+          if (!desktopLayout) ...workspaceMgmtCreateActions(context),
+        ],
       ),
       body: desktopLayout
           ? Column(

@@ -6,6 +6,7 @@ import '../../stream/stream_chunk.dart';
 import '../../stream/stream_chunk_decoder.dart';
 import '../../stream/stream_chunk_ids.dart';
 import 'openai_request_shaping.dart';
+import 'responses_files.dart';
 
 class ResponsesFunctionCall {
   ResponsesFunctionCall({
@@ -78,6 +79,7 @@ class ResponsesStreamDecoder implements StreamChunkDecoder {
       _outputItems[index]!,
   ];
   final List<Map<String, dynamic>> citations = <Map<String, dynamic>>[];
+  final generatedFileReferences = <ResponsesFileReference>{};
   final Map<int, ResponsesFunctionCall> toolCallsByIndex =
       <int, ResponsesFunctionCall>{};
   final Map<String, ResponsesFunctionCall> toolCallsByKey =
@@ -524,6 +526,10 @@ class ResponsesStreamDecoder implements StreamChunkDecoder {
 
   void _emitCitationAnnotation(dynamic annotation, List<StreamChunk> chunks) {
     if (annotation is! Map) return;
+    if (responsesFileReference(annotation) case final reference?) {
+      generatedFileReferences.add(reference);
+      return;
+    }
     if ((annotation['type'] ?? '') != 'url_citation') return;
     final url = (annotation['url'] ?? '').toString();
     if (url.isEmpty || _seenCitationUrls.contains(url)) return;

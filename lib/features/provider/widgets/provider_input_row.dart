@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/feature_help_button.dart';
 import '../../../theme/app_semantic_colors.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
 
@@ -17,6 +18,7 @@ class ProviderInputRow extends StatefulWidget {
     this.enabled = true,
     this.helper,
     this.helperRich,
+    this.featureHelp,
     this.errorText,
     this.trailing = TrailingKind.clear,
     this.mono = false,
@@ -38,6 +40,7 @@ class ProviderInputRow extends StatefulWidget {
   final bool enabled;
   final String? helper;
   final Widget? helperRich;
+  final String? featureHelp;
   final String? errorText;
   final TrailingKind trailing;
   final bool mono;
@@ -179,21 +182,31 @@ class _ProviderInputRowState extends State<ProviderInputRow>
       );
     }
     final left = widget.desktop ? 2.0 : 12.0;
+    final label = widget.label == null
+        ? null
+        : Text(
+            widget.label!,
+            style: TextStyle(
+              fontSize: 13,
+              color: cs.onSurface.withValues(alpha: 0.8),
+              fontWeight: widget.desktop ? AppFontWeights.semibold : null,
+            ),
+          );
     return Column(
       key: _rowKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (widget.label != null) ...[
+        if (label != null) ...[
           Padding(
             padding: EdgeInsets.only(left: left),
-            child: Text(
-              widget.label!,
-              style: TextStyle(
-                fontSize: 13,
-                color: cs.onSurface.withValues(alpha: 0.8),
-                fontWeight: widget.desktop ? AppFontWeights.semibold : null,
-              ),
-            ),
+            child: widget.featureHelp == null
+                ? label
+                : Row(
+                    children: [
+                      Expanded(child: label),
+                      FeatureHelpButton(message: widget.featureHelp!),
+                    ],
+                  ),
           ),
           const SizedBox(height: 6),
         ],

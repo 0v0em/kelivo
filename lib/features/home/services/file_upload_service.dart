@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
@@ -76,6 +74,9 @@ class FileUploadService {
     'txt',
     'md',
     'json',
+    'jsonl',
+    'csv',
+    'tsv',
     'js',
     'pdf',
     'docx',
@@ -314,75 +315,54 @@ class FileUploadService {
         allowedExtensions: anyFile ? null : supportedExtensions,
       );
       if (res == null || res.files.isEmpty) return;
-      final docs = <DocumentAttachment>[];
-      final images = <XFile>[];
-      final documents = <XFile>[];
-      for (final f in res.files) {
-        final path = f.path;
-        if (path != null && path.isNotEmpty) {
-          final file = XFile(path);
-          if (isImageExtension(f.name)) {
-            images.add(file);
-          } else {
-            documents.add(file);
-          }
-        }
-      }
-      if (images.isEmpty && documents.isEmpty) return;
-      _enqueuePickedImages(images, target);
-
-      final saved = await _copyPickedFilesKeepingSlots(
-        documents,
-        target: target,
-      );
-      for (final savedPath in saved) {
-        if (savedPath == null) continue;
-        final savedName = p.basename(savedPath);
-        final mime = inferMimeByExtension(savedName);
-        docs.add(
-          DocumentAttachment(path: savedPath, fileName: savedName, mime: mime),
-        );
-      }
-      if (docs.isNotEmpty) {
-        target.addFiles(docs);
-      }
+      await _addSelectedFiles([
+        for (final file in res.files)
+          if (file.path case final path? when path.isNotEmpty)
+            XFile(path, name: file.name),
+      ], target);
     } catch (_) {}
   }
 
   /// 处理桌面端拖放的文件 (macOS/Windows/Linux)
   Future<void> onFilesDroppedDesktop(List<XFile> files) async {
-    if (mediaController.restoringDraft) return;
+    if (mediaController.restoringDraft || files.isEmpty) return;
     final target = mediaController.capture();
-    if (files.isEmpty) return;
     try {
-      final docs = <DocumentAttachment>[];
-      final images = <XFile>[];
-      final documents = <XFile>[];
-      for (final f in files) {
-        final name = (f.name.isNotEmpty
-            ? f.name
-            : (f.path.split(Platform.pathSeparator).last));
-        if (isImageExtension(name)) {
-          images.add(f);
-        } else {
-          documents.add(f);
-        }
-      }
-      _enqueuePickedImages(images, target);
+      await _addSelectedFiles(files, target);
+    } catch (_) {}
+  }
 
+  Future<void> _addSelectedFiles(
+    List<XFile> files,
+    ChatInputBarController target,
+  ) async {
+    if (!target.isValid) return;
+    final images = <XFile>[];
+    final documents = <XFile>[];
+    for (final file in files) {
+      final name = file.name.isEmpty ? p.basename(file.path) : file.name;
+      (isImageExtension(name) ? images : documents).add(file);
+    }
+
+    final finishImport = documents.isEmpty ? null : target.beginFileImport();
+    try {
+      _enqueuePickedImages(images, target);
+      if (documents.isEmpty) return;
       final saved = await _copyPickedFilesKeepingSlots(
         documents,
         target: target,
       );
-      for (final savedPath in saved) {
-        if (savedPath == null) continue;
-        final savedName = p.basename(savedPath);
-        final mime = inferMimeByExtension(savedName);
-        docs.add(
-          DocumentAttachment(path: savedPath, fileName: savedName, mime: mime),
-        );
-      }
-      if (docs.isNotEmpty) target.addFiles(docs);
-    } catch (_) {}
+      final attachments = [
+        for (final path in saved.whereType<String>())
+          DocumentAttachment(
+            path: path,
+            fileName: p.basename(path),
+            mime: inferMimeByExtension(p.basename(path)),
+          ),
+      ];
+      if (attachments.isNotEmpty) target.addFiles(attachments);
+    } finally {
+      finishImport?.call();
+    }
   }
 }

@@ -242,7 +242,11 @@ class ModelSpecResolver {
             cfg.id.toLowerCase() == 'bytedance'
         ? arkMediaFamily(upstreamId, modelKey, ov.displayName ?? displayName)
         : upstreamId;
-    final guess = ModelDefaultsGuesser.guess(guessId);
+    final guess = ModelDefaultsGuesser.guess(
+      ModelDefaultsGuesser.isTextToImageRoute(upstreamId)
+          ? upstreamId
+          : guessId,
+    );
     final vendor = VendorDefaults.forProvider(cfg, modelId: upstreamId);
     final sources = <ModelSpecField, SpecSource>{};
 

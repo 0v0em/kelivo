@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/feature_help_button.dart';
 import 'package:provider/provider.dart';
 
 import 'package:Kelivo/core/database/business_preferences.dart';
@@ -229,6 +230,7 @@ class _ToolsGroup extends StatelessWidget {
   const _ToolsGroup({
     super.key,
     required this.title,
+    required this.help,
     required this.expanded,
     required this.onToggle,
     required this.children,
@@ -242,6 +244,7 @@ class _ToolsGroup extends StatelessWidget {
   static const double _iconGap = 10;
 
   final String title;
+  final String help;
   final String? summary;
   final bool expanded;
   final VoidCallback onToggle;
@@ -318,6 +321,7 @@ class _ToolsGroup extends StatelessWidget {
                           ),
                         ),
                       ),
+                    FeatureHelpButton(message: help),
                   ],
                 ),
               ),
@@ -386,6 +390,7 @@ class _LocalToolsGroup extends StatelessWidget {
       key: ChatToolsSheet.localGroupKey,
       isFirst: true,
       title: l10n.assistantEditPageLocalToolsTab,
+      help: l10n.featureHelpLocalTools,
       summary: '$enabledCount/${ids.length}',
       expanded: expanded,
       onToggle: onToggle,
@@ -407,17 +412,24 @@ class _LocalToolsGroup extends StatelessWidget {
                 value: !enabled.contains(id),
               ),
             ),
-            trailing: IosSwitch(
-              value: enabled.contains(id),
-              semanticLabel: localToolTitle(l10n, id),
-              onChanged: (value) => unawaited(
-                setLocalToolEnabled(
-                  context,
-                  assistant: assistant,
-                  toolId: id,
-                  value: value,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IosSwitch(
+                  value: enabled.contains(id),
+                  semanticLabel: localToolTitle(l10n, id),
+                  onChanged: (value) => unawaited(
+                    setLocalToolEnabled(
+                      context,
+                      assistant: assistant,
+                      toolId: id,
+                      value: value,
+                    ),
+                  ),
                 ),
-              ),
+                if (id == LocalToolNames.generateImage)
+                  FeatureHelpButton(message: l10n.featureHelpImageGeneration),
+              ],
             ),
           ),
       ],
@@ -507,6 +519,7 @@ class _McpGroup extends StatelessWidget {
           child: _ToolsGroup(
             key: ChatToolsSheet.mcpGroupKey,
             title: l10n.mcpAssistantSheetTitle,
+            help: l10n.featureHelpMcp,
             summary: conversationScoped
                 ? '${inherited ? l10n.mcpSelectionInherited : l10n.mcpSelectionCustom} · $selectedCount/${servers.length}'
                 : '$selectedCount/${servers.length}',
@@ -664,6 +677,7 @@ class _WorkspaceGroup extends StatelessWidget {
     return _ToolsGroup(
       key: ChatToolsSheet.workspaceGroupKey,
       title: l10n.workspacesTitle,
+      help: l10n.featureHelpWorkspace,
       // Only read while folded, where the section's own first row is hidden.
       summary: expanded ? null : _boundName(context),
       expanded: expanded,

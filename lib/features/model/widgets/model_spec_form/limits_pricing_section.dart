@@ -24,6 +24,7 @@ class LimitsPricingSection extends StatelessWidget {
           children: [
             SpecFieldHeader(
               label: l10n.modelSpecFormLimitsSection,
+              help: l10n.featureHelpContext,
               source: _limitsSource(),
               overridden:
                   controller.isOverridden(ModelSpecField.contextWindow) ||
@@ -67,6 +68,7 @@ class LimitsPricingSection extends StatelessWidget {
             const SizedBox(height: 8),
             SpecFieldHeader(
               label: l10n.modelSpecFormPricingSection,
+              help: l10n.featureHelpPricing,
               source: controller.sourceOf(ModelSpecField.pricing),
               overridden: controller.isOverridden(ModelSpecField.pricing),
               onReset: () => controller.reset(ModelSpecField.pricing),

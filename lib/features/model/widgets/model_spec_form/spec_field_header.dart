@@ -4,6 +4,7 @@ import '../../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../../icons/lucide_adapter.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/ios_tactile.dart';
+import '../../../../shared/widgets/feature_help_button.dart';
 import '../../../../theme/app_font_weights.dart';
 
 String specSourceLabel(AppLocalizations l10n, SpecSource source) {
@@ -23,6 +24,7 @@ class SpecFieldHeader extends StatelessWidget {
     required this.overridden,
     this.onReset,
     this.trailing,
+    this.help,
   });
 
   final String label;
@@ -30,6 +32,7 @@ class SpecFieldHeader extends StatelessWidget {
   final bool overridden;
   final VoidCallback? onReset;
   final Widget? trailing;
+  final String? help;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +64,7 @@ class SpecFieldHeader extends StatelessWidget {
               onTap: onReset,
             ),
           if (trailing != null) trailing!,
+          if (help case final text?) FeatureHelpButton(message: text),
         ],
       ),
     );

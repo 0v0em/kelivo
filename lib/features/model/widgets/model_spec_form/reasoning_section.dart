@@ -30,6 +30,7 @@ class ReasoningSection extends StatelessWidget {
           children: [
             SpecFieldHeader(
               label: l10n.modelSpecFormDialect,
+              help: l10n.featureHelpProtocol,
               source: controller.sourceOf(ModelSpecField.reasoningDialect),
               overridden: controller.isOverridden(
                 ModelSpecField.reasoningDialect,
@@ -45,6 +46,7 @@ class ReasoningSection extends StatelessWidget {
             const SizedBox(height: 8),
             SpecFieldHeader(
               label: l10n.modelSpecFormLevels,
+              help: l10n.featureHelpReasoning,
               source: controller.sourceOf(ModelSpecField.reasoningLevels),
               overridden: controller.isOverridden(
                 ModelSpecField.reasoningLevels,
@@ -67,6 +69,7 @@ class ReasoningSection extends StatelessWidget {
             const SizedBox(height: 8),
             SpecFieldHeader(
               label: l10n.modelSpecFormCanDisable,
+              help: l10n.featureHelpReasoning,
               source: controller.sourceOf(ModelSpecField.reasoningCanDisable),
               overridden: controller.isOverridden(
                 ModelSpecField.reasoningCanDisable,
@@ -83,6 +86,7 @@ class ReasoningSection extends StatelessWidget {
             const SizedBox(height: 8),
             SpecFieldHeader(
               label: l10n.modelSpecFormDefaultLevel,
+              help: l10n.featureHelpReasoning,
               source: controller.sourceOf(ModelSpecField.reasoningDefaultLevel),
               overridden: controller.isOverridden(
                 ModelSpecField.reasoningDefaultLevel,
@@ -98,6 +102,7 @@ class ReasoningSection extends StatelessWidget {
               const SizedBox(height: 8),
               SpecFieldHeader(
                 label: l10n.modelSpecFormBudgets,
+                help: l10n.featureHelpReasoning,
                 source: controller.sourceOf(ModelSpecField.reasoningBudgets),
                 overridden: controller.isOverridden(
                   ModelSpecField.reasoningBudgets,

@@ -46,6 +46,7 @@ void main() {
     TextEditingController controller,
     FocusNode focusNode, {
     FocusNode? otherFocusNode,
+    double? backgroundOpacity,
   }) async {
     final settings = (await tester.runAsync(() async {
       final provider = SettingsProvider(createBusinessTestPreferences());
@@ -77,6 +78,10 @@ void main() {
                     child: ChatInputBar(
                       controller: controller,
                       focusNode: focusNode,
+                      inputBackgroundOpacityLight:
+                          backgroundOpacity ??
+                          SettingsProvider
+                              .defaultChatInputBackgroundOpacityLight,
                       onSend: (_) async => ChatInputSubmissionResult.rejected,
                     ),
                   ),
@@ -90,6 +95,37 @@ void main() {
     await tester.pumpAndSettle();
     return settings;
   }
+
+  testWidgets('opaque composer shows focus without filtering the backdrop', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    final focusNode = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(focusNode.dispose);
+    await pumpBar(tester, controller, focusNode, backgroundOpacity: 1);
+
+    final editor = find.byType(LongMessageEditor);
+    final surface = find.ancestor(
+      of: editor,
+      matching: find.byType(BackdropFilter),
+    );
+    final colors = Theme.of(tester.element(editor)).colorScheme;
+    BackdropFilter filter() => tester.widget<BackdropFilter>(surface);
+    Color outline() {
+      final decoration = (filter().child! as Container).decoration!;
+      return ((decoration as BoxDecoration).border! as Border).top.color;
+    }
+
+    expect(filter().enabled, isFalse);
+    expect(outline(), colors.outlineVariant);
+    focusNode.requestFocus();
+    await tester.pumpAndSettle();
+    expect(outline(), colors.primary);
+    focusNode.unfocus();
+    await tester.pumpAndSettle();
+    expect(outline(), colors.outlineVariant);
+  });
 
   Future<void> switchAwayAndBack(
     WidgetTester tester, {

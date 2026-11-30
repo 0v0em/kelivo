@@ -84,6 +84,7 @@ $purpose
 Use this when:
 - The user asks you to draw, generate, design, or render an image
 ${allowReferences ? '- The user wants to change an image already in this conversation (an attachment or an image you created earlier)\n' : ''}
+${allowReferences && minReferences == 0 ? 'For a new image, omit image_ids unless the user asks to use a specific image as a reference. Do not carry an earlier image into a new generation automatically.\n' : ''}
 Don't use for:
 - Describing or answering questions about an existing image (look at it directly, or use view_image)
 - Charts, tables, or diagrams that are clearer as text or code

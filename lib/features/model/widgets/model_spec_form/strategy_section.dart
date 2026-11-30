@@ -25,6 +25,7 @@ class StrategySection extends StatelessWidget {
           children: [
             SpecFieldHeader(
               label: l10n.modelSpecFormSampling,
+              help: l10n.featureHelpSampling,
               source: controller.sourceOf(ModelSpecField.sampling),
               overridden: controller.isOverridden(ModelSpecField.sampling),
               onReset: () => controller.reset(ModelSpecField.sampling),
@@ -38,6 +39,7 @@ class StrategySection extends StatelessWidget {
             const SizedBox(height: 8),
             SpecFieldHeader(
               label: l10n.modelSpecFormReplay,
+              help: l10n.featureHelpReasoningReplay,
               source: controller.sourceOf(ModelSpecField.reasoningReplay),
               overridden: controller.isOverridden(
                 ModelSpecField.reasoningReplay,

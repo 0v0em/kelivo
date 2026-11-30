@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/feature_help_button.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/models/request_budget.dart';
@@ -165,6 +166,9 @@ class _RequestBudgetEditorState extends State<RequestBudgetEditor> {
             children: [
               DesktopFormDialogHeader(
                 title: l.requestBudgetTitle,
+                actions: [
+                  FeatureHelpButton(message: l.featureHelpRequestBudget),
+                ],
                 onClose: () => Navigator.of(context).pop(),
               ),
               Flexible(

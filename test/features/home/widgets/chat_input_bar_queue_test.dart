@@ -106,6 +106,37 @@ void main() {
     );
   }
 
+  testWidgets('send waits for the current draft file import', (tester) async {
+    final controller = TextEditingController(text: 'Read the attached file');
+    final focusNode = FocusNode();
+    final media = ChatInputBarController();
+    addTearDown(controller.dispose);
+    addTearDown(focusNode.dispose);
+    final sent = <ChatInputData>[];
+    await tester.pumpWidget(
+      buildHarness(
+        controller: controller,
+        focusNode: focusNode,
+        mediaController: media,
+        onSend: (input) async {
+          sent.add(input);
+          return ChatInputSubmissionResult.sent;
+        },
+      ),
+    );
+
+    final finishImport = media.capture().beginFileImport();
+    await tester.pump();
+    await tester.tap(find.byIcon(Lucide.ArrowUp));
+    expect(sent, isEmpty);
+
+    finishImport();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Lucide.ArrowUp));
+    await tester.pumpAndSettle();
+    expect(sent.single.text, 'Read the attached file');
+  });
+
   testWidgets(
     'quote-only draft enables send, and rejection restores its references beside new edits',
     (tester) async {

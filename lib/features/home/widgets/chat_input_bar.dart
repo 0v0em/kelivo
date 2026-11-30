@@ -19,6 +19,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, listEquals;
 import 'package:flutter/rendering.dart';
 import '../../../core/services/incoming_share_service.dart';
 import 'composer_attachment_card.dart';
+import 'file_processing_indicator.dart';
 import 'dart:collection';
 import 'dart:ui' as ui;
 import 'dart:math' as math;
@@ -204,6 +205,22 @@ class ChatInputBarController {
   final shareImport = ValueNotifier<ShareImportProgress?>(null);
   final sharedDraftAction = ValueNotifier<VoidCallback?>(null);
   VoidCallback? cancelShareImport;
+  late final _fileImports = <Object, ChatInputBarController>{};
+
+  Iterable<Object> get _currentFileImports => _root._fileImports.entries
+      .where((entry) => entry.value._currentTarget)
+      .map((entry) => entry.key);
+
+  /// Keeps send disabled while a batch of files is copied into this draft.
+  VoidCallback beginFileImport() {
+    final token = Object();
+    _root._fileImports[token] = this;
+    if (_currentTarget) _root._state?._refreshFileImport();
+    return () {
+      _root._fileImports.remove(token);
+      if (_currentTarget) _root._state?._refreshFileImport();
+    };
+  }
 
   _ChatInputBarState? _state;
   void _bind(_ChatInputBarState s) {
@@ -245,6 +262,7 @@ class ChatInputBarController {
       state,
       ...state._images,
       ...state._docs,
+      ..._currentFileImports,
       for (final id in state._pendingImagePasteIds) ('imagePaste', id),
       for (final id in state._pendingTextPasteIds) ('textPaste', id),
     ];
@@ -752,6 +770,8 @@ class ChatInputBar extends StatefulWidget {
     this.showToolsButton = false,
     this.toolsActive = false,
     this.toolsConnectionIssue = false,
+    this.imageGenerationActive = false,
+    this.onToggleImageGeneration,
     this.showMiniMapButton = false,
     this.onOpenMiniMap,
     this.onPickCamera,
@@ -824,6 +844,8 @@ class ChatInputBar extends StatefulWidget {
   final bool showToolsButton;
   final bool toolsActive;
   final bool toolsConnectionIssue;
+  final bool imageGenerationActive;
+  final VoidCallback? onToggleImageGeneration;
   final bool showMiniMapButton;
   final VoidCallback? onOpenMiniMap;
   final VoidCallback? onPickCamera;
@@ -967,6 +989,9 @@ class _ChatInputBarState extends State<ChatInputBar>
   int? _expandedSubmissionDraftRevision;
   String? _editSubmissionId;
   final Set<String> _missingDocumentPaths = {};
+  bool _editorFocused = false;
+  static const _composerRadius = BorderRadius.all(Radius.circular(20));
+  static final _composerBlur = ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14);
 
   bool get _composerLocked =>
       widget.hasQueuedInput ||
@@ -1010,9 +1035,15 @@ class _ChatInputBarState extends State<ChatInputBar>
 
   bool get _hasUnreadyAttachments =>
       _hasUnreadyImages ||
+      _isImportingFiles ||
       _documentChecks.values.any(
         (check) => check.pending || check.error != null,
       );
+
+  bool get _isImportingFiles =>
+      widget.mediaController?._currentFileImports.isNotEmpty ?? false;
+
+  void _refreshFileImport() => super.setState(() {});
 
   void _onNativeOwnerChanged() {
     if (mounted) setState(() {});
@@ -1068,8 +1099,8 @@ class _ChatInputBarState extends State<ChatInputBar>
   void _onTextChanged(String _) => setState(() {});
 
   AppLocalizations? _usageLocalizations;
-  String? _usageDraftConversationId;
-  String? _usageDraftText;
+  (String, AppLocalizations, String, List<QuoteRef>)? _usageDraftSource;
+  (String, String)? _publishedUsageDraft;
   List<QuoteRef> _observedQuotes = const [];
 
   void _onQuoteEdits() {
@@ -1087,16 +1118,23 @@ class _ChatInputBarState extends State<ChatInputBar>
     if (!mounted || l10n == null) return;
     final id = widget.conversationId;
     if (id == null || id.isEmpty) return;
-    final text = _controller is QuoteEditingController
-        ? formatQuotedMessage(
-            _controller.text,
-            (_controller as QuoteEditingController).quotes,
-            quoteMarker: l10n.selectionQuoteMarker,
-          )
-        : _controller.text;
-    if (_usageDraftConversationId == id && _usageDraftText == text) return;
-    _usageDraftConversationId = id;
-    _usageDraftText = text;
+    final controller = _controller;
+    final rawText = controller.text;
+    final quotes = controller is QuoteEditingController
+        ? controller.quotes
+        : const <QuoteRef>[];
+    // Selection and composing-range updates leave the draft source unchanged.
+    final source = (id, l10n, rawText, quotes);
+    if (source == _usageDraftSource) return;
+    _usageDraftSource = source;
+    final text = formatQuotedMessage(
+      rawText,
+      quotes,
+      quoteMarker: l10n.selectionQuoteMarker,
+    );
+    final published = (id, text);
+    if (published == _publishedUsageDraft) return;
+    _publishedUsageDraft = published;
     context.read<ContextUsageService?>()?.updateDraft(id, text);
   }
 
@@ -3639,6 +3677,25 @@ class _ChatInputBarState extends State<ChatInputBar>
           );
         }
 
+        if (widget.onToggleImageGeneration != null) {
+          actions.add(
+            _OverflowAction(
+              width: normalButtonW,
+              builder: () => _CompactIconButton(
+                tooltip: l10n.creationLocalToolTitle,
+                icon: Lucide.Brush,
+                active: widget.imageGenerationActive,
+                onTap: lockTap(widget.onToggleImageGeneration),
+              ),
+              menu: DesktopContextMenuItem(
+                icon: Lucide.Brush,
+                label: l10n.creationLocalToolTitle,
+                onTap: lockTap(widget.onToggleImageGeneration),
+              ),
+            ),
+          );
+        }
+
         if (widget.showQuickPhraseButton && widget.onQuickPhrase != null) {
           actions.add(
             _OverflowAction(
@@ -4697,35 +4754,30 @@ class _ChatInputBarState extends State<ChatInputBar>
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    // Main input container with iOS-like frosted glass effect
                     _buildExpandingComposer(
                       expandedLayout,
                       ClipRRect(
                         key: _composerKey,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: _composerRadius,
                         child: BackdropFilter(
-                          filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                          enabled: inputFillColor.a < 1,
+                          filter: _composerBlur,
                           child: Container(
                             decoration: BoxDecoration(
-                              // Translucent background over blurred content
                               color: inputFillColor,
-                              borderRadius: BorderRadius.circular(20),
-                              // Use previous gray border for better contrast on white
+                              borderRadius: _composerRadius,
                               border: Border.all(
-                                color: isDark
-                                    ? theme.colorScheme.onSurface.withValues(
-                                        alpha: 0.10,
-                                      )
-                                    : theme.colorScheme.outline.withValues(
-                                        alpha: 0.20,
-                                      ),
-                                width: 1,
+                                color: _editorFocused && !_composerLocked
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.outlineVariant,
                               ),
                             ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (widget.mediaController != null) ...[
+                                  if (_isImportingFiles)
+                                    const FileProcessingIndicator(),
                                   ValueListenableBuilder<ShareImportProgress?>(
                                     valueListenable:
                                         widget.mediaController!.shareImport,
@@ -4876,6 +4928,13 @@ class _ChatInputBarState extends State<ChatInputBar>
                                               : AppSpacing.xs,
                                         ),
                                         child: Focus(
+                                          onFocusChange: (focused) {
+                                            if (_editorFocused != focused) {
+                                              super.setState(
+                                                () => _editorFocused = focused,
+                                              );
+                                            }
+                                          },
                                           onKeyEvent: _handleKeyEvent,
                                           child: Builder(
                                             builder: (ctx) {
@@ -5006,10 +5065,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                                                     hintStyle: TextStyle(
                                                       color: theme
                                                           .colorScheme
-                                                          .onSurface
-                                                          .withValues(
-                                                            alpha: 0.45,
-                                                          ),
+                                                          .onSurfaceVariant,
                                                     ),
                                                     border: InputBorder.none,
                                                     contentPadding:

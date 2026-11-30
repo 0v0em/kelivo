@@ -12,6 +12,15 @@ T _byName<T extends Enum>(Iterable<T> values, String name) {
 }
 
 void main() {
+  test('a named text-to-image route only accepts a text prompt', () {
+    final guess = ModelDefaultsGuesser.guess(
+      'bytedance/seedream-5.5/text-to-image',
+    );
+    expect(guess.type, ModelType.image);
+    expect(guess.input, [Modality.text]);
+    expect(guess.output, [Modality.image]);
+  });
+
   final fixture =
       jsonDecode(
             File(

@@ -90,6 +90,7 @@ class BasicSection extends StatelessWidget {
             const SizedBox(height: 8),
             SpecFieldHeader(
               label: l10n.modelDetailSheetModelTypeLabel,
+              help: l10n.featureHelpModelAbilities,
               source:
                   media &&
                       controller.hasMediaModelData &&

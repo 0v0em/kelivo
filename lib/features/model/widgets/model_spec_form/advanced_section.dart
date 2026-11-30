@@ -37,6 +37,7 @@ class AdvancedSection extends StatelessWidget {
             ),
             SpecFieldHeader(
               label: l10n.modelDetailSheetCustomHeadersTitle,
+              help: l10n.featureHelpCustomRequest,
               source: controller.isHeadersOverridden
                   ? SpecSource.override
                   : SpecSource.fallback,
@@ -58,6 +59,7 @@ class AdvancedSection extends StatelessWidget {
             const SizedBox(height: 16),
             SpecFieldHeader(
               label: l10n.modelDetailSheetCustomBodyTitle,
+              help: l10n.featureHelpCustomRequest,
               source: controller.isBodyOverridden
                   ? SpecSource.override
                   : SpecSource.fallback,

@@ -36,6 +36,7 @@ import 'openai_request_shaping.dart';
 import 'reasoning_details_replay.dart';
 import 'responses_api.dart';
 import 'responses_decoder.dart';
+import 'responses_files.dart';
 import 'responses_history.dart';
 
 Uri _openAICompatibleUrl(ProviderConfig config) =>
@@ -257,6 +258,7 @@ Stream<StreamChunk> sendOpenAIStream(
     assistantHeaders: extraHeaders,
   );
   request.headers.addAll(headers);
+  final responsesFiles = ResponsesGeneratedFiles(client, url, headers);
   maybeAddStreamingUsageOptions(body, stream: stream, config: config);
   if (config.useResponseApi != true) {
     formulaToolNames.addAll(
@@ -397,15 +399,14 @@ Stream<StreamChunk> sendOpenAIStream(
         ];
         final calls = responsesCallsFromOutput(outputItems);
         yield responsesRecorder.record(outputItems, calls);
+        yield* emitReasoning(reasoningText, ids: ids);
+        yield* emitText(outText, ids: ids);
+        yield* responsesFiles.download(outputItems);
         if (calls.isNotEmpty && effectiveOnToolCall != null) {
-          yield* emitDelta(
-            ids: ids,
-            content: outText,
-            reasoning: reasoningText,
-            usage: usage,
-          );
+          yield* emitUsage(usage);
           yield* runOpenAIResponsesToolFollowUps(
             recorder: responsesRecorder,
+            generatedFiles: responsesFiles,
             client: client,
             config: config,
             modelId: modelId,
@@ -436,10 +437,8 @@ Stream<StreamChunk> sendOpenAIStream(
           );
           return;
         }
-        yield* emitDone(
+        yield* emitFinish(
           ids: ids,
-          content: outText,
-          reasoning: reasoningText.isEmpty ? null : reasoningText,
           finishReason: responsesFinishReason(obj as Map),
           usage: usage,
           totalTokens: usage?.totalTokens ?? 0,
@@ -643,6 +642,10 @@ Stream<StreamChunk> sendOpenAIStream(
             output: <String, dynamic>{'items': decoder.citations},
           );
         }
+        yield* responsesFiles.download(
+          lastResponseOutputItems,
+          liveReferences: decoder.generatedFileReferences,
+        );
         // Responses tool calling follow-up handling
         final bool hasRespCalls =
             respToolCallsByIndex.isNotEmpty || toolAccResp.isNotEmpty;
@@ -672,6 +675,7 @@ Stream<StreamChunk> sendOpenAIStream(
                 ];
           yield* runOpenAIResponsesToolFollowUps(
             recorder: responsesRecorder,
+            generatedFiles: responsesFiles,
             client: client,
             config: config,
             modelId: modelId,
@@ -768,6 +772,10 @@ Stream<StreamChunk> sendOpenAIStream(
         }),
       );
     }
+    yield* responsesFiles.download(
+      output,
+      liveReferences: responsesDecoder.generatedFileReferences,
+    );
   }
   if (chatDecoder != null &&
       effectiveOnToolCall != null &&

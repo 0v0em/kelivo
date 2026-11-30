@@ -3,6 +3,7 @@ import '../../models/provider_oauth.dart';
 import '../../providers/settings_provider.dart';
 import '../api/chat_api_helpers.dart';
 import '../model_spec/model_list_metadata_cache.dart';
+import '../model_spec/model_defaults_guesser.dart';
 import '../model_spec/model_spec_resolver.dart';
 import '../../models/model_spec.dart';
 import 'adapters/chat_completion_images.dart';
@@ -268,17 +269,39 @@ class MediaAdapterResolver {
     MediaMode mode,
     String modelId,
   ) {
-    final base = resolve(
-      provider,
-      mode,
-      modelId: modelId,
-    )?.capabilities(provider, modelId);
+    final base = defaultCapabilities(provider, mode, modelId);
     return base == null
         ? null
         : overrides(
             provider,
             modelId,
           ).apply(base, video: mode == MediaMode.video);
+  }
+
+  MediaCapabilities? defaultCapabilities(
+    ProviderConfig provider,
+    MediaMode mode,
+    String modelId, {
+    MediaApiProtocol? protocol,
+  }) {
+    final base = resolve(
+      provider,
+      mode,
+      modelId: modelId,
+      protocol: protocol,
+    )?.capabilities(provider, modelId);
+    if (base == null ||
+        mode != MediaMode.image ||
+        !ModelDefaultsGuesser.isTextToImageRoute(
+          apiModelId(provider, modelId),
+        )) {
+      return base;
+    }
+    return MediaCapabilities.withModelSettings(
+      base,
+      base.platformOptions,
+      allowImageReferences: false,
+    );
   }
 
   static MediaModelOverrides overrides(

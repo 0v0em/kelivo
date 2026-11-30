@@ -19730,4 +19730,95 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tokenUsagePreviewDesktop =>
       'Move it outside the loop so all three retries share the same key and the server can detect duplicates.';
+
+  @override
+  String get featureHelpAction => 'Explain this feature';
+
+  @override
+  String get featureHelpAttachments =>
+      'Add photos or files, then type your question and send everything together.';
+
+  @override
+  String get featureHelpImageGeneration =>
+      'Ask for a new picture in chat. To change an existing picture, attach it or tell the assistant which one to use.';
+
+  @override
+  String get featureHelpContext =>
+      'This shows how much of the conversation the model can read at once, including your draft and any files it reads.';
+
+  @override
+  String get featureHelpMcp =>
+      'MCP connects the assistant to tools from other apps and services, such as search or databases.';
+
+  @override
+  String get featureHelpLocalTools =>
+      'These tools let the assistant do things during a chat, such as generate an image or use features on your device.';
+
+  @override
+  String get featureHelpWorkspace =>
+      'Give the assistant a folder where it can read your files and save the files it makes.';
+
+  @override
+  String get featureHelpModelInput =>
+      'Choose what you can send this model, such as text, photos, audio, or PDFs.';
+
+  @override
+  String get featureHelpModelOutput =>
+      'Choose what this model can return, such as a written answer, image, or audio.';
+
+  @override
+  String get featureHelpModelAbilities =>
+      'These switches describe extra things the model already supports, such as using tools or returning a fixed format.';
+
+  @override
+  String get featureHelpReasoning =>
+      'This controls how much time or effort the model spends thinking before it answers.';
+
+  @override
+  String get featureHelpProtocol =>
+      'The protocol tells Kelivo how to talk to the provider. Leave it on Auto unless the provider tells you which format to use.';
+
+  @override
+  String get featureHelpSampling =>
+      'These settings control whether answers stay predictable or vary more each time.';
+
+  @override
+  String get featureHelpReasoningReplay =>
+      'Some providers need the model’s earlier reasoning sent back with your next message.';
+
+  @override
+  String get featureHelpPricing =>
+      'Enter the provider’s rates here so Kelivo can estimate the cost of your conversations.';
+
+  @override
+  String get featureHelpCustomRequest =>
+      'Extra settings sent to the provider with each request. Add only the values your provider asks for.';
+
+  @override
+  String get featureHelpResponseSpeed =>
+      'Some providers offer faster replies at a different price. Choose which speeds to show in chat.';
+
+  @override
+  String get featureHelpBuiltInTools =>
+      'These tools run on the provider’s side. Available tools depend on the model you use.';
+
+  @override
+  String get featureHelpImageReferences =>
+      'This is how many images the model can use as examples or edit in one request.';
+
+  @override
+  String get featureHelpProviderAddress =>
+      'This is the server address Kelivo sends your chat requests to. Copy it from your provider.';
+
+  @override
+  String get featureHelpApiKey =>
+      'This key lets Kelivo use your provider account. Treat it like a password.';
+
+  @override
+  String get featureHelpRequestBudget =>
+      'Set how many images and how much data Kelivo can send in one message.';
+
+  @override
+  String get featureHelpImageContext =>
+      'Choose which pictures from this chat the model can see when it answers.';
 }

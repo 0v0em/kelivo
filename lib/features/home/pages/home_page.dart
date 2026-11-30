@@ -39,6 +39,7 @@ import 'package:provider/provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
 import '../../../shared/widgets/interactive_drawer.dart';
+import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/visible_route_theme.dart';
 import '../../../shared/widgets/selection_back_scope.dart';
 import '../../../shared/responsive/breakpoints.dart';
@@ -128,42 +129,58 @@ class _TemporaryConversationEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
 
     return Center(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          32,
-          topContentPadding + 24,
-          32,
-          bottomContentPadding + 24,
+          AppSpacing.lg,
+          topContentPadding + AppSpacing.xs,
+          AppSpacing.lg,
+          bottomContentPadding + AppSpacing.xs,
         ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Lucide.HatGlasses,
-                size: 72,
-                color: cs.onSurface.withValues(alpha: 0.42),
+        child: SingleChildScrollView(
+          primary: false,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: SectionCard(
+              variant: SectionCardVariant.emphasized,
+              radius: 24,
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: cs.primaryContainer,
+                      borderRadius: BorderRadius.circular(AppSpacing.md),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      child: Icon(
+                        Lucide.HatGlasses,
+                        size: 28,
+                        color: cs.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    l10n.temporaryChatEmptyMessage,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: cs.onSurfaceVariant,
+                      height: 1.45,
+                    ),
+                  ),
+                  if (footer case final action?) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    action,
+                  ],
+                ],
               ),
-              const SizedBox(height: 18),
-              Text(
-                l10n.temporaryChatEmptyMessage,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 15,
-                  height: 1.45,
-                  color: cs.onSurface.withValues(alpha: 0.68),
-                  fontWeight: AppFontWeights.medium,
-                ),
-              ),
-              if (footer != null) ...[
-                const SizedBox(height: 16),
-                SizedBox(height: 48, child: footer),
-              ],
-            ],
+            ),
           ),
         ),
       ),

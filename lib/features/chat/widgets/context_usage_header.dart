@@ -7,6 +7,7 @@ import '../../../features/model/pages/model_spec_edit_page.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/context_usage_details.dart';
+import '../../../shared/widgets/feature_help_button.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/section_card.dart';
 import '../../../theme/app_font_weights.dart';
@@ -86,15 +87,20 @@ class _ContextUsageHeaderState extends State<ContextUsageHeader> {
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
           child: ContextUsageBreakdown(
             snapshot: snapshot,
-            headerTrailing: snapshot?.state == ContextUsageState.failed
-                ? IosIconButton(
+            headerTrailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (snapshot?.state == ContextUsageState.failed)
+                  IosIconButton(
                     tooltip: l10n.retry,
                     semanticLabel: l10n.retry,
                     icon: Lucide.RefreshCw,
                     size: 16,
                     onTap: () => _refresh(force: true),
-                  )
-                : null,
+                  ),
+                FeatureHelpButton(message: l10n.featureHelpContext),
+              ],
+            ),
           ),
         ),
         if (showSetWindow) ...[

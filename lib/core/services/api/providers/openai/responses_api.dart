@@ -28,6 +28,7 @@ import '../../stream/stream_chunk_ids.dart';
 import 'openai_tool_transcript.dart';
 import 'openai_request_shaping.dart';
 import 'responses_decoder.dart';
+import 'responses_files.dart';
 import 'responses_history.dart';
 
 List<Map<String, dynamic>> toResponsesToolsFormat(
@@ -203,6 +204,7 @@ List<EmitToolCall> responsesCallsFromOutput(List<Map<String, dynamic>> output) {
 
 Stream<StreamChunk> runOpenAIResponsesToolFollowUps({
   required ResponsesTurnRecorder recorder,
+  required ResponsesGeneratedFiles generatedFiles,
   required http.Client client,
   required ProviderConfig config,
   required String modelId,
@@ -395,6 +397,7 @@ Stream<StreamChunk> runOpenAIResponsesToolFollowUps({
           usage: usage,
         );
         if (incomplete != null) throw incomplete;
+        yield* generatedFiles.download(outputItemsForAppend);
       } else {
         final s2 = rethrowFollowUpStreamErrors(
           resp2.stream.transform(utf8.decoder),
@@ -412,6 +415,10 @@ Stream<StreamChunk> runOpenAIResponsesToolFollowUps({
         usage = followUpDecoder.usage ?? usage;
         chars += followUpDecoder.approxCompletionChars;
         outputItemsForAppend = followUpDecoder.outputItems;
+        yield* generatedFiles.download(
+          outputItemsForAppend,
+          liveReferences: followUpDecoder.generatedFileReferences,
+        );
         respCalls2.addAll({
           for (final call in followUpDecoder.takeFunctionCalls())
             call.index: call.toIndexFields(),

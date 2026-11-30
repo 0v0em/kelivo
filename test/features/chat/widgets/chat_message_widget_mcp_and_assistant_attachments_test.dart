@@ -587,6 +587,14 @@ more text
         const ValueKey('assistant-message-attachments:$messageId'),
       );
       expect(attachmentsFinder, findsOneWidget);
+      final l10n = AppLocalizations.of(tester.element(attachmentsFinder))!;
+      expect(
+        find.descendant(
+          of: attachmentsFinder,
+          matching: find.byTooltip(l10n.workspaceFilesSave),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.descendant(
           of: attachmentsFinder,

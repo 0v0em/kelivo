@@ -20082,4 +20082,95 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get tokenUsagePreviewDesktop =>
       'Вынесите его за пределы цикла, чтобы все три повтора использовали один и тот же ключ и сервер смог обнаружить дубликаты.';
+
+  @override
+  String get featureHelpAction => 'Объяснить эту функцию';
+
+  @override
+  String get featureHelpAttachments =>
+      'Добавьте фото или файлы, напишите вопрос и отправьте всё вместе.';
+
+  @override
+  String get featureHelpImageGeneration =>
+      'Опишите, что нарисовать. Чтобы изменить картинку, прикрепите её или укажите, какую использовать.';
+
+  @override
+  String get featureHelpContext =>
+      'Здесь видно, сколько текста, истории и содержимого файлов модель может прочитать за раз.';
+
+  @override
+  String get featureHelpMcp =>
+      'MCP подключает к ассистенту инструменты других сервисов, например поиск или базы данных.';
+
+  @override
+  String get featureHelpLocalTools =>
+      'Эти инструменты позволяют ассистенту создавать изображения и пользоваться функциями устройства.';
+
+  @override
+  String get featureHelpWorkspace =>
+      'Выберите папку, где ассистент сможет читать ваши файлы и сохранять созданные.';
+
+  @override
+  String get featureHelpModelInput =>
+      'Здесь выбирают, что можно отправить модели, например текст, фото, аудио или PDF.';
+
+  @override
+  String get featureHelpModelOutput =>
+      'Здесь выбирают, что модель может вернуть, например текст, изображение или аудио.';
+
+  @override
+  String get featureHelpModelAbilities =>
+      'Эти переключатели указывают, какие возможности уже есть у модели, например инструменты или заданный формат ответа.';
+
+  @override
+  String get featureHelpReasoning =>
+      'Здесь задают, сколько времени или усилий модель тратит на обдумывание ответа.';
+
+  @override
+  String get featureHelpProtocol =>
+      'Протокол определяет, как Kelivo обращается к провайдеру. Оставьте «Авто», если провайдер не указал формат.';
+
+  @override
+  String get featureHelpSampling =>
+      'Эти настройки определяют, насколько предсказуемыми или разнообразными будут ответы.';
+
+  @override
+  String get featureHelpReasoningReplay =>
+      'Некоторым провайдерам вместе со следующим сообщением нужны предыдущие рассуждения модели.';
+
+  @override
+  String get featureHelpPricing =>
+      'Укажите тарифы провайдера, чтобы Kelivo мог оценивать стоимость разговоров.';
+
+  @override
+  String get featureHelpCustomRequest =>
+      'Это дополнительные поля запроса к провайдеру. Добавляйте только те, которые он требует.';
+
+  @override
+  String get featureHelpResponseSpeed =>
+      'У некоторых провайдеров быстрые ответы стоят иначе. Выберите, какие скорости показывать в чате.';
+
+  @override
+  String get featureHelpBuiltInTools =>
+      'Эти инструменты работают у провайдера. Доступный набор зависит от модели.';
+
+  @override
+  String get featureHelpImageReferences =>
+      'Это число изображений, которые модель может использовать как примеры или изменить за раз.';
+
+  @override
+  String get featureHelpProviderAddress =>
+      'Это адрес сервера, куда Kelivo отправляет запросы. Скопируйте его у провайдера.';
+
+  @override
+  String get featureHelpApiKey =>
+      'Этот ключ даёт Kelivo доступ к вашей учётной записи у провайдера. Храните его как пароль.';
+
+  @override
+  String get featureHelpRequestBudget =>
+      'Задайте, сколько изображений и данных Kelivo может отправить за один раз.';
+
+  @override
+  String get featureHelpImageContext =>
+      'Выберите, какие картинки из этого чата модель будет видеть при ответе.';
 }

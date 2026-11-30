@@ -93,6 +93,7 @@ class RequestQuirksSection extends StatelessWidget {
       const SizedBox(height: 8),
       SpecFieldHeader(
         label: l10n.modelSpecFormResponseSpeedTiers,
+        help: l10n.featureHelpResponseSpeed,
         source: overridden ? SpecSource.override : SpecSource.fallback,
         overridden: overridden,
         onReset: () => controller.setResponseSpeedTiers(null),
@@ -147,6 +148,7 @@ class RequestQuirksSection extends StatelessWidget {
       const SizedBox(height: 8),
       SpecFieldHeader(
         label: label,
+        help: subtitle,
         source: controller.sourceOf(field),
         overridden: controller.isOverridden(field),
         onReset: () => controller.reset(field),

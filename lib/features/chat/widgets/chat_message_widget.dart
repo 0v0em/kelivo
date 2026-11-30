@@ -31,6 +31,7 @@ import '../../../shared/widgets/optional_shader_mask.dart';
 import 'package:provider/provider.dart';
 import 'dart:io';
 import 'package:open_filex/open_filex.dart';
+import 'package:Kelivo/shared/utils/save_file_picker.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart' show sha256;
 import '../../home/widgets/file_processing_indicator.dart';
@@ -2690,6 +2691,21 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       if (part is FilePart) {
         final d = part;
         final uri = d.uri.trim();
+        final canSave =
+            !alignEnd &&
+            !d.unavailable &&
+            uri.isNotEmpty &&
+            !isRemoteOrDataUri(uri);
+        final saveButton = canSave
+            ? IosIconButton(
+                icon: Lucide.Download,
+                size: 15,
+                minSize: 32,
+                tooltip: l10n.workspaceFilesSave,
+                semanticLabel: l10n.workspaceFilesSave,
+                onTap: () => _saveReplyFile(context, d),
+              )
+            : null;
         final localAudio =
             !d.unavailable &&
             isAudioMime(
@@ -2747,6 +2763,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                         ),
                       ),
                     ],
+                    if (saveButton != null) saveButton,
                   ],
                 ),
               ),
@@ -2855,22 +2872,25 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.insert_drive_file,
+                  Lucide.FileText,
                   size: 16,
                   color: cs.onSurface.withValues(alpha: 0.72),
                 ),
                 const SizedBox(width: 6),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 180),
-                  child: Text(
-                    d.name,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: cs.onSurface.withValues(alpha: 0.86),
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 180),
+                    child: Text(
+                      d.name,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: cs.onSurface.withValues(alpha: 0.86),
+                      ),
                     ),
                   ),
                 ),
+                if (saveButton != null) saveButton,
               ],
             ),
           ),
@@ -2888,6 +2908,34 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         children: items,
       ),
     );
+  }
+
+  Future<void> _saveReplyFile(BuildContext context, FilePart part) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final path = SandboxPathResolver.resolveForIo(part.uri.trim());
+      final file = path == null ? null : File(path);
+      if (file == null || !await file.exists()) {
+        if (context.mounted) {
+          showAppSnackBar(
+            context,
+            message: l10n.chatMessageWidgetFileNotFound(part.name),
+            type: NotificationType.error,
+          );
+        }
+        return;
+      }
+      if (!context.mounted) return;
+      await saveHostFileWithPicker(file: file, fileName: part.name);
+    } catch (error) {
+      if (context.mounted) {
+        showAppSnackBar(
+          context,
+          message: l10n.chatMessageWidgetOpenFileError(error.toString()),
+          type: NotificationType.error,
+        );
+      }
+    }
   }
 
   Widget _buildBubbleContainer({

@@ -19131,4 +19131,86 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get tokenUsagePreviewDesktop =>
       '반복문 밖으로 옮겨 세 번의 재시도가 같은 키를 공유하게 하면 서버에서 중복을 식별하고 제거할 수 있습니다.';
+
+  @override
+  String get featureHelpAction => '이 기능 설명';
+
+  @override
+  String get featureHelpAttachments => '사진이나 파일을 추가하고 질문을 적어 함께 보내세요.';
+
+  @override
+  String get featureHelpImageGeneration =>
+      '채팅에서 원하는 그림을 말하세요. 기존 그림을 바꾸려면 첨부하거나 어떤 그림인지 알려 주세요.';
+
+  @override
+  String get featureHelpContext =>
+      '모델이 대화 기록, 초안, 파일 내용을 한 번에 얼마나 읽을 수 있는지 보여 줍니다.';
+
+  @override
+  String get featureHelpMcp =>
+      'MCP로 검색이나 데이터베이스 같은 외부 서비스 도구를 어시스턴트에 연결할 수 있습니다.';
+
+  @override
+  String get featureHelpLocalTools =>
+      '이 도구를 켜면 어시스턴트가 그림을 만들거나 기기 기능을 사용할 수 있습니다.';
+
+  @override
+  String get featureHelpWorkspace => '어시스턴트가 파일을 읽고 만든 파일을 저장할 폴더를 지정합니다.';
+
+  @override
+  String get featureHelpModelInput =>
+      '텍스트, 사진, 오디오, PDF 등 모델에 보낼 수 있는 형식을 고릅니다.';
+
+  @override
+  String get featureHelpModelOutput =>
+      '텍스트, 이미지, 오디오 등 모델이 답으로 보낼 수 있는 형식을 고릅니다.';
+
+  @override
+  String get featureHelpModelAbilities =>
+      '도구 사용이나 정해진 형식으로 응답하기처럼 모델이 이미 지원하는 기능을 표시합니다.';
+
+  @override
+  String get featureHelpReasoning => '모델이 답하기 전에 얼마나 오래 또는 깊게 생각할지 정합니다.';
+
+  @override
+  String get featureHelpProtocol =>
+      '프로토콜은 Kelivo가 제공업체와 통신하는 방식입니다. 제공업체가 형식을 지정하지 않았다면 자동을 선택하세요.';
+
+  @override
+  String get featureHelpSampling => '답변을 일정하게 유지할지, 매번 더 다양하게 만들지 정합니다.';
+
+  @override
+  String get featureHelpReasoningReplay =>
+      '일부 제공업체는 다음 메시지와 함께 모델의 이전 사고 과정도 받아야 합니다.';
+
+  @override
+  String get featureHelpPricing => '제공업체 요금을 입력하면 Kelivo가 대화 비용을 계산해 줍니다.';
+
+  @override
+  String get featureHelpCustomRequest =>
+      '요청마다 제공업체에 함께 보내는 추가 설정입니다. 제공업체가 요구하는 값만 추가하세요.';
+
+  @override
+  String get featureHelpResponseSpeed =>
+      '일부 제공업체는 빠른 답변에 다른 요금을 적용합니다. 채팅에 표시할 속도를 선택하세요.';
+
+  @override
+  String get featureHelpBuiltInTools =>
+      '이 도구들은 제공업체에서 실행됩니다. 사용할 수 있는 도구는 모델에 따라 다릅니다.';
+
+  @override
+  String get featureHelpImageReferences => '모델이 한 번에 참고하거나 편집할 수 있는 이미지 수입니다.';
+
+  @override
+  String get featureHelpProviderAddress =>
+      'Kelivo가 채팅 요청을 보내는 서버 주소입니다. 제공업체에서 복사하세요.';
+
+  @override
+  String get featureHelpApiKey => '이 키로 Kelivo가 제공업체 계정을 사용합니다. 비밀번호처럼 관리하세요.';
+
+  @override
+  String get featureHelpRequestBudget => 'Kelivo가 한 번에 보낼 이미지 수와 데이터 크기를 정합니다.';
+
+  @override
+  String get featureHelpImageContext => '답변할 때 모델이 이 채팅에서 볼 수 있는 사진을 선택합니다.';
 }

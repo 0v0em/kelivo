@@ -931,6 +931,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
             _inputRow(
               context,
               label: l10n.multiKeyPageKey,
+              featureHelp: l10n.featureHelpApiKey,
               controller: _keyCtrl,
               hint: _cfg.isFal
                   ? l10n.creationFalKeyHint
@@ -1385,6 +1386,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
     bool enabled = true,
     String? helper,
     Widget? helperRich,
+    String? featureHelp,
     String? errorText,
     TrailingKind trailing = TrailingKind.clear,
     bool mono = false,
@@ -1401,6 +1403,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
     enabled: enabled,
     helper: helper,
     helperRich: helperRich,
+    featureHelp: featureHelp,
     errorText: errorText,
     trailing: trailing,
     mono: mono,

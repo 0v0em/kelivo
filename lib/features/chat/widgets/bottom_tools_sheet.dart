@@ -26,6 +26,7 @@ import '../../workspace/widgets/skills/conversation_skills_sheet.dart';
 import '../utils/ensure_conversation.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import '../../../shared/widgets/section_card.dart';
+import '../../../shared/widgets/feature_help_button.dart';
 import '../../../theme/app_font_weights.dart';
 import 'tools_sheet_row.dart';
 import '../../browser/browser_navigation.dart';
@@ -209,6 +210,10 @@ class BottomToolsSheet extends StatelessWidget {
     ];
     if (actions.isEmpty) return const [];
     return [
+      Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: FeatureHelpButton(message: l10n.featureHelpAttachments),
+      ),
       Row(
         children: [
           for (var i = 0; i < actions.length; i++) ...[

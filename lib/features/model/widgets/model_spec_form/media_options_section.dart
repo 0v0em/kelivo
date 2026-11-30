@@ -6,6 +6,7 @@ import '../../../../core/services/media/media_request.dart';
 import '../../../../core/services/media/media_model_overrides.dart';
 import '../../../../desktop/widgets/desktop_select_dropdown.dart';
 import '../../../../shared/widgets/action_sheet.dart';
+import '../../../../shared/widgets/feature_help_button.dart';
 import '../../../../core/services/media/adapters/native_image_size.dart'
     show standardImageRatios, imageFormats;
 import '../../../media/widgets/creation_ratio_grid.dart';
@@ -97,7 +98,7 @@ class MediaOptionsSection extends StatelessWidget {
           if (!controller.config.isOAuth)
             _Field(
               title: l10n.creationApiProtocol,
-              help: l10n.creationApiProtocolHelp,
+              help: l10n.featureHelpProtocol,
               child: _protocolSelector(context, l10n),
             ),
           if (!defaults.fixedAspectRatio)
@@ -192,7 +193,7 @@ class MediaOptionsSection extends StatelessWidget {
             ),
             _Field(
               title: l10n.creationReferenceLimit,
-              help: l10n.creationReferenceLimitHelp,
+              help: l10n.featureHelpImageReferences,
               child: _Count(
                 value: caps.maxReferences,
                 maximum: defaults.configurableReferences,
@@ -335,21 +336,25 @@ class _Field extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: TextStyle(fontSize: 13, fontWeight: AppFontWeights.semibold),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: AppFontWeights.semibold,
+                  ),
+                ),
+              ),
+              if (help case final value?) FeatureHelpButton(message: value),
+            ],
           ),
-          if (help case final value?)
-            Text(
-              value,
-              style: TextStyle(fontSize: 11.5, color: colors.onSurfaceVariant),
-            ),
           const SizedBox(height: 7),
           child,
         ],

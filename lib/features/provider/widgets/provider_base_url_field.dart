@@ -130,6 +130,7 @@ class ProviderBaseUrlFieldState extends State<ProviderBaseUrlField> {
         ];
         return ProviderInputRow(
           label: widget.label ?? l10n.providerDetailPageApiBaseUrlLabel,
+          featureHelp: l10n.featureHelpProviderAddress,
           controller: widget.editor.controller,
           focusNode: _focus,
           hint: l10n.providerDetailPageBaseUrlExample(widget.defaultBaseUrl),

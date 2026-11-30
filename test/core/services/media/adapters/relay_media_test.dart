@@ -24,6 +24,42 @@ void main() {
   const resolver = MediaAdapterResolver();
 
   test(
+    'compatible relay keeps text-to-image on the generation endpoint',
+    () async {
+      const id = 'bytedance/seedream-5.5/text-to-image';
+      final provider = videoProvider('https://relay.example/v1', id);
+      final choice = resolveMediaModel(provider, id, MediaMode.image)!;
+      expect(choice.capabilities.referenceLimits(const {}), (min: 0, max: 0));
+
+      final client = MockClient((request) async {
+        expect(request.url.path, '/v1/images/generations');
+        final body = jsonDecode(request.body) as Map;
+        expect(body['model'], id);
+        expect(body['prompt'], 'A dog on a beach');
+        expect(body.keys, isNot(contains('image')));
+        return videoJson({
+          'data': [
+            {'url': 'https://relay.example/result.png'},
+          ],
+        });
+      });
+      addTearDown(client.close);
+      final events = await resolver
+          .resolve(provider, MediaMode.image, modelId: id)!
+          .generate(
+            videoContext(provider, client),
+            const MediaRequest(
+              modelId: id,
+              mode: MediaMode.image,
+              prompt: 'A dog on a beach',
+            ),
+          )
+          .toList();
+      expect(events.whereType<MediaOutput>(), hasLength(1));
+    },
+  );
+
+  test(
     'H3 submits JSON, polls the same task and downloads without a provider key',
     () async {
       const id = 'minimax-h3';

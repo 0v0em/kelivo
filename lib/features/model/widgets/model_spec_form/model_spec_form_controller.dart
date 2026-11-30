@@ -188,14 +188,12 @@ class ModelSpecFormController extends ChangeNotifier {
 
   MediaCapabilities get mediaDefaults {
     final config = _mediaPreviewConfig;
-    return const MediaAdapterResolver()
-            .resolve(
-              config,
-              mediaMode,
-              modelId: _mediaKey,
-              protocol: mediaProtocol,
-            )
-            ?.capabilities(config, _mediaKey) ??
+    return const MediaAdapterResolver().defaultCapabilities(
+          config,
+          mediaMode,
+          _mediaKey,
+          protocol: mediaProtocol,
+        ) ??
         const MediaCapabilities(aspectRatios: standardImageRatios);
   }
 
