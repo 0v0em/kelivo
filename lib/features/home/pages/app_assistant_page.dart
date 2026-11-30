@@ -12,6 +12,7 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/model_error_guidance.dart';
 import '../../../core/services/chat/chat_service.dart';
+import '../../../core/services/haptics.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/section_card.dart';
@@ -78,8 +79,13 @@ class _AppAssistantOverlayState extends State<AppAssistantOverlay> {
       final showCard = visible && widget.expanded == true && available >= 150;
       final height = (available * .31).clamp(136.0, 198.0);
       final width = math.max(0.0, bounds.maxWidth - 24);
-      final bubbleBottom = (widget.bottomInset + 8)
-          .clamp(0.0, math.max(0.0, available - _bubbleExtent))
+      // Keep room for the composer where possible without collapsing the
+      // assistant when its own keyboard leaves less space.
+      final bottom = (widget.bottomInset + 8)
+          .clamp(
+            0.0,
+            math.max(0.0, available - (showCard ? height : _bubbleExtent)),
+          )
           .toDouble();
       return Stack(
         fit: StackFit.expand,
@@ -88,14 +94,14 @@ class _AppAssistantOverlayState extends State<AppAssistantOverlay> {
           if (_opened)
             Positioned(
               top: top,
-              bottom: showCard ? 0.0 : bubbleBottom,
+              bottom: bottom,
               left: 12,
               right: 12,
               child: Visibility(
                 visible: visible,
                 maintainState: true,
                 child: Align(
-                  alignment: showCard ? Alignment(_position.x, -1) : _position,
+                  alignment: _position,
                   child: ConstrainedBox(
                     constraints: showCard
                         ? BoxConstraints.tightFor(
@@ -110,20 +116,16 @@ class _AppAssistantOverlayState extends State<AppAssistantOverlay> {
                       onToggle: widget.onToggle,
                       onHide: widget.onHide,
                       onNavigate: widget.onNavigate,
-                      onDrag: (details) {
+                      onDrag: (delta) {
                         final size = _panelKey.currentContext?.size;
                         if (size == null) return;
                         final dx = math.max(1.0, width - size.width) / 2;
                         final dy =
-                            math.max(
-                              1.0,
-                              available - bubbleBottom - size.height,
-                            ) /
-                            2;
+                            math.max(1.0, available - bottom - size.height) / 2;
                         setState(() {
                           _position = Alignment(
-                            (_position.x + details.delta.dx / dx).clamp(-1, 1),
-                            (_position.y + details.delta.dy / dy).clamp(-1, 1),
+                            (_position.x + delta.dx / dx).clamp(-1, 1),
+                            (_position.y + delta.dy / dy).clamp(-1, 1),
                           );
                         });
                       },
@@ -156,7 +158,7 @@ class _AppAssistantPanel extends StatefulWidget {
   final VoidCallback onToggle;
   final VoidCallback onHide;
   final Future<void> Function(AppAssistantDestination) onNavigate;
-  final GestureDragUpdateCallback onDrag;
+  final ValueChanged<Offset> onDrag;
   final Future<void> Function(String id) onConversationDeleted;
 
   @override
@@ -171,6 +173,7 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
   AppAssistantProposal? _proposal;
   bool _busy = false;
   bool _applying = false;
+  Offset _lastBorderDragOffset = Offset.zero;
 
   @override
   void didUpdateWidget(covariant _AppAssistantPanel oldWidget) {
@@ -432,7 +435,7 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
     );
     if (!widget.expanded) {
       return GestureDetector(
-        onPanUpdate: widget.onDrag,
+        onPanUpdate: (details) => widget.onDrag(details.delta),
         child: Material(
           color: colors.surface,
           elevation: 3,
@@ -479,11 +482,50 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
         ),
       ),
       child: Builder(
-        builder: (context) =>
+        builder: (context) => Stack(
+          fit: StackFit.passthrough,
+          children: [
             _buildExpandedPanel(context, status ?? assistantName, avatar),
+            for (final isTop in [true, false])
+              Positioned(
+                top: isTop ? 0 : null,
+                bottom: isTop ? null : 0,
+                left: 0,
+                right: 0,
+                height: _dragBorderExtent,
+                child: _buildDragBorder(),
+              ),
+            for (final isLeft in [true, false])
+              Positioned(
+                top: _dragBorderExtent,
+                bottom: _dragBorderExtent,
+                left: isLeft ? 0 : null,
+                right: isLeft ? null : 0,
+                width: _dragBorderExtent,
+                child: _buildDragBorder(),
+              ),
+          ],
+        ),
       ),
     );
   }
+
+  static const _dragBorderExtent = 10.0;
+
+  Widget _buildDragBorder() => GestureDetector(
+    // Allow controls near the edge to keep receiving taps.
+    behavior: HitTestBehavior.translucent,
+    onLongPressStart: (_) {
+      _lastBorderDragOffset = Offset.zero;
+      Haptics.soft();
+    },
+    onLongPressMoveUpdate: (details) {
+      final offset = details.offsetFromOrigin;
+      final delta = offset - _lastBorderDragOffset;
+      _lastBorderDragOffset = offset;
+      widget.onDrag(delta);
+    },
+  );
 
   Widget _buildExpandedPanel(
     BuildContext context,

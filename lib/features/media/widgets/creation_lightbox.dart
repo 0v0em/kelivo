@@ -297,7 +297,6 @@ class _CreationLightboxState extends State<_CreationLightbox> {
     builder: (context, _) {
       final item = _item;
       final batch = _media.batch(item.batchId);
-      final l10n = AppLocalizations.of(context)!;
       final editModel = _media.editingModel(item);
       void favorite() => toggleCreationArtworkFavorite(context, _media, item);
       Widget chrome(Widget child) => desktop
@@ -357,56 +356,11 @@ class _CreationLightboxState extends State<_CreationLightbox> {
                     child: _counter(),
                   ),
                 if (!desktop)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        if (AppBrand.isVio)
-                          _mobileFavorite(item, l10n, favorite)
-                        else
-                          _mobileAction(
-                            item.favorite
-                                ? LucideIcons.starOff
-                                : LucideIcons.star,
-                            item.favorite
-                                ? l10n.creationUnfavorite
-                                : l10n.creationFavorite,
-                            favorite,
-                          ),
-                        _mobileAction(
-                          Lucide.Download,
-                          item.mode == MediaMode.image
-                              ? l10n.creationSaveImage
-                              : l10n.creationSaveVideo,
-                          () => saveCreationArtwork(
-                            context,
-                            item,
-                            desktop: false,
-                          ),
-                        ),
-                        _mobileAction(
-                          Lucide.Share,
-                          l10n.creationShare,
-                          () => shareCreationArtwork(context, item),
-                        ),
-                        if (editModel != null)
-                          _mobileAction(
-                            Lucide.Pencil,
-                            l10n.creationEditImage,
-                            _toggleEdit,
-                          ),
-                        if (item.mode == MediaMode.image)
-                          _mobileAction(
-                            LucideIcons.send,
-                            l10n.creationSendToChat,
-                            () {
-                              Navigator.of(context).pop();
-                              _sendArtworkToChat(context, item);
-                            },
-                          ),
-                      ],
-                    ),
+                  _mobileToolbar(
+                    context,
+                    item,
+                    canEdit: editModel != null,
+                    onFavorite: favorite,
                   ),
               ],
             ),
@@ -1072,6 +1026,82 @@ class _CreationLightboxState extends State<_CreationLightbox> {
     );
   }
 
+  Widget _mobileToolbar(
+    BuildContext context,
+    GenerationItemRow item, {
+    required bool canEdit,
+    required VoidCallback onFavorite,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    final image = item.mode == MediaMode.image;
+    final saveLabel = image ? l10n.creationSaveImage : l10n.creationSaveVideo;
+    void save() => saveCreationArtwork(context, item, desktop: false);
+    void share() => shareCreationArtwork(context, item);
+    void send() {
+      Navigator.of(context).pop();
+      _sendArtworkToChat(context, item);
+    }
+
+    if (!AppBrand.isVio) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            _mobileAction(
+              item.favorite ? LucideIcons.starOff : LucideIcons.star,
+              item.favorite ? l10n.creationUnfavorite : l10n.creationFavorite,
+              onFavorite,
+            ),
+            _mobileAction(Lucide.Download, saveLabel, save),
+            _mobileAction(Lucide.Share, l10n.creationShare, share),
+            if (canEdit)
+              _mobileAction(Lucide.Pencil, l10n.creationEditImage, _toggleEdit),
+            if (image)
+              _mobileAction(LucideIcons.send, l10n.creationSendToChat, send),
+          ],
+        ),
+      );
+    }
+
+    Widget action(IconData icon, String label, VoidCallback onTap) =>
+        IosIconButton(
+          icon: icon,
+          size: 22,
+          minSize: 48,
+          color: Colors.white,
+          tooltip: label,
+          onTap: onTap,
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (final button in [
+                action(LucideIcons.share400, l10n.creationShare, share),
+                _mobileFavorite(item, l10n, onFavorite),
+                if (canEdit)
+                  action(
+                    LucideIcons.squarePen400,
+                    l10n.creationEditImage,
+                    _toggleEdit,
+                  ),
+                action(LucideIcons.download400, saveLabel, save),
+                if (image)
+                  action(LucideIcons.send400, l10n.creationSendToChat, send),
+              ])
+                Flexible(child: button),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _mobileFavorite(
     GenerationItemRow item,
     AppLocalizations l10n,
@@ -1080,14 +1110,14 @@ class _CreationLightboxState extends State<_CreationLightbox> {
     selected: item.favorite,
     child: IosIconButton(
       icon: LucideIcons.heart400,
-      size: 21,
-      minSize: 44,
+      size: 22,
+      minSize: 48,
       color: item.favorite ? const Color(0xffff829b) : Colors.white,
       builder: item.favorite
           ? (color) => SvgPicture.string(
               '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5Z"/></svg>',
-              width: 21,
-              height: 21,
+              width: 22,
+              height: 22,
               colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
             )
           : null,

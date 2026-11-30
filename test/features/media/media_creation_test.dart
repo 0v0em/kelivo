@@ -1278,6 +1278,33 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1 / 2'), findsOneWidget);
       final viewport = find.byType(InteractiveViewer);
+      if (AppBrand.isVio) {
+        final l10n = AppLocalizations.of(tester.element(viewport))!;
+        final centers = <Offset>[];
+        for (final (label, icon) in [
+          (l10n.creationShare, LucideIcons.share400),
+          (l10n.creationFavorite, LucideIcons.heart400),
+          (l10n.creationEditImage, LucideIcons.squarePen400),
+          (l10n.creationSaveImage, LucideIcons.download400),
+          (l10n.creationSendToChat, LucideIcons.send400),
+        ]) {
+          final action = find.byTooltip(label).hitTestable();
+          expect(action, findsOneWidget);
+          expect(
+            find.descendant(of: action, matching: find.byIcon(icon)),
+            findsOneWidget,
+          );
+          expect(find.text(label), findsNothing);
+          expect(tester.getSize(action).width, greaterThanOrEqualTo(48));
+          centers.add(tester.getCenter(action));
+        }
+        final step = centers[1].dx - centers.first.dx;
+        expect(step, greaterThanOrEqualTo(48));
+        for (var i = 1; i < centers.length; i++) {
+          expect(centers[i].dx, closeTo(centers.first.dx + i * step, .01));
+          expect(centers[i].dy, centers.first.dy);
+        }
+      }
       final center = tester.getCenter(viewport);
       final first = await tester.startGesture(center - const Offset(48, 0));
       final second = await tester.startGesture(center + const Offset(48, 0));
