@@ -16,10 +16,12 @@ class UserMessageEditOverlay extends StatelessWidget {
     required this.onSaveOnly,
     required this.onPreviewTap,
     this.compact = false,
+    this.showCloseButton = true,
   });
 
   final bool visible;
   final bool compact;
+  final bool showCloseButton;
   final String previewText;
   final double topInset;
   final double bottomInset;
@@ -163,18 +165,19 @@ class UserMessageEditOverlay extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 8),
                               ],
-                              IosCardPress(
-                                onTap: onCancel,
-                                borderRadius: BorderRadius.circular(18),
-                                baseColor: cs.surface.withValues(alpha: 0.56),
-                                pressedBlendStrength: isDark ? 0.18 : 0.10,
-                                padding: const EdgeInsets.all(8),
-                                child: Icon(
-                                  Lucide.X,
-                                  size: 18,
-                                  color: cs.onSurface.withValues(alpha: 0.78),
+                              if (showCloseButton)
+                                IosCardPress(
+                                  onTap: onCancel,
+                                  borderRadius: BorderRadius.circular(18),
+                                  baseColor: cs.surface.withValues(alpha: 0.56),
+                                  pressedBlendStrength: isDark ? 0.18 : 0.10,
+                                  padding: const EdgeInsets.all(8),
+                                  child: Icon(
+                                    Lucide.X,
+                                    size: 18,
+                                    color: cs.onSurface.withValues(alpha: 0.78),
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ),

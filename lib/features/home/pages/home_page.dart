@@ -131,11 +131,13 @@ class _TemporaryConversationEmptyState extends StatelessWidget {
   const _TemporaryConversationEmptyState({
     required this.topContentPadding,
     required this.bottomContentPadding,
+    required this.showIcon,
     this.footer,
   });
 
   final double topContentPadding;
   final double bottomContentPadding;
+  final bool showIcon;
   final Widget? footer;
 
   @override
@@ -163,21 +165,23 @@ class _TemporaryConversationEmptyState extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: cs.primaryContainer,
-                      borderRadius: BorderRadius.circular(AppSpacing.md),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.sm),
-                      child: Icon(
-                        Lucide.HatGlasses,
-                        size: 28,
-                        color: cs.onPrimaryContainer,
+                  if (showIcon) ...[
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: cs.primaryContainer,
+                        borderRadius: BorderRadius.circular(AppSpacing.md),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        child: Icon(
+                          Lucide.HatGlasses,
+                          size: 28,
+                          color: cs.onPrimaryContainer,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
                   Text(
                     l10n.temporaryChatEmptyMessage,
                     textAlign: TextAlign.center,
@@ -1344,17 +1348,23 @@ class _HomePageState extends State<HomePage>
         _controller.messages.isEmpty;
     final creationAvailable = context.read<MediaCreationController?>() != null;
     final showAssistant = !_find.opened && !_controller.selecting;
+    final assistantExpanded = showAssistant && _appAssistantExpanded == true;
+    final canCancelEdit =
+        _isRyanPhone(context) &&
+        !creation &&
+        !_controller.selecting &&
+        _controller.isUserMessageEditActive;
     return PopScope(
       canPop:
-          !creation &&
-          !_find.opened &&
-          !(showAssistant && _appAssistantExpanded == true),
+          !creation && !_find.opened && !assistantExpanded && !canCancelEdit,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop || !_drawerController.isClosed) return;
         if (_find.opened) {
           _closeConversationFind();
-        } else if (showAssistant && _appAssistantExpanded == true) {
+        } else if (assistantExpanded) {
           setState(() => _appAssistantExpanded = false);
+        } else if (canCancelEdit) {
+          _cancelPhoneMessageEdit();
         } else if (creation) {
           _openChatSurface();
         }
@@ -1365,6 +1375,8 @@ class _HomePageState extends State<HomePage>
         welcome: welcome,
         onClosedSwipeRight: AppBrand.isVio && _find.opened
             ? _closeConversationFind
+            : canCancelEdit && !assistantExpanded
+            ? _cancelPhoneMessageEdit
             : null,
         onOpenConversationSettings: AppBrand.isVio
             ? _openRyanConversationSettings
@@ -1780,6 +1792,16 @@ class _HomePageState extends State<HomePage>
       (_surface == HomeSurface.chat &&
           MediaQuery.sizeOf(context).width >= AppBreakpoints.tablet);
 
+  bool _isRyanPhone(BuildContext context) =>
+      AppBrand.isVio &&
+      PlatformUtils.isMobileTarget &&
+      !_usesTabletChatLayout(context);
+
+  void _cancelPhoneMessageEdit() {
+    _controller.cancelUserMessageEdit();
+    _controller.dismissKeyboard();
+  }
+
   void _scrollToSourceRect(Rect rect) => _controller.scrollToSourceRect(
     rect,
     composerOverlaysTimeline: !AppBrand.isVio || _usesTabletChatLayout(context),
@@ -1838,6 +1860,7 @@ class _HomePageState extends State<HomePage>
       return _TemporaryConversationEmptyState(
         topContentPadding: topContentPadding,
         bottomContentPadding: bottomContentPadding,
+        showIcon: !_isRyanPhone(context),
         footer: footer,
       );
     }
@@ -2295,6 +2318,7 @@ class _HomePageState extends State<HomePage>
           listenable: _find,
           builder: (_, _) => UserMessageEditOverlay(
             compact: AppBrand.isVio && PlatformUtils.isMobileTarget,
+            showCloseButton: !_isRyanPhone(context),
             visible:
                 editState != null && !_controller.selecting && !_find.opened,
             previewText: editState?.previewText ?? '',

@@ -12,6 +12,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:Kelivo/core/database/chat_database_repository.dart';
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/providers/asr_provider.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/backup_reminder_provider.dart';
@@ -30,7 +31,9 @@ import 'package:Kelivo/features/home/widgets/chat_input_bar.dart';
 import 'package:Kelivo/features/home/widgets/chat_selection_app_bar.dart';
 import 'package:Kelivo/features/home/widgets/message_list_view.dart';
 import 'package:Kelivo/features/home/widgets/side_drawer.dart';
+import 'package:Kelivo/features/home/widgets/user_message_edit_overlay.dart';
 import 'package:Kelivo/features/search/controllers/conversation_search_controller.dart';
+import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:Kelivo/shared/widgets/interactive_drawer.dart';
 import 'package:flutter/cupertino.dart' show CupertinoTextField;
@@ -107,13 +110,16 @@ Future<void> _finishIo(WidgetTester tester, Future<void> operation) async {
 }
 
 void main() {
-  for (final size in [
-    const Size(360, 640),
-    const Size(390, 844),
-    const Size(800, 1100),
+  for (final (size, editOnly) in [
+    (const Size(360, 640), false),
+    (const Size(390, 844), false),
+    (const Size(800, 1100), false),
+    (const Size(390, 844), true),
   ]) {
     testWidgets(
-      'selection survives cancelled exports and deletion at $size, then exits on back',
+      editOnly
+          ? 'Ryan phone right swipe cancels the message edit and restores the chat draft'
+          : 'selection survives cancelled exports and deletion at $size, then exits on back',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -271,6 +277,55 @@ void main() {
           find.byType(MessageListView),
         );
         expect(list.messages, hasLength(1));
+        if (editOnly) {
+          final editOverlay = find.byType(UserMessageEditOverlay);
+          final composer = find.descendant(
+            of: find.byType(ChatInputBar),
+            matching: find.byType(EditableText),
+          );
+          final drawer = tester
+              .widget<InteractiveDrawer>(find.byType(InteractiveDrawer))
+              .controller!;
+          bool editing() =>
+              tester.widget<UserMessageEditOverlay>(editOverlay).visible;
+          await tester.enterText(composer, 'Saved chat draft');
+          final message = list.messages.single;
+          list.onEditMessage!(message);
+          await _pumpUntil(tester, editing);
+          expect(
+            find.descendant(of: editOverlay, matching: find.byIcon(Lucide.X)),
+            findsNothing,
+          );
+          await tester.enterText(composer, 'Discard this edit');
+          await tester.timedDragFrom(
+            const Offset(24, 200),
+            const Offset(176, 0),
+            const Duration(milliseconds: 350),
+          );
+          await _pumpUntil(tester, () => !editing());
+          expect(drawer.isClosed, isTrue);
+          expect(
+            tester.widget<EditableText>(composer).controller.text,
+            'Saved chat draft',
+          );
+          expect(
+            tester
+                .widget<MessageListView>(find.byType(MessageListView))
+                .messages
+                .single
+                .content,
+            message.content,
+          );
+          list.onEditMessage!(message);
+          await _pumpUntil(tester, editing);
+          await tester.binding.handlePopRoute();
+          await _pumpUntil(tester, () => !editing());
+          expect(
+            platformCalls.where((c) => c.method == 'SystemNavigator.pop'),
+            isEmpty,
+          );
+          return;
+        }
         list.onSelectMessages!(0, list.messages);
         await tester.pumpAndSettle();
         expect(find.byType(ChatSelectionAppBar), findsOneWidget);
@@ -545,9 +600,9 @@ void main() {
       },
       variant: TargetPlatformVariant({
         TargetPlatform.android,
-        TargetPlatform.macOS,
-        TargetPlatform.windows,
+        if (!editOnly) ...[TargetPlatform.macOS, TargetPlatform.windows],
       }),
+      skip: editOnly && !AppBrand.isVio,
     );
   }
 }

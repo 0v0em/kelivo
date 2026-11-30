@@ -985,7 +985,7 @@ void main() {
         of: welcome,
         matching: find.byIcon(Lucide.HatGlasses),
       );
-      expect(temporaryIcon, findsOneWidget);
+      expect(temporaryIcon, findsNothing);
 
       await tester.tap(toggle);
       await tester.pump();

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/app_font_weights.dart';
 
@@ -35,20 +34,7 @@ class MobileChatWelcome extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (temporary)
-                  SizedBox.square(
-                    dimension: 84,
-                    child: Center(
-                      child: Icon(
-                        Lucide.HatGlasses,
-                        color: colors.onSurface,
-                        size: 42,
-                      ),
-                    ),
-                  )
-                else
-                  const SizedBox.square(dimension: 84),
-                const SizedBox(height: 7),
+                const SizedBox(height: 91),
                 Text(
                   temporary ? l10n.temporaryChatTitle : l10n.ryanWelcomeTitle,
                   textAlign: TextAlign.center,
