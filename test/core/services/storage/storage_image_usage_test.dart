@@ -4,7 +4,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:Kelivo/core/database/chat_database_repository.dart';
 import 'package:Kelivo/core/models/avatar_config.dart';
+import 'package:Kelivo/core/models/conversation.dart';
+import 'package:Kelivo/core/models/conversation_appearance.dart';
 import 'package:Kelivo/core/models/message_part.dart';
 import 'package:Kelivo/utils/icon_cache.dart';
 import 'package:Kelivo/core/services/storage/storage_attachment_usage.dart';
@@ -24,6 +27,29 @@ void main() {
     await fixture.dispose();
     debugDefaultTargetPlatformOverride = null;
   });
+
+  test(
+    'conversation wallpapers are protected until the chat resets them',
+    () async {
+      final file = await fixture.file('images/wallpapers/stars.png');
+      final chats = ChatDatabaseRepository(fixture.database);
+      final conversation = Conversation(
+        title: 'Wallpaper',
+        extras: {
+          ConversationAppearance.wallpaperKey:
+              'kelivo-file:///images/wallpapers/stars.png',
+        },
+      );
+      await chats.putConversation(conversation);
+      expect((await StorageAttachmentUsage.load()).isInUse(file.path), isTrue);
+
+      await chats.updateConversationExtras(conversation.id, (extras) {
+        extras.remove(ConversationAppearance.wallpaperKey);
+        return extras;
+      });
+      expect((await StorageAttachmentUsage.load()).isInUse(file.path), isFalse);
+    },
+  );
 
   test(
     'classifies actual references and includes appearance images once',

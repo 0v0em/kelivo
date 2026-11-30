@@ -2117,24 +2117,27 @@ class MessageBuilderService {
     final prompt = ConversationPromptSettings.fromExtras(
       conversation?.extras ?? const {},
     ).effectiveSystemPrompt(assistant);
-    if (assistant != null && prompt.trim().isNotEmpty) {
-      final vars = PromptTransformer.buildPlaceholders(
-        context: contextProvider,
-        assistant: assistant,
-        modelId: modelId,
-        modelName: modelId,
-        userNickname: contextProvider.read<UserProvider>().name,
-        now: promptTime,
-      );
-      final sys = PromptTransformer.replacePlaceholders(prompt, vars);
-      final sysMessage = <String, dynamic>{'role': 'system', 'content': sys};
-      ContextSegmentTags.replaceWithSingle(
-        sysMessage,
-        source: ContextSource.systemPrompt,
-        length: sys.length,
-      );
-      apiMessages.insert(0, sysMessage);
-    }
+    if (prompt.trim().isEmpty) return;
+    final sys = assistant == null
+        ? prompt
+        : PromptTransformer.replacePlaceholders(
+            prompt,
+            PromptTransformer.buildPlaceholders(
+              context: contextProvider,
+              assistant: assistant,
+              modelId: modelId,
+              modelName: modelId,
+              userNickname: contextProvider.read<UserProvider>().name,
+              now: promptTime,
+            ),
+          );
+    final sysMessage = <String, dynamic>{'role': 'system', 'content': sys};
+    ContextSegmentTags.replaceWithSingle(
+      sysMessage,
+      source: ContextSource.systemPrompt,
+      length: sys.length,
+    );
+    apiMessages.insert(0, sysMessage);
   }
 
   /// Inject §11 memory rules into the system message.

@@ -39,6 +39,8 @@ Future<void> editConversationSystemPrompt(
 Future<String?> showConversationSystemPromptEditor(
   BuildContext context, {
   required String initial,
+  String? title,
+  String? hint,
 }) {
   final platform = Theme.of(context).platform;
   if (ResponsiveHelper.isDesktop(context) ||
@@ -57,6 +59,8 @@ Future<String?> showConversationSystemPromptEditor(
           ),
           child: _ConversationSystemPromptEditor(
             initial: initial,
+            title: title,
+            hint: hint,
             desktop: true,
           ),
         ),
@@ -65,16 +69,24 @@ Future<String?> showConversationSystemPromptEditor(
   }
   return showFormSheet<String>(
     context,
-    builder: (_) => _ConversationSystemPromptEditor(initial: initial),
+    builder: (_) => _ConversationSystemPromptEditor(
+      initial: initial,
+      title: title,
+      hint: hint,
+    ),
   );
 }
 
 class _ConversationSystemPromptEditor extends StatefulWidget {
   const _ConversationSystemPromptEditor({
     required this.initial,
+    this.title,
+    this.hint,
     this.desktop = false,
   });
   final String initial;
+  final String? title;
+  final String? hint;
   final bool desktop;
 
   @override
@@ -96,11 +108,12 @@ class _ConversationSystemPromptEditorState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
+    final title = widget.title ?? l10n.conversationSystemPromptTitle;
     final children = <Widget>[
       Align(
         alignment: Alignment.centerLeft,
         child: Text(
-          l10n.conversationSystemPromptHint,
+          widget.hint ?? l10n.conversationSystemPromptHint,
           style: TextStyle(
             fontSize: 13,
             height: 1.4,
@@ -112,7 +125,9 @@ class _ConversationSystemPromptEditorState
       IosFormTextField(
         key: const ValueKey('conversation-system-prompt-input'),
         label: '',
-        hintText: l10n.conversationSystemPromptPlaceholder,
+        hintText: widget.title == null
+            ? l10n.conversationSystemPromptPlaceholder
+            : null,
         controller: _controller,
         minLines: 6,
         maxLines: 14,
@@ -135,7 +150,9 @@ class _ConversationSystemPromptEditorState
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    l10n.conversationSystemPromptClear,
+                    widget.title == null
+                        ? l10n.conversationSystemPromptClear
+                        : l10n.assistantEditClearButton,
                     style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
                   ),
                 ),
@@ -153,7 +170,7 @@ class _ConversationSystemPromptEditorState
     );
     if (!widget.desktop) {
       return FormSheet(
-        title: l10n.conversationSystemPromptTitle,
+        title: title,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         actions: actions,
         children: children,
@@ -166,7 +183,7 @@ class _ConversationSystemPromptEditorState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            l10n.conversationSystemPromptTitle,
+            title,
             style: TextStyle(fontSize: 17, fontWeight: AppFontWeights.emphasis),
           ),
           const SizedBox(height: 12),

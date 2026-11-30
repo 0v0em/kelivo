@@ -2,6 +2,9 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
+import 'app_heading_style.dart';
+import '../core/app_brand.dart';
+import '../utils/platform_utils.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import 'package:Kelivo/theme/surface_ladder.dart';
 import 'package:flutter/foundation.dart'
@@ -72,7 +75,12 @@ ColorScheme _withDerivedSurfaceContainers(
 }
 
 DialogThemeData _dialogTheme(AppSemanticColors colors, ColorScheme scheme) {
-  return DialogThemeData(backgroundColor: colors.overlaySurface(scheme));
+  return DialogThemeData(
+    backgroundColor: colors.overlaySurface(scheme),
+    titleTextStyle: AppBrand.isVio && PlatformUtils.isMobileTarget
+        ? appHeadingStyle(TextStyle(fontSize: 18, color: scheme.onSurface))
+        : null,
+  );
 }
 
 BottomSheetThemeData _bottomSheetTheme(
@@ -94,16 +102,18 @@ PopupMenuThemeData _popupMenuTheme(
 
 TextTheme _withFontFallback(TextTheme base, List<String> fallback) {
   TextStyle? f(TextStyle? s) => s?.copyWith(fontFamilyFallback: fallback);
+  TextStyle? heading(TextStyle? style) =>
+      style == null ? null : appHeadingStyle(f(style)!);
   return base.copyWith(
     displayLarge: f(base.displayLarge),
     displayMedium: f(base.displayMedium),
     displaySmall: f(base.displaySmall),
-    headlineLarge: f(base.headlineLarge),
-    headlineMedium: f(base.headlineMedium),
-    headlineSmall: f(base.headlineSmall),
-    titleLarge: f(base.titleLarge),
-    titleMedium: f(base.titleMedium),
-    titleSmall: f(base.titleSmall),
+    headlineLarge: heading(base.headlineLarge),
+    headlineMedium: heading(base.headlineMedium),
+    headlineSmall: heading(base.headlineSmall),
+    titleLarge: heading(base.titleLarge),
+    titleMedium: heading(base.titleMedium),
+    titleSmall: heading(base.titleSmall),
     bodyLarge: f(base.bodyLarge),
     bodyMedium: f(base.bodyMedium),
     bodySmall: f(base.bodySmall),
@@ -250,11 +260,14 @@ ThemeData buildLightTheme(ColorScheme? dynamicScheme) {
       scrolledUnderElevation: 0,
       centerTitle: false,
       foregroundColor: scheme.onSurface,
-      titleTextStyle: TextStyle(
-        color: scheme.onSurface,
-        fontSize: 18,
-        fontWeight: AppFontWeights.semibold,
-      ).copyWith(fontFamilyFallback: fontFallback),
+      titleTextStyle: appHeadingStyle(
+        TextStyle(
+          color: scheme.onSurface,
+          fontSize: 18,
+          fontWeight: AppFontWeights.semibold,
+          fontFamilyFallback: fontFallback,
+        ),
+      ),
       iconTheme: IconThemeData(color: scheme.onSurface),
       actionsIconTheme: IconThemeData(color: scheme.onSurface),
       systemOverlayStyle: const SystemUiOverlayStyle(
@@ -327,11 +340,14 @@ ThemeData buildLightThemeForScheme(
       scrolledUnderElevation: 0,
       centerTitle: false,
       foregroundColor: scheme.onSurface,
-      titleTextStyle: TextStyle(
-        color: scheme.onSurface,
-        fontSize: 18,
-        fontWeight: AppFontWeights.semibold,
-      ).copyWith(fontFamilyFallback: fontFallback),
+      titleTextStyle: appHeadingStyle(
+        TextStyle(
+          color: scheme.onSurface,
+          fontSize: 18,
+          fontWeight: AppFontWeights.semibold,
+          fontFamilyFallback: fontFallback,
+        ),
+      ),
       iconTheme: IconThemeData(color: scheme.onSurface),
       actionsIconTheme: IconThemeData(color: scheme.onSurface),
       systemOverlayStyle: SystemUiOverlayStyle(
@@ -418,11 +434,14 @@ ThemeData buildDarkTheme(ColorScheme? dynamicScheme) {
       scrolledUnderElevation: 0,
       centerTitle: false,
       foregroundColor: scheme.onSurface,
-      titleTextStyle: TextStyle(
-        color: scheme.onSurface,
-        fontSize: 18,
-        fontWeight: AppFontWeights.semibold,
-      ).copyWith(fontFamilyFallback: fontFallback),
+      titleTextStyle: appHeadingStyle(
+        TextStyle(
+          color: scheme.onSurface,
+          fontSize: 18,
+          fontWeight: AppFontWeights.semibold,
+          fontFamilyFallback: fontFallback,
+        ),
+      ),
       iconTheme: IconThemeData(color: scheme.onSurface),
       actionsIconTheme: IconThemeData(color: scheme.onSurface),
       systemOverlayStyle: const SystemUiOverlayStyle(
@@ -488,11 +507,14 @@ ThemeData buildDarkThemeForScheme(
       scrolledUnderElevation: 0,
       centerTitle: false,
       foregroundColor: scheme.onSurface,
-      titleTextStyle: TextStyle(
-        color: scheme.onSurface,
-        fontSize: 18,
-        fontWeight: AppFontWeights.semibold,
-      ).copyWith(fontFamilyFallback: fontFallback),
+      titleTextStyle: appHeadingStyle(
+        TextStyle(
+          color: scheme.onSurface,
+          fontSize: 18,
+          fontWeight: AppFontWeights.semibold,
+          fontFamilyFallback: fontFallback,
+        ),
+      ),
       iconTheme: IconThemeData(color: scheme.onSurface),
       actionsIconTheme: IconThemeData(color: scheme.onSurface),
       systemOverlayStyle: SystemUiOverlayStyle(

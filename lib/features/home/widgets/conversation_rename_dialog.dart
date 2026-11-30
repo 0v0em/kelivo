@@ -12,16 +12,32 @@ Future<void> showConversationRenameDialog(
   final title = chat.getConversation(conversationId)?.title;
   if (title == null) return;
 
+  final name = await showRenameDialog(
+    context,
+    initial: title,
+    hint: AppLocalizations.of(context)!.sideDrawerRenameHint,
+  );
+  final trimmed = name?.trim();
+  if (context.mounted && trimmed != null && trimmed.isNotEmpty) {
+    await chat.renameConversation(conversationId, trimmed);
+  }
+}
+
+Future<String?> showRenameDialog(
+  BuildContext context, {
+  required String initial,
+  required String hint,
+}) {
   final l10n = AppLocalizations.of(context)!;
-  var draft = title;
-  final name = await showDialog<String>(
+  var draft = initial;
+  return showDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text(l10n.sideDrawerMenuRename),
       content: TextFormField(
-        initialValue: title,
+        initialValue: initial,
         autofocus: true,
-        decoration: InputDecoration(hintText: l10n.sideDrawerRenameHint),
+        decoration: InputDecoration(hintText: hint),
         onChanged: (value) => draft = value,
         onFieldSubmitted: (value) => Navigator.of(dialogContext).pop(value),
       ),
@@ -37,8 +53,4 @@ Future<void> showConversationRenameDialog(
       ],
     ),
   );
-  final trimmed = name?.trim();
-  if (context.mounted && trimmed != null && trimmed.isNotEmpty) {
-    await chat.renameConversation(conversationId, trimmed);
-  }
 }

@@ -20077,7 +20077,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ryanNoActiveModel => 'Model seçilmedi';
 
   @override
-  String get ryanAppAssistant => 'Uygulama asistanı';
+  String get ryanAppAssistant => 'Ryan';
 
   @override
   String get ryanAssistantIntro =>
@@ -20092,7 +20092,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ryanAssistantSelectModel =>
-      'Asistanı kullanmak için bir sohbet modeli seçin.';
+      'Ryan’ı kullanmak için bir sohbet modeli seçin.';
 
   @override
   String get ryanAssistantUnsupported =>
@@ -20429,4 +20429,38 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get creationSuggestedResolution => 'Önerilen çözünürlük';
+
+  @override
+  String get ryanPersonalization => 'Kişiselleştirme';
+
+  @override
+  String get ryanBubbleBackground => 'Sohbet balonu arka planı';
+
+  @override
+  String get ryanBubbleBackgroundReset =>
+      'Sohbet balonu arka planları sıfırlansın mı?';
+
+  @override
+  String get ryanConversationMyBubble => 'Benim balonum';
+
+  @override
+  String get ryanConversationAssistantBubble => 'Asistanın balonu';
+
+  @override
+  String get ryanConversationPersona => 'Asistan karakteri';
+
+  @override
+  String get ryanConversationPersonaHint =>
+      'Asistanın bu sohbetteki rolünü ve konuşma tarzını yazın.';
+
+  @override
+  String get ryanAssistantPromptTitle => 'Yanıt biçimi';
+
+  @override
+  String get ryanAssistantPromptHelp =>
+      'Bu talimatlar bu asistanla her sohbette geçerlidir. Değişiklikler otomatik kaydedilir.';
+
+  @override
+  String get ryanAssistantPromptExample =>
+      'Örnek: İngilizce pratiği yapmama yardım et ve her seferinde tek bir hatayı düzelt.';
 }

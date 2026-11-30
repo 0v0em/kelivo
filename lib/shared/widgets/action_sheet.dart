@@ -2,6 +2,7 @@ import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
+import '../../theme/app_heading_style.dart';
 
 import 'package:Kelivo/core/services/haptics.dart';
 import 'package:Kelivo/desktop/desktop_context_menu.dart';
@@ -135,10 +136,12 @@ class _MobileActionSheet extends StatelessWidget {
                     if (title != null) ...[
                       Text(
                         title!,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: AppFontWeights.semibold,
-                          color: cs.onSurface.withValues(alpha: 0.7),
+                        style: appHeadingStyle(
+                          TextStyle(
+                            fontSize: 15,
+                            fontWeight: AppFontWeights.semibold,
+                            color: cs.onSurface.withValues(alpha: 0.7),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 8),

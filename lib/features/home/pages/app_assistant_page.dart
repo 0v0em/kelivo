@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/app_brand.dart';
 import '../../../core/models/reasoning_request.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/settings_provider.dart';
@@ -14,17 +13,20 @@ import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/model_error_guidance.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../core/services/haptics.dart';
+import '../../../core/services/scheduled_tasks_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/section_card.dart';
 import '../../backup/pages/backup_page.dart';
 import '../../provider/pages/providers_page.dart';
+import '../../scheduled_tasks/pages/scheduled_tasks_page.dart';
 import '../../settings/pages/display_settings_page.dart';
 import '../../settings/pages/settings_page.dart';
 import '../../settings/pages/tts_services_page.dart';
 import '../services/app_assistant_actions.dart';
 import '../utils/model_display_helper.dart';
 import '../widgets/assistant_entry_actions.dart';
+import '../widgets/conversation_rename_dialog.dart';
 
 class AppAssistantOverlay extends StatefulWidget {
   const AppAssistantOverlay({
@@ -450,14 +452,26 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
     _revealLatest();
   }
 
+  Future<void> _rename() async {
+    final settings = context.read<SettingsProvider>();
+    final name = await showRenameDialog(
+      context,
+      initial: settings.ryanAppAssistantName ?? '',
+      hint: AppLocalizations.of(context)!.ryanAppAssistant,
+    );
+    if (mounted && name != null) await settings.setRyanAppAssistantName(name);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
-    final assistantName = context.select<AssistantProvider, String>(
-      (provider) => provider.defaultAssistant?.name ?? AppBrand.name,
-    );
+    final assistantName =
+        context.select<SettingsProvider?, String?>(
+          (settings) => settings?.ryanAppAssistantName,
+        ) ??
+        l10n.ryanAppAssistant;
     final proposal = _proposal;
     final status = _busy
         ? _applying
@@ -494,7 +508,7 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
           borderRadius: BorderRadius.circular(24),
           clipBehavior: Clip.antiAlias,
           child: Tooltip(
-            message: l10n.ryanAppAssistant,
+            message: assistantName,
             child: InkWell(
               onTap: widget.onToggle,
               child: Padding(
@@ -537,7 +551,12 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
         builder: (context) => Stack(
           fit: StackFit.passthrough,
           children: [
-            _buildExpandedPanel(context, status ?? assistantName, avatar),
+            _buildExpandedPanel(
+              context,
+              status ?? assistantName,
+              avatar,
+              canRename: status == null,
+            ),
             for (final isTop in [true, false])
               Positioned(
                 top: isTop ? 0 : null,
@@ -582,8 +601,9 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
   Widget _buildExpandedPanel(
     BuildContext context,
     String title,
-    Widget avatar,
-  ) {
+    Widget avatar, {
+    required bool canRename,
+  }) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
@@ -606,13 +626,39 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
                 avatar,
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall,
+                  child: Tooltip(
+                    message: l10n.sideDrawerMenuRename,
+                    child: InkWell(
+                      onTap:
+                          canRename && context.read<SettingsProvider?>() != null
+                          ? _rename
+                          : null,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
+                if (ScheduledTasksService.supported)
+                  IosIconButton(
+                    icon: LucideIcons.clock400,
+                    minSize: 44,
+                    tooltip: l10n.scheduledTasksTitle,
+                    onTap: () {
+                      _focus.unfocus();
+                      Navigator.of(context).push<void>(
+                        MaterialPageRoute(
+                          builder: (_) => const ScheduledTasksPage(),
+                        ),
+                      );
+                    },
+                  ),
                 IosIconButton(
                   icon: LucideIcons.minus400,
                   minSize: 44,

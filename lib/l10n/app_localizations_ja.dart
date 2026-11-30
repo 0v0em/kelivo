@@ -19469,7 +19469,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ryanNoActiveModel => 'モデル未選択';
 
   @override
-  String get ryanAppAssistant => 'アプリ操作アシスタント';
+  String get ryanAppAssistant => 'Ryan';
 
   @override
   String get ryanAssistantIntro => 'Ryanで変更したいことを教えてください。';
@@ -19481,7 +19481,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ryanAssistantInput => 'Ryanに操作を依頼';
 
   @override
-  String get ryanAssistantSelectModel => 'アシスタントを使うにはチャットモデルを選んでください。';
+  String get ryanAssistantSelectModel => 'Ryan を使うにはチャットモデルを選んでください。';
 
   @override
   String get ryanAssistantUnsupported => 'この操作は利用できません。別の依頼をするか、設定を開いてください。';
@@ -19808,4 +19808,34 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get creationSuggestedResolution => '推奨解像度';
+
+  @override
+  String get ryanPersonalization => 'パーソナライズ';
+
+  @override
+  String get ryanBubbleBackground => '吹き出しの背景';
+
+  @override
+  String get ryanBubbleBackgroundReset => '吹き出しの背景をリセットしますか？';
+
+  @override
+  String get ryanConversationMyBubble => '自分の吹き出し';
+
+  @override
+  String get ryanConversationAssistantBubble => '相手の吹き出し';
+
+  @override
+  String get ryanConversationPersona => '相手のキャラクター設定';
+
+  @override
+  String get ryanConversationPersonaHint => 'このチャットでのアシスタントの役割や話し方を記入してください。';
+
+  @override
+  String get ryanAssistantPromptTitle => '回答のしかた';
+
+  @override
+  String get ryanAssistantPromptHelp => 'このアシスタントとのチャットに適用されます。変更は自動保存されます。';
+
+  @override
+  String get ryanAssistantPromptExample => '例：英語の練習相手になって、間違いを一つずつ直してください。';
 }

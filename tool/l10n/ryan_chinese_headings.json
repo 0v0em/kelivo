@@ -1,0 +1,594 @@
+{
+  "asrServicesEmptyTitle": [
+    "暂无识别服务",
+    "暫無辨識服務"
+  ],
+  "assistantConversationInjectionTitle": [
+    "本对话指令",
+    "本對話指令"
+  ],
+  "assistantConversationMcpTitle": [
+    "对话工具权限",
+    "對話工具權限"
+  ],
+  "assistantConversationSystemPromptTitle": [
+    "独立系统提示",
+    "獨立系統提示"
+  ],
+  "assistantEditAllowPastRecallTitle": [
+    "回忆历史对话",
+    "回憶歷史對話"
+  ],
+  "assistantEditContextMessagesTitle": [
+    "上下文条数",
+    "上下文筆數"
+  ],
+  "assistantEditManageMemoryTitle": [
+    "助手记忆",
+    "助手記憶"
+  ],
+  "assistantEditOrganizeFrequencyCustomTitle": [
+    "自定整理频率",
+    "自訂整理頻率"
+  ],
+  "assistantEditPageTitle": [
+    "助手",
+    "助手"
+  ],
+  "assistantEditPromptTimeVarDialogTitle": [
+    "时间变量提醒",
+    "時間變數提醒"
+  ],
+  "assistantEditRecentChatsSummaryFrequencyCustomTitle": [
+    "自定摘要频率",
+    "自訂摘要頻率"
+  ],
+  "assistantEditRecentChatsSwitchTitle": [
+    "参考聊天历史",
+    "參考聊天歷史"
+  ],
+  "assistantSettingsPageTitle": [
+    "助手",
+    "助手"
+  ],
+  "autoRetryStopKeywords": [
+    "停重试关键词",
+    "停重試關鍵詞"
+  ],
+  "backgroundFinishVisibility": [
+    "完成提示时长",
+    "完成提示時長"
+  ],
+  "backgroundPermissionsTitle": [
+    "系统权限",
+    "系統權限"
+  ],
+  "backupAutoEnableTitle": [
+    "定时自动备份",
+    "定時自動備份"
+  ],
+  "backupAutoRememberPasswordTitle": [
+    "本机记住密码",
+    "本機記住密碼"
+  ],
+  "backupPageForwardCompatTitle": [
+    "新版备份",
+    "新版備份"
+  ],
+  "backupPageScopeTitle": [
+    "备份导入范围",
+    "備份匯入範圍"
+  ],
+  "backupProgressListingRemote": [
+    "读取远端备份",
+    "讀取遠端備份"
+  ],
+  "backupProgressSkippedTitle": [
+    "部分内容跳过",
+    "部分內容略過"
+  ],
+  "backupRestoreDirectoryBlockedTitle": [
+    "等待目录释放",
+    "等待資料夾"
+  ],
+  "backupRestoreRolledBackTitle": [
+    "恢复已撤回",
+    "保留原有資料"
+  ],
+  "browserLoadFailed": [
+    "页面加载失败",
+    "頁面載入失敗"
+  ],
+  "browserOpenExternal": [
+    "在浏览器打开",
+    "用瀏覽器開啟"
+  ],
+  "browserUserAgent": [
+    "用户代理",
+    "使用者代理"
+  ],
+  "chatHistoryPageDeleteAllDialogTitle": [
+    "删除未置顶项",
+    "刪除未釘選項"
+  ],
+  "composerDraftConflictTitle": [
+    "已有聊天草稿",
+    "已有聊天草稿"
+  ],
+  "compressionCarryTitle": [
+    "保留用户原话",
+    "保留用戶原話"
+  ],
+  "compressionNativeTitle": [
+    "服务端压缩",
+    "伺服器端壓縮"
+  ],
+  "compressionSaveRecipe": [
+    "存为压缩方案",
+    "存成壓縮方案"
+  ],
+  "contextChangeTitle": [
+    "确认改动影响",
+    "確認變更影響"
+  ],
+  "contextImpactClearTitle": [
+    "撤销清空",
+    "撤銷清空"
+  ],
+  "contextImpactDeleteTitle": [
+    "删除压缩原文",
+    "刪除壓縮原文"
+  ],
+  "contextImpactEditTitle": [
+    "保存旧版摘要",
+    "儲存舊版摘要"
+  ],
+  "contextImpactSourceTitle": [
+    "编辑摘要原文",
+    "編輯摘要原文"
+  ],
+  "contextImpactUndoTitle": [
+    "撤销压缩",
+    "撤銷壓縮"
+  ],
+  "contextOperationsTitle": [
+    "上下文记录",
+    "上下文記錄"
+  ],
+  "conversationSearchIndexingTitle": [
+    "建立消息索引",
+    "建立訊息索引"
+  ],
+  "conversationSystemPromptTitle": [
+    "系统提示词",
+    "系統提示詞"
+  ],
+  "creationApiProtocol": [
+    "创作协议",
+    "創作協定"
+  ],
+  "creationDefaultEnhance": [
+    "增强提示模型",
+    "增強提示模型"
+  ],
+  "creationDisplayAndGames": [
+    "视图和游戏",
+    "檢視與遊戲"
+  ],
+  "creationEmptyTitle": [
+    "开始创作",
+    "開始創作"
+  ],
+  "creationExtraJson": [
+    "额外参数",
+    "額外參數"
+  ],
+  "creationNoModelTitle": [
+    "暂无创作模型",
+    "暫無創作模型"
+  ],
+  "creationOptionalTitle": [
+    "作品命名",
+    "作品命名"
+  ],
+  "creationPromptTitle": [
+    "提示词作标题",
+    "提示詞作標題"
+  ],
+  "creationStorageDate": [
+    "按日期清理",
+    "按日期清理"
+  ],
+  "databaseUpgradeTitle": [
+    "升级聊天库",
+    "升級聊天庫"
+  ],
+  "defaultModelPagePerChatModelTitle": [
+    "对话独立模型",
+    "對話獨立模型"
+  ],
+  "desktopAutostartHiddenTitle": [
+    "自启藏入托盘",
+    "自啟藏入托盤"
+  ],
+  "displaySettingsPageAutoCollapseCodeBlockLinesTitle": [
+    "代码折叠行数",
+    "程式摺疊行數"
+  ],
+  "displaySettingsPageAutoCollapseCodeBlockTitle": [
+    "自动折叠代码",
+    "自動摺疊程式"
+  ],
+  "displaySettingsPageChatBackgroundMaskTitle": [
+    "壁纸遮罩",
+    "桌布遮罩"
+  ],
+  "displaySettingsPageChatInputBackgroundOpacityTitle": [
+    "输入框透明度",
+    "輸入框透明度"
+  ],
+  "displaySettingsPageChatModelIconTitle": [
+    "列表模型图标",
+    "列表模型圖示"
+  ],
+  "displaySettingsPageCollapseLongUserMessagesCharsTitle": [
+    "长消息折叠",
+    "長訊息摺疊"
+  ],
+  "displaySettingsPageEditAssistantKeepThinkingToolCardsTitle": [
+    "编辑保留卡片",
+    "編輯保留卡片"
+  ],
+  "displaySettingsPageEnableMathTitle": [
+    "数学公式渲染",
+    "數學公式算繪"
+  ],
+  "displaySettingsPageEnterToSendTitle": [
+    "回车发送",
+    "換行鍵傳送"
+  ],
+  "displaySettingsPageForkKeepMessageVersionsTitle": [
+    "分支保留版本",
+    "分支保留版本"
+  ],
+  "displaySettingsPageHapticsOnGenerateTitle": [
+    "生成振动",
+    "生成震動"
+  ],
+  "displaySettingsPageHapticsOnListItemTapTitle": [
+    "列表点击振动",
+    "列表點擊震動"
+  ],
+  "displaySettingsPageHapticsOnSidebarTitle": [
+    "侧栏操作振动",
+    "側欄操作震動"
+  ],
+  "displaySettingsPageHideToolResultImagesTitle": [
+    "隐藏工具图片",
+    "隱藏工具圖片"
+  ],
+  "displaySettingsPageInsertSuggestionOnlyTitle": [
+    "建议仅填入",
+    "建議僅填入"
+  ],
+  "displaySettingsPageKeepAssistantListExpandedOnSidebarCloseTitle": [
+    "保留助手展开",
+    "保留助手展開"
+  ],
+  "displaySettingsPageKeepScreenOnDuringGenerationTitle": [
+    "生成时常亮",
+    "生成時常亮"
+  ],
+  "displaySettingsPageKeepSidebarOpenOnAssistantTapTitle": [
+    "选助手留侧栏",
+    "選助手留側欄"
+  ],
+  "displaySettingsPageKeepSidebarOpenOnTopicTapTitle": [
+    "选聊天留侧栏",
+    "選聊天留側欄"
+  ],
+  "displaySettingsPageLongPasteAsFileTitle": [
+    "长粘贴转文件",
+    "長貼上轉檔案"
+  ],
+  "displaySettingsPageMobileCodeBlockWrapTitle": [
+    "代码自动换行",
+    "程式自動換行"
+  ],
+  "displaySettingsPageNewChatAfterDeleteTitle": [
+    "删除后开新聊",
+    "刪除後開新聊"
+  ],
+  "displaySettingsPageNewChatOnAssistantSwitchTitle": [
+    "切助手开新聊",
+    "切助手開新聊"
+  ],
+  "displaySettingsPageNewChatOnLaunchTitle": [
+    "启动时开新聊",
+    "啟動時開新聊"
+  ],
+  "displaySettingsPageRegenerateDeleteTrailingMessagesTitle": [
+    "重生成删后文",
+    "重生成刪後文"
+  ],
+  "displaySettingsPageShowChatListDateTitle": [
+    "聊天列表日期",
+    "聊天清單日期"
+  ],
+  "displaySettingsPageShowModelNameTimestampTitle": [
+    "模型名加时间",
+    "模型名加時間"
+  ],
+  "displaySettingsPageShowModelTimestampTitle": [
+    "模型消息时间",
+    "模型訊息時間"
+  ],
+  "displaySettingsPageShowProducedFilesTitle": [
+    "回复文件卡片",
+    "回覆檔案卡片"
+  ],
+  "displaySettingsPageShowProviderInChatMessageTitle": [
+    "显示供应商",
+    "顯示供應商"
+  ],
+  "displaySettingsPageShowRegenerateConfirmDialogTitle": [
+    "重生成前确认",
+    "重生成前確認"
+  ],
+  "displaySettingsPageShowTokenStatsTitle": [
+    "用量统计",
+    "用量統計"
+  ],
+  "displaySettingsPageShowToolResultSummaryTitle": [
+    "工具结果摘要",
+    "工具結果摘要"
+  ],
+  "displaySettingsPageShowTotalTokensTitle": [
+    "整轮累计用量",
+    "整輪累計用量"
+  ],
+  "displaySettingsPageShowUserMessageActionsTitle": [
+    "用户消息操作",
+    "用戶訊息操作"
+  ],
+  "displaySettingsPageShowUserNameTimestampTitle": [
+    "用户名加时间",
+    "用戶名加時間"
+  ],
+  "displaySettingsPageShowUserTimestampTitle": [
+    "用户消息时间",
+    "用戶訊息時間"
+  ],
+  "displaySettingsPageTrayMinimizeOnCloseTitle": [
+    "关闭藏入托盘",
+    "關閉藏入托盤"
+  ],
+  "displaySettingsPageUseLegacyCodeBlockStyleTitle": [
+    "旧版代码块",
+    "舊版程式碼塊"
+  ],
+  "displaySettingsPageUseLegacyInlineCodeStyleTitle": [
+    "旧版行内代码",
+    "舊版行內程式"
+  ],
+  "displaySettingsPageUseNewAssistantAvatarUxTitle": [
+    "标题栏头像",
+    "標題列頭像"
+  ],
+  "genuiInvalidTitle": [
+    "界面显示失败",
+    "介面顯示失敗"
+  ],
+  "genuiMergeTitle": [
+    "合并当前草稿",
+    "合併目前草稿"
+  ],
+  "genuiReplaceTitle": [
+    "替换附带界面",
+    "取代附帶介面"
+  ],
+  "imageSettingsPageCompressTransparentTitle": [
+    "透明动图压缩",
+    "透明動圖壓縮"
+  ],
+  "imageSettingsPageMarkdownImageLinksTitle": [
+    "链接转图发送",
+    "連結轉圖傳送"
+  ],
+  "linuxHideTitleBarTitle": [
+    "隐藏标题栏",
+    "隱藏標題列"
+  ],
+  "localSnapshotAnnounceTitle": [
+    "备份完成提示",
+    "備份完成提示"
+  ],
+  "localSnapshotDeleteTitle": [
+    "删除备份副本",
+    "刪除備份副本"
+  ],
+  "localSnapshotRestoreTitle": [
+    "恢复备份副本",
+    "還原備份副本"
+  ],
+  "memoryAboutScopeTitle": [
+    "记忆可见范围",
+    "記憶可見範圍"
+  ],
+  "memoryEntryDeleteConfirmTitle": [
+    "删除此条记忆",
+    "刪除此筆記憶"
+  ],
+  "memoryEntrySwitchScopeConfirmTitle": [
+    "更改记忆范围",
+    "變更記憶範圍"
+  ],
+  "memoryOrphanConfirmTitle": [
+    "清理孤立记忆",
+    "清理孤立記憶"
+  ],
+  "memorySettingsInjectionMaxItemsCustomTitle": [
+    "自定注入条数",
+    "自訂注入筆數"
+  ],
+  "memorySettingsLegacyTitle": [
+    "旧记忆只读",
+    "舊記憶唯讀"
+  ],
+  "messageExportSheetShowThinkingAndToolCards": [
+    "思考与工具",
+    "思考與工具"
+  ],
+  "migrationFreshStartFailedTitle": [
+    "重置未完成",
+    "重設未完成"
+  ],
+  "migrationIntroTitle": [
+    "升级聊天存储",
+    "升級聊天儲存"
+  ],
+  "multiKeyPageDeleteErrorsConfirmTitle": [
+    "删除错误密钥",
+    "刪除錯誤金鑰"
+  ],
+  "phoneControlAssistantTitle": [
+    "开启助手工具",
+    "開啟助手工具"
+  ],
+  "phoneControlRestrictedTitle": [
+    "无障碍受限",
+    "無障礙受限"
+  ],
+  "providerDetailPagePromptCacheKeyTitle": [
+    "发送会话缓存",
+    "傳送對話快取"
+  ],
+  "providerGroupsOtherUngroupedOption": [
+    "其他未分组",
+    "其他未分組"
+  ],
+  "reasoningLevelCustomBudget": [
+    "自定思考预算",
+    "自訂思考預算"
+  ],
+  "recoveryEmptyDataTitle": [
+    "聊天记录为空",
+    "聊天記錄為空"
+  ],
+  "recoveryGuideTitle": [
+    "找回聊天记录",
+    "找回聊天記錄"
+  ],
+  "recoveryMissingDataTitle": [
+    "发现已有数据",
+    "發現既有資料"
+  ],
+  "recoveryProtectingTitle": [
+    "保护聊天库",
+    "保護聊天庫"
+  ],
+  "recoverySpaceTitle": [
+    "需要存储空间",
+    "需要儲存空間"
+  ],
+  "recoveryStorageFailureTitle": [
+    "检查存储状态",
+    "檢查儲存狀態"
+  ],
+  "recoveryStorageReadyTitle": [
+    "已转存到本机",
+    "已轉存至本機"
+  ],
+  "requestBudgetTitle": [
+    "图片请求预算",
+    "圖片請求預算"
+  ],
+  "searchServiceEditorDeleteTitle": [
+    "删除搜索服务",
+    "刪除搜尋服務"
+  ],
+  "searchServicesPageAutoTestTitle": [
+    "启动检测连接",
+    "啟動檢測連線"
+  ],
+  "settingsPageAssistant": [
+    "助手",
+    "助手"
+  ],
+  "shareProviderSheetTitle": [
+    "分享供应配置",
+    "分享供應設定"
+  ],
+  "sidePanelMoveTopicsLeft": [
+    "话题移回左侧",
+    "話題移回左側"
+  ],
+  "sidePanelPinned": [
+    "已固定",
+    "已釘選"
+  ],
+  "sidePanelRecentFiles": [
+    "最近输出附件",
+    "最近輸出附件"
+  ],
+  "sidePanelReopenTab": [
+    "重开关闭标签",
+    "重開關閉分頁"
+  ],
+  "startupRecoveryResetDialogTitle": [
+    "清空重新开始",
+    "清空重新開始"
+  ],
+  "startupRecoverySnapshotTitle": [
+    "从本地找回",
+    "從本機找回"
+  ],
+  "statsPageEmptyTitle": [
+    "暂无用量记录",
+    "暫無用量記錄"
+  ],
+  "statsPageReprice": [
+    "按现价重算",
+    "按現價重算"
+  ],
+  "textAttachmentReadLimitTitle": [
+    "文本读取上限",
+    "文字讀取上限"
+  ],
+  "themeAdvancedSettingsPageUseLayeredSheetTilesTitle": [
+    "弹窗分层",
+    "彈窗分層"
+  ],
+  "themeAdvancedSettingsPageUseLayeredSurfacesTitle": [
+    "分层配色实验",
+    "分層配色實驗"
+  ],
+  "tokenUsageDisplayTitle": [
+    "用量显示",
+    "用量顯示"
+  ],
+  "tokenUsageMultiRequest": [
+    "多次请求回复",
+    "多次請求回覆"
+  ],
+  "ttsSettingsAutoPlayTitle": [
+    "自动播放回复",
+    "自動播放回覆"
+  ],
+  "workspaceExternalMount": [
+    "挂载外部目录",
+    "掛載外部目錄"
+  ],
+  "workspaceFilesEmptyOutputs": [
+    "暂无文件输出",
+    "暫無檔案輸出"
+  ],
+  "workspaceMgmtImportProgressTitle": [
+    "正在导入目录",
+    "正在匯入目錄"
+  ],
+  "workspacesUnlinkTitle": [
+    "解除工作区",
+    "解除工作區"
+  ]
+}

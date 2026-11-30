@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:provider/provider.dart';
 
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/models/chat_input_data.dart';
 import 'package:Kelivo/core/models/composer_draft.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
@@ -45,6 +46,7 @@ void main() {
     List<ChatInputData>? submissions,
     ChatInputBarController? mediaController,
     Future<ChatInputSubmissionResult> Function(ChatInputData data)? onSend,
+    VoidCallback? onOpenTools,
   }) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
     await settings.loaded;
@@ -78,6 +80,7 @@ void main() {
                           controller: controller,
                           focusNode: focusNode,
                           mediaController: mediaController,
+                          onOpenTools: onOpenTools,
                           onExpandedChanged: expandedEvents.add,
                           onSend: (data) async {
                             submissions?.add(data);
@@ -100,6 +103,53 @@ void main() {
 
   double barHeight(WidgetTester tester) =>
       tester.getSize(find.byKey(barKey)).height;
+
+  testWidgets(
+    'Ryan tools menu opens above its button and keeps typing focus',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final controller = TextEditingController(text: 'Draft text');
+      addTearDown(controller.dispose);
+      var opens = 0;
+      await pumpBar(tester, controller, onOpenTools: () => opens++);
+      final editor = tester.widget<EditableText>(find.byType(EditableText));
+      editor.focusNode.requestFocus();
+      await tester.pumpAndSettle();
+      final bar = find.byKey(barKey);
+      final l10n = AppLocalizations.of(tester.element(bar))!;
+      final button = find.byTooltip(l10n.chatComposerMoreTools);
+      final originalBounds = tester.getRect(button);
+
+      Future<void> open() async {
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      final tools = find.text(l10n.chatInputBarToolsTooltip);
+      expect(tester.getBottomLeft(tools).dy, lessThan(originalBounds.top));
+      expect(
+        tester.getTopRight(tools).dx,
+        lessThanOrEqualTo(originalBounds.right),
+      );
+      expect(ModalRoute.of(tester.element(tools))!.barrierColor, isNull);
+      expect(editor.focusNode.hasFocus, isTrue);
+      await tester.tapAt(const Offset(12, 30));
+      await tester.pumpAndSettle();
+      expect(tools, findsNothing);
+      expect(tester.getRect(button), originalBounds);
+      expect(editor.focusNode.hasFocus, isTrue);
+      await open();
+      await tester.tap(tools);
+      await tester.pumpAndSettle();
+      expect(opens, 1);
+      expect(controller.text, 'Draft text');
+    },
+    skip: !AppBrand.isVio,
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   for (final draft in ['short', 'scrolling', 'long']) {
     testWidgets(

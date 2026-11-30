@@ -18786,7 +18786,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ryanNoActiveModel => '未选择模型';
 
   @override
-  String get ryanAppAssistant => '应用助手';
+  String get ryanAppAssistant => 'Ryan';
 
   @override
   String get ryanAssistantIntro => '告诉我你想在 Ryan 里改什么。';
@@ -18798,7 +18798,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ryanAssistantInput => '让 Ryan 帮你操作';
 
   @override
-  String get ryanAssistantSelectModel => '先选择一个聊天模型，再使用应用助手。';
+  String get ryanAssistantSelectModel => '先选择一个聊天模型，再使用 Ryan。';
 
   @override
   String get ryanAssistantUnsupported => '暂时无法执行这项操作。可以换个请求，或打开设置。';
@@ -19109,6 +19109,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creationSuggestedResolution => '建议分辨率';
+
+  @override
+  String get ryanPersonalization => '个性化';
+
+  @override
+  String get ryanBubbleBackground => '气泡背景';
+
+  @override
+  String get ryanBubbleBackgroundReset => '恢复默认聊天气泡背景？';
+
+  @override
+  String get ryanConversationMyBubble => '我的气泡';
+
+  @override
+  String get ryanConversationAssistantBubble => '对方气泡';
+
+  @override
+  String get ryanConversationPersona => '对方人设';
+
+  @override
+  String get ryanConversationPersonaHint => '写下你希望对方在这条聊天里扮演什么角色、怎么说话。';
+
+  @override
+  String get ryanAssistantPromptTitle => '怎么回答';
+
+  @override
+  String get ryanAssistantPromptHelp => '和这个助手聊天时，它都会参考这里的要求。改完会自动保存。';
+
+  @override
+  String get ryanAssistantPromptExample => '例如：当我的英语陪练，每次只纠正一个错误。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37893,7 +37923,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ryanNoActiveModel => '未选择模型';
 
   @override
-  String get ryanAppAssistant => '应用助手';
+  String get ryanAppAssistant => 'Ryan';
 
   @override
   String get ryanAssistantIntro => '告诉我你想在 Ryan 里改什么。';
@@ -37905,7 +37935,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ryanAssistantInput => '让 Ryan 帮你操作';
 
   @override
-  String get ryanAssistantSelectModel => '先选择一个聊天模型，再使用应用助手。';
+  String get ryanAssistantSelectModel => '先选择一个聊天模型，再使用 Ryan。';
 
   @override
   String get ryanAssistantUnsupported => '暂时无法执行这项操作。可以换个请求，或打开设置。';
@@ -38216,6 +38246,36 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get creationSuggestedResolution => '建议分辨率';
+
+  @override
+  String get ryanPersonalization => '个性化';
+
+  @override
+  String get ryanBubbleBackground => '气泡背景';
+
+  @override
+  String get ryanBubbleBackgroundReset => '恢复默认聊天气泡背景？';
+
+  @override
+  String get ryanConversationMyBubble => '我的气泡';
+
+  @override
+  String get ryanConversationAssistantBubble => '对方气泡';
+
+  @override
+  String get ryanConversationPersona => '对方人设';
+
+  @override
+  String get ryanConversationPersonaHint => '写下你希望对方在这条聊天里扮演什么角色、怎么说话。';
+
+  @override
+  String get ryanAssistantPromptTitle => '怎么回答';
+
+  @override
+  String get ryanAssistantPromptHelp => '和这个助手聊天时，它都会参考这里的要求。改完会自动保存。';
+
+  @override
+  String get ryanAssistantPromptExample => '例如：当我的英语陪练，每次只纠正一个错误。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -57069,7 +57129,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ryanNoActiveModel => '未選擇模型';
 
   @override
-  String get ryanAppAssistant => '應用助手';
+  String get ryanAppAssistant => 'Ryan';
 
   @override
   String get ryanAssistantIntro => '告訴我你想在 Ryan 裡改什麼。';
@@ -57081,7 +57141,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ryanAssistantInput => '請 Ryan 幫你操作';
 
   @override
-  String get ryanAssistantSelectModel => '請先選擇聊天模型，再使用應用助手。';
+  String get ryanAssistantSelectModel => '請先選擇聊天模型，再使用 Ryan。';
 
   @override
   String get ryanAssistantUnsupported => '暫時無法執行這項操作。請換個要求或開啟設定。';
@@ -57391,4 +57451,34 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creationSuggestedResolution => '建議解析度';
+
+  @override
+  String get ryanPersonalization => '個人化';
+
+  @override
+  String get ryanBubbleBackground => '氣泡背景';
+
+  @override
+  String get ryanBubbleBackgroundReset => '恢復預設聊天氣泡背景？';
+
+  @override
+  String get ryanConversationMyBubble => '我的氣泡';
+
+  @override
+  String get ryanConversationAssistantBubble => '對方氣泡';
+
+  @override
+  String get ryanConversationPersona => '對方人設';
+
+  @override
+  String get ryanConversationPersonaHint => '寫下你希望對方在這段聊天裡扮演什麼角色、怎麼說話。';
+
+  @override
+  String get ryanAssistantPromptTitle => '怎麼回答';
+
+  @override
+  String get ryanAssistantPromptHelp => '和這個助手聊天時，它都會參考這裡的要求。修改後會自動儲存。';
+
+  @override
+  String get ryanAssistantPromptExample => '例如：當我的英語陪練，每次只糾正一個錯誤。';
 }

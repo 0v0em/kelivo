@@ -10,6 +10,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 L10N = ROOT / 'lib/l10n'
 OUTPUT = L10N / 'app_brand_localizations.dart'
+RYAN_CHINESE_HEADINGS = Path(__file__).with_name('ryan_chinese_headings.json')
 
 
 def render():
@@ -26,6 +27,13 @@ def render():
     if missing:
         raise RuntimeError(f'Regenerate app localizations for {sorted(missing)}')
 
+    compact_headings = json.loads(RYAN_CHINESE_HEADINGS.read_text(encoding='utf-8'))
+    for key, values in compact_headings.items():
+        if key not in members or members[key]:
+            raise RuntimeError(f'Ryan heading {key} must use a string getter')
+        if len(values) != 2 or any(not 1 <= len(label) <= 6 for label in values):
+            raise RuntimeError(f'Ryan heading {key} must have two labels of 1–6 characters')
+
     locales = []
     imports = []
     for path in sorted(L10N.glob('app_localizations_*.dart')):
@@ -39,6 +47,7 @@ def render():
         "import 'package:flutter/foundation.dart';",
         "import 'package:flutter/widgets.dart';",
         "import '../core/app_brand.dart';",
+        "import '../utils/platform_utils.dart';",
         "import 'app_localizations.dart';",
         *imports,
         '',
@@ -70,8 +79,18 @@ def render():
             lines.append(f'  String {label}{signature} => AppBrand.displayText(super.{label}({arguments}));')
         else:
             lines.append(f'  String get {label} => AppBrand.displayText(super.{label});')
+    lines += ['}', '', 'mixin _RyanChineseHeadings on AppLocalizations {']
+    for key, (simplified, traditional) in sorted(compact_headings.items()):
+        lines += [
+            '  @override',
+            f'  String get {key} => !PlatformUtils.isMobileTarget ? super.{key} : '
+            f"localeName == 'zh_Hant' ? '{traditional}' : '{simplified}';",
+        ]
     lines += ['}', '']
-    lines += [f'class _Ryan{locale} extends AppLocalizations{locale} with _RyanNames {{}}' for locale in locales]
+    for locale in locales:
+        headings = ', _RyanChineseHeadings' if locale.startswith('Zh') else ''
+        lines.append(f'class _Ryan{locale} extends AppLocalizations{locale} '
+                     f'with _RyanNames{headings} {{}}')
     return subprocess.run(
         ['dart', 'format', '--stdin-name', str(OUTPUT)],
         input='\n'.join(lines) + '\n', text=True, capture_output=True, check=True,

@@ -1,3 +1,8 @@
+import 'package:Kelivo/core/models/conversation_appearance.dart';
+import 'package:Kelivo/core/models/conversation_prompt_settings.dart';
+import 'package:Kelivo/features/settings/pages/ryan_personalization_page.dart';
+import 'package:Kelivo/features/settings/widgets/custom_theme_widgets.dart';
+import 'package:Kelivo/utils/sandbox_path_resolver.dart';
 import 'package:Kelivo/desktop/hotkeys/hotkey_event_bus.dart';
 import 'package:Kelivo/desktop/desktop_settings_page.dart';
 import 'package:Kelivo/desktop/desktop_translate_page.dart';
@@ -144,7 +149,8 @@ class _AvatarGallery extends ImagePickerPlatform {
 enum _HomeScenario {
   selection,
   edit,
-  imageModels,
+  mediaModels,
+  personalization,
   avatars,
   turnNavigation,
   drawer,
@@ -156,7 +162,8 @@ void main() {
     (const Size(390, 844), _HomeScenario.selection),
     (const Size(800, 1100), _HomeScenario.selection),
     (const Size(390, 844), _HomeScenario.edit),
-    (const Size(390, 844), _HomeScenario.imageModels),
+    (const Size(390, 844), _HomeScenario.mediaModels),
+    (const Size(390, 844), _HomeScenario.personalization),
     (const Size(390, 844), _HomeScenario.avatars),
     (const Size(390, 844), _HomeScenario.turnNavigation),
     (const Size(390, 844), _HomeScenario.drawer),
@@ -167,8 +174,10 @@ void main() {
           'selection survives cancelled exports and deletion at $size, then exits on back',
         _HomeScenario.edit =>
           'Ryan phone right swipe cancels the message edit and restores the chat draft',
-        _HomeScenario.imageModels =>
-          'Ryan reopens the header image picker with the active image first',
+        _HomeScenario.mediaModels =>
+          'Ryan filters both header media pickers and puts the active model first',
+        _HomeScenario.personalization =>
+          'Ryan changes this chat’s wallpaper, bubble colors, and persona',
         _HomeScenario.avatars =>
           'Ryan chat avatars open the gallery and assistant settings offer a reset',
         _HomeScenario.turnNavigation =>
@@ -252,7 +261,7 @@ void main() {
             );
             await settings.setShowUserAvatar(true);
           }
-          if (scenario == _HomeScenario.imageModels) {
+          if (scenario == _HomeScenario.mediaModels) {
             const provider = 'picker-fixture';
             await settings.setProviderConfig(
               provider,
@@ -262,7 +271,13 @@ void main() {
                 enabled: true,
                 baseUrl: 'https://models.example.test/v1',
                 apiKey: 'fixture',
-                models: ['gpt-4o', 'gpt-image-1', 'gpt-image-2', 'sora-2'],
+                models: [
+                  'gpt-4o',
+                  'gpt-image-1',
+                  'gpt-image-2',
+                  'sora-2',
+                  'sora-2-pro',
+                ],
               ),
             );
             await settings.setCurrentModel(provider, 'gpt-4o');
@@ -419,11 +434,29 @@ void main() {
           find.byType(MessageListView),
         );
         if (scenario == _HomeScenario.drawer) {
+          final composer = find.descendant(
+            of: find.byType(ChatInputBar),
+            matching: find.byType(EditableText),
+          );
+          await tester.enterText(composer, 'Saved draft');
+          await _pumpUntil(
+            tester,
+            () => chat.composerDrafts!.hasDraft(
+              list.messages.single.conversationId,
+            ),
+          );
+          tester.widget<EditableText>(composer).focusNode.unfocus();
+          await tester.pumpAndSettle();
           final host = find.byType(InteractiveDrawer);
           final sidebar = find.byKey(const ValueKey('ryan-phone-sidebar'));
           final drawer = tester.widget<InteractiveDrawer>(host).controller!;
-          final chat = find.byType(MessageListView);
-          final chatLeft = tester.getTopLeft(chat).dx;
+          final timeline = find.byType(MessageListView);
+          final chatLeft = tester.getTopLeft(timeline).dx;
+          final backdrop = find.ancestor(
+            of: timeline,
+            matching: find.byType(ImageFiltered),
+          );
+          expect(tester.widget<ImageFiltered>(backdrop).enabled, isFalse);
           expect(sidebar, findsNothing);
           await tester.timedDragFrom(
             const Offset(24, 350),
@@ -433,17 +466,27 @@ void main() {
           await tester.pumpAndSettle();
           expect(drawer.isOpen, isTrue);
           expect(tester.getSize(sidebar).width, size.width);
-          expect(tester.getTopLeft(chat).dx, chatLeft);
-          expect(
-            find.descendant(of: sidebar, matching: find.byType(BackdropFilter)),
-            findsOneWidget,
-          );
+          expect(tester.getTopLeft(timeline).dx, chatLeft);
+          expect(tester.widget<ImageFiltered>(backdrop).enabled, isTrue);
           Finder label(String name) =>
               find.descendant(of: sidebar, matching: find.text(name));
           expect(label('聊天记录'), findsNothing);
+          expect(label('草稿'), findsNothing);
+          expect(
+            find.descendant(
+              of: sidebar,
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is Icon &&
+                    widget.icon == Lucide.Pencil &&
+                    widget.semanticLabel == '草稿',
+              ),
+            ),
+            findsOneWidget,
+          );
           expect(label('首页'), findsNothing);
           expect(label('更多'), findsNothing);
-          expect(label('应用助手').hitTestable(), findsOneWidget);
+          expect(label('Ryan').hitTestable(), findsOneWidget);
           expect(label('创作台').hitTestable(), findsOneWidget);
           expect(
             tester.getTopLeft(label('聊天')).dy,
@@ -476,10 +519,11 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(drawer.isClosed, isTrue);
+          expect(tester.widget<ImageFiltered>(backdrop).enabled, isFalse);
           expect(sidebar, findsNothing);
           drawer.open();
           await tester.pumpAndSettle();
-          await tester.tap(label('应用助手'));
+          await tester.tap(label('Ryan'));
           await _pumpUntil(tester, () => drawer.isClosed);
           expect(
             tester
@@ -487,10 +531,22 @@ void main() {
                 .expanded,
             isTrue,
           );
+          await tester.tap(find.text('Ryan'));
+          await tester.pumpAndSettle();
+          final rename = find.byType(AlertDialog);
+          await tester.enterText(
+            find.descendant(of: rename, matching: find.byType(TextFormField)),
+            '小鲸',
+          );
+          final l10n = AppLocalizations.of(tester.element(rename))!;
+          await tester.tap(find.text(l10n.sideDrawerOK));
+          await _pumpUntil(tester, () => settings.ryanAppAssistantName == '小鲸');
+          expect(find.text('小鲸'), findsOneWidget);
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
           drawer.open();
           await tester.pumpAndSettle();
+          expect(label('小鲸'), findsOneWidget);
           await tester.tap(label('创作台'));
           await _pumpUntil(tester, () => drawer.isClosed);
           expect(find.byType(MediaCreationPage), findsOneWidget);
@@ -500,6 +556,99 @@ void main() {
           await _pumpUntil(tester, () => drawer.isClosed);
           expect(find.byType(MediaCreationPage), findsNothing);
           expect(find.byType(ChatInputBar), findsOneWidget);
+          return;
+        }
+        if (scenario == _HomeScenario.personalization) {
+          final id = list.messages.single.conversationId;
+          final path = '${root.path}/wallpaper.png';
+          final other = (await tester.runAsync(() async {
+            await File(
+              path,
+            ).writeAsBytes(image.encodePng(image.Image(width: 30, height: 30)));
+            return chat.createConversation(title: 'Unchanged chat');
+          }))!;
+          final previous = ImagePickerPlatform.instance;
+          final gallery = _AvatarGallery(path);
+          ImagePickerPlatform.instance = gallery;
+          addTearDown(() => ImagePickerPlatform.instance = previous);
+
+          await tester.tap(find.text('Selection test'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Personalization'));
+          await tester.pumpAndSettle();
+          expect(find.byType(RyanPersonalizationPage), findsOneWidget);
+          Map<String, dynamic> extras() => chat.getConversation(id)!.extras;
+          await tester.tap(find.text('Chat Background'));
+          await _pumpUntil(
+            tester,
+            () => extras().containsKey(ConversationAppearance.wallpaperKey),
+          );
+          final stored = ConversationAppearance.fromExtras(extras()).wallpaper!;
+          expect(gallery.selections, 1);
+          expect(SandboxPathResolver.resolveForIo(stored), isNot(path));
+
+          Future<void> pickColor(
+            String title,
+            String key,
+            String hex,
+            int argb,
+          ) async {
+            await tester.tap(find.text(title));
+            await tester.pumpAndSettle();
+            final field = find.descendant(
+              of: find.byType(HsvColorPicker),
+              matching: find.byType(TextField),
+            );
+            await tester.enterText(field, hex);
+            await tester.testTextInput.receiveAction(TextInputAction.done);
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Save'));
+            await _pumpUntil(tester, () => extras()[key] == argb);
+          }
+
+          await pickColor(
+            'My bubble',
+            ConversationAppearance.userBubbleKey,
+            '#112233',
+            0xff112233,
+          );
+          await pickColor(
+            'Assistant bubble',
+            ConversationAppearance.assistantBubbleKey,
+            '#99AABB',
+            0xff99aabb,
+          );
+
+          await tester.tap(find.text('Assistant persona'));
+          await tester.pumpAndSettle();
+          final prompt = find.descendant(
+            of: find.byKey(const ValueKey('conversation-system-prompt-input')),
+            matching: find.byType(EditableText),
+          );
+          await tester.enterText(prompt, 'Answer as a friendly mentor.');
+          await tester.tap(find.text('Save'));
+          await _pumpUntil(
+            tester,
+            () =>
+                extras()[ConversationPromptSettings.personaKey] ==
+                'Answer as a friendly mentor.',
+          );
+          expect(
+            ConversationPromptSettings.fromExtras(
+              extras(),
+            ).effectiveSystemPrompt(assistants.currentAssistant),
+            contains('Answer as a friendly mentor.'),
+          );
+          expect(chat.getConversation(other.id)!.extras, isEmpty);
+
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          final appearance = tester
+              .element(find.byType(MessageListView))
+              .read<ConversationAppearance>();
+          expect(appearance.wallpaper, stored);
+          expect(appearance.userBubble, 0xff112233);
+          expect(appearance.assistantBubble, 0xff99aabb);
           return;
         }
         if (scenario == _HomeScenario.turnNavigation) {
@@ -597,7 +746,7 @@ void main() {
           return;
         }
         expect(list.messages, hasLength(1));
-        if (scenario == _HomeScenario.imageModels) {
+        if (scenario == _HomeScenario.mediaModels) {
           final composer = find.descendant(
             of: find.byType(ChatInputBar),
             matching: find.byType(EditableText),
@@ -610,7 +759,11 @@ void main() {
           Finder option(String name) =>
               find.descendant(of: sheet, matching: find.text(name));
 
-          Future<void> open(String active, String other) async {
+          Future<void> open(
+            String active,
+            String other, {
+            List<String> excluded = const ['sora-2', 'sora-2-pro'],
+          }) async {
             await _pumpUntil(tester, () => title(active).evaluate().isNotEmpty);
             expect(title('picker-fixture'), findsNothing);
             expect(title('·'), findsNothing);
@@ -619,8 +772,9 @@ void main() {
               tester,
               () => option(active).evaluate().isNotEmpty,
             );
-            expect(option('gpt-4o'), findsNothing);
-            expect(option('sora-2'), findsNothing);
+            for (final model in ['gpt-4o', ...excluded]) {
+              expect(option(model), findsNothing);
+            }
             expect(
               tester.getTopLeft(option(active)).dy,
               lessThan(tester.getTopLeft(option(other)).dy),
@@ -650,6 +804,36 @@ void main() {
           );
           await _pumpUntil(tester, () => title('gpt-4o').evaluate().isNotEmpty);
           expect(find.byTooltip('Create'), findsOneWidget);
+          await tester.tap(find.byTooltip('Create'));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.descendant(
+              of: find.byType(BottomSheet),
+              matching: find.byTooltip('Video'),
+            ),
+          );
+          const imageModels = ['gpt-image-1', 'gpt-image-2'];
+          await open('sora-2', 'sora-2-pro', excluded: imageModels);
+          await tester.tap(option('sora-2-pro'));
+          await _pumpUntil(tester, () => sheet.evaluate().isEmpty);
+          await open('sora-2-pro', 'sora-2', excluded: imageModels);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('Video'));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.descendant(
+              of: find.byType(BottomSheet),
+              matching: find.byTooltip('Video'),
+            ),
+          );
+          await _pumpUntil(tester, () => title('gpt-4o').evaluate().isNotEmpty);
+          expect(
+            chat
+                .getConversation(list.messages.single.conversationId)
+                ?.chatModelId,
+            'gpt-image-2',
+          );
           return;
         }
         if (scenario == _HomeScenario.edit) {

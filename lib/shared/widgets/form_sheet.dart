@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import '../../theme/app_heading_style.dart';
 
 import 'package:Kelivo/core/services/haptics.dart';
 import 'package:Kelivo/shared/widgets/ios_switch.dart';
@@ -94,9 +95,8 @@ class FormSheet extends StatelessWidget {
             Center(
               child: Text(
                 title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: AppFontWeights.semibold,
+                style: appHeadingStyle(
+                  TextStyle(fontSize: 16, fontWeight: AppFontWeights.semibold),
                 ),
               ),
             ),

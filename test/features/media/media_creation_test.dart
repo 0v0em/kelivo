@@ -73,7 +73,7 @@ final _videoProvider = ProviderConfig(
 
 void main() {
   testWidgets(
-    'Ryan suggests a resolution and accepts custom image dimensions',
+    'Ryan places adjustable resolution between aspect ratio and count',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -97,26 +97,29 @@ void main() {
           },
         ),
       );
-      await tester.pumpWidget(
-        ChangeNotifierProvider.value(
-          value: media,
-          child: const MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: SingleChildScrollView(child: CreationAdvancedOptions()),
-            ),
-          ),
-        ),
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Auto · 1 image'));
+      await tester.pumpAndSettle();
+      final ratio = find.text('Aspect ratio');
+      final resolution = find.text('Resolution');
+      final count = find.text('Image count');
+      expect(
+        tester.getTopLeft(ratio).dy,
+        lessThan(tester.getTopLeft(resolution).dy),
       );
-      expect(find.text('Suggested resolution'), findsOneWidget);
-      expect(find.text('Size'), findsNothing);
+      expect(
+        tester.getTopLeft(resolution).dy,
+        lessThan(tester.getTopLeft(count).dy),
+      );
+      expect(find.text('1024×1024'), findsOneWidget);
+      expect(find.text('1536×1024'), findsOneWidget);
       await tester.runAsync(() async {
-        media.selectRatio('3:2');
+        await tester.tap(find.text('1536×1024'));
         await media.preferences.flushPendingWrites();
       });
-      await tester.pump();
-      expect(find.text('1536x1024'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(media.parameters['size'], '1536x1024');
+      expect(media.ratioFor(null), '3:2');
 
       await tester.runAsync(() async {
         media.selectModel(
@@ -127,9 +130,35 @@ void main() {
         await media.preferences.flushPendingWrites();
       });
       await tester.pump();
-      expect(find.text('STANDARD'), findsOneWidget);
+      expect(find.text('1024×1024'), findsOneWidget);
+      expect(find.text('1536×1536'), findsOneWidget);
+      expect(find.text('2048×2048'), findsOneWidget);
+      expect(media.suggestedRatiosFor(null), [
+        'auto',
+        '1:1',
+        '9:16',
+        '3:4',
+        '4:3',
+        '16:9',
+      ]);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('2048×2048'));
+        await media.preferences.flushPendingWrites();
+      });
+      await tester.pumpAndSettle();
+      expect(media.customImageSize, '2048x2048');
+
+      await tester.runAsync(() async {
+        await tester.tap(find.text('16:9'));
+        await media.preferences.flushPendingWrites();
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('2048×2048'), findsNothing);
+      expect(find.text('2720×1536'), findsOneWidget);
+      expect(media.selectedImageSize, isNull);
+
       final dimensions = find.descendant(
-        of: find.byKey(const ValueKey('customImageSize')),
+        of: find.byType(CreationImageResolutionOptions),
         matching: find.byType(EditableText),
       );
       await tester.ensureVisible(dimensions);

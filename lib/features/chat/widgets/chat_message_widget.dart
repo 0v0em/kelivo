@@ -21,6 +21,7 @@ import 'response_truncation_notice.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'package:flutter/material.dart';
+import 'package:Kelivo/core/models/conversation_appearance.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/foundation.dart'
     show
@@ -3088,6 +3089,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     BorderRadius radius = BorderRadius.circular(16);
     final showBubble =
         isUser ||
+        context.watch<ConversationAppearance?>()?.assistantBubble != null ||
         context.select<SettingsProvider, bool>(
           (s) => s.ryanBubbleChat || s.assistantBodyBubbleVisible,
         );

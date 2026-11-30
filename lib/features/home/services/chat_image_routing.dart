@@ -226,6 +226,16 @@ ChatCreationRoute routeChatCreationMode(
     mode == MediaMode.image ? CreationModelSlot.image : CreationModelSlot.video,
   );
   final providers = settings.providerConfigs;
+  if (mode == MediaMode.video && preferred != null) {
+    final provider = providers[preferred.providerKey];
+    final model = provider == null
+        ? null
+        : resolveMediaModel(provider, preferred.modelId, mode);
+    if (model != null &&
+        chatMediaAcceptsReferences(model.capabilities, mode, referenceCount)) {
+      return (selection: (model: model, mode: mode), error: null);
+    }
+  }
   var hasMediaModel = false;
   for (final key in {
     ?current.providerKey,

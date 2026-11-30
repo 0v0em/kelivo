@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 /// Drawer placement side.
@@ -159,7 +160,7 @@ class InteractiveDrawer extends StatefulWidget {
   /// Tablet mode: persistent sidebar with slide+fade.
   final bool tabletMode;
 
-  /// Keep the main content in place underneath the sliding drawer.
+  /// Keep the main content in place and progressively blur it under the drawer.
   final bool overlaysContent;
 
   /// Material elevation for the drawer.
@@ -297,6 +298,15 @@ class _InteractiveDrawerState extends State<InteractiveDrawer>
       1.0,
     );
     final back = _anim.isDismissed ? widget.onClosedSwipeRight : null;
+    final content = RepaintBoundary(
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        hidden: widget.overlaysContent && _controllerProxy.isOpen,
+        child: widget.child,
+      ),
+    );
+    final blur = 23 * Curves.easeOutCubic.transform(_anim.value);
 
     return Transform.translate(
       offset: Offset(dx, 0),
@@ -327,16 +337,20 @@ class _InteractiveDrawerState extends State<InteractiveDrawer>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Move the transcript as one retained paint/semantics subtree.
-            // Its descendants keep local coordinates during drawer gestures.
-            RepaintBoundary(
-              child: Semantics(
-                container: true,
-                explicitChildNodes: true,
-                hidden: widget.overlaysContent && _controllerProxy.isOpen,
-                child: widget.child,
-              ),
-            ),
+            if (widget.overlaysContent)
+              ClipRect(
+                child: ImageFiltered(
+                  enabled: blur > 0,
+                  imageFilter: ui.ImageFilter.blur(
+                    sigmaX: blur,
+                    sigmaY: blur,
+                    tileMode: ui.TileMode.clamp,
+                  ),
+                  child: content,
+                ),
+              )
+            else
+              content,
             if (_anim.value > 0.0)
               IgnorePointer(
                 ignoring: !widget.barrierDismissible,
@@ -421,7 +435,12 @@ class _InteractiveDrawerState extends State<InteractiveDrawer>
               onTap: widget.enableDrawerTapToClose
                   ? (_controllerProxy.isOpen ? _controllerProxy.close : null)
                   : null,
-              child: drawerBody,
+              child: widget.overlaysContent
+                  ? Opacity(
+                      opacity: Curves.easeOut.transform(_anim.value),
+                      child: drawerBody,
+                    )
+                  : drawerBody,
             ),
           ),
         ),

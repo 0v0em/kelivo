@@ -32,6 +32,55 @@ import '../../../shared/widgets/ios_tactile.dart';
 import '../../../theme/app_font_weights.dart';
 import '../providers/media_creation_controller.dart';
 
+class CreationImageResolutionOptions extends StatelessWidget {
+  const CreationImageResolutionOptions({super.key, this.topicId});
+
+  final String? topicId;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<MediaCreationController>();
+    final sizes = state.imageSizeChoicesFor(topicId);
+    final custom = state.acceptsCustomImageSize;
+    if (sizes.isEmpty && !custom) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (sizes.isNotEmpty)
+          _Option(
+            label: l10n.creationResolution,
+            child: _Choices(
+              values: ['auto', ...sizes],
+              value: state.selectedImageSize,
+              display: (value) => value == 'auto'
+                  ? l10n.creationAuto
+                  : value.replaceFirst(RegExp(r'(?<=\d)[xX*](?=\d)'), '×'),
+              automatic: 'auto',
+              onChanged: state.selectImageSize,
+            ),
+          ),
+        if (custom)
+          _Option(
+            label:
+                '${l10n.modelSpecFormSourceCustom} · ${l10n.creationResolution}',
+            child: _OptionText(
+              key: ValueKey((state.model?.key, 'customImageSize')),
+              value: state.parameters['customImageSize']?.toString() ?? '',
+              hint: '1024 × 1024',
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9xX× ]')),
+                LengthLimitingTextInputFormatter(15),
+              ],
+              onChanged: (value) =>
+                  state.setParameter('customImageSize', value),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class CreationAdvancedOptions extends StatelessWidget {
   const CreationAdvancedOptions({super.key, this.topicId});
 
@@ -53,8 +102,14 @@ class CreationAdvancedOptions extends StatelessWidget {
         AppBrand.isVio &&
         PlatformUtils.isMobileTarget &&
         state.mode == MediaMode.image;
-    final usesPresets = ryanImage && state.usesRatioPresets(topicId);
-    final recommended = ryanImage ? state.recommendedImageSize(topicId) : null;
+    final sizes = ryanImage ? const <String>[] : caps.sizes;
+    final hasCommonOptions =
+        sizes.isNotEmpty ||
+        caps.qualities.isNotEmpty ||
+        caps.formats.isNotEmpty ||
+        caps.supportsTransparent ||
+        caps.supportsNegativePrompt ||
+        caps.supportsSeed;
 
     Widget choices(
       String key,
@@ -78,59 +133,24 @@ class CreationAdvancedOptions extends StatelessWidget {
       key: ValueKey(model.key),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.creationCommonOptions,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: AppFontWeights.semibold,
-            color: colors.onSurfaceVariant,
+        if (!ryanImage || hasCommonOptions) ...[
+          Text(
+            l10n.creationCommonOptions,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: AppFontWeights.semibold,
+              color: colors.onSurfaceVariant,
+            ),
           ),
-        ),
-        const SizedBox(height: 7),
-        if (caps.sizes.isEmpty &&
-            caps.qualities.isEmpty &&
-            caps.formats.isEmpty &&
-            !caps.supportsTransparent &&
-            !caps.supportsNegativePrompt &&
-            !caps.supportsSeed)
+          const SizedBox(height: 7),
+        ],
+        if (!ryanImage && !hasCommonOptions)
           Text(
             l10n.creationNoCommonOptions,
             style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
           ),
-        if (recommended != null)
-          _Option(
-            label: l10n.creationSuggestedResolution,
-            child: Text(
-              recommended,
-              style: TextStyle(color: colors.onSurfaceVariant),
-            ),
-          ),
-        if (!usesPresets && caps.sizes.isNotEmpty)
-          choices(
-            'size',
-            ryanImage ? l10n.creationResolution : l10n.creationImageSize,
-            [
-              if (ryanImage && !caps.sizes.contains('auto')) 'auto',
-              ...caps.sizes,
-            ],
-            (value) => value == 'auto' && ryanImage ? l10n.creationAuto : value,
-          ),
-        if (ryanImage && state.acceptsCustomImageSize)
-          _Option(
-            label:
-                '${l10n.modelSpecFormSourceCustom} · ${l10n.creationResolution}',
-            child: _OptionText(
-              key: const ValueKey('customImageSize'),
-              value: options['customImageSize']?.toString() ?? '',
-              hint: '1024 × 1024',
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9xX× ]')),
-                LengthLimitingTextInputFormatter(15),
-              ],
-              onChanged: (value) =>
-                  state.setParameter('customImageSize', value),
-            ),
-          ),
+        if (sizes.isNotEmpty)
+          choices('size', l10n.creationImageSize, sizes, (value) => value),
         if (caps.qualities.isNotEmpty)
           choices(
             'quality',

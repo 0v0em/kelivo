@@ -23727,7 +23727,7 @@
   },
   "creationResolution": "Resolution",
   "@creationResolution": {
-    "description": "Title of the resolution picker in the video creation composer."
+    "description": "Title of the resolution picker in the image and video creation composer."
   },
   "creationFirstLastFrame": "First and last frames",
   "@creationFirstLastFrame": {
@@ -25872,7 +25872,7 @@
   "@ryanNoActiveModel": {
     "description": "Ryan mobile chat navigation interface text. No model selected"
   },
-  "ryanAppAssistant": "App assistant",
+  "ryanAppAssistant": "Ryan",
   "@ryanAppAssistant": {
     "description": "Ryan mobile chat navigation interface text. App assistant"
   },
@@ -25888,7 +25888,7 @@
   "@ryanAssistantInput": {
     "description": "Ryan in-app assistant interface text. Ask Ryan to do something"
   },
-  "ryanAssistantSelectModel": "Select a chat model to use the app assistant.",
+  "ryanAssistantSelectModel": "Choose a chat model to use Ryan.",
   "@ryanAssistantSelectModel": {
     "description": "Ryan in-app assistant interface text. Select a chat model to use the app assistant."
   },
@@ -26296,5 +26296,45 @@
   "creationSuggestedResolution": "Suggested resolution",
   "@creationSuggestedResolution": {
     "description": "Label for the model and aspect ratio based resolution suggestion in the mobile image creation parameters."
+  },
+  "ryanPersonalization": "Personalization",
+  "ryanBubbleBackground": "Chat bubble background",
+  "ryanBubbleBackgroundReset": "Reset chat bubble backgrounds?",
+  "@ryanPersonalization": {
+    "description": "Title of the Ryan mobile settings page for chat wallpaper and bubble backgrounds."
+  },
+  "@ryanBubbleBackground": {
+    "description": "Ryan settings entry and editor title for the background of user and assistant chat bubbles."
+  },
+  "@ryanBubbleBackgroundReset": {
+    "description": "Confirmation question before restoring the chat bubble backgrounds to their default style."
+  },
+  "ryanConversationMyBubble": "My bubble",
+  "ryanConversationAssistantBubble": "Assistant bubble",
+  "ryanConversationPersona": "Assistant persona",
+  "ryanConversationPersonaHint": "Describe how the assistant should act in this chat.",
+  "@ryanConversationMyBubble": {
+    "description": "Conversation personalization row for selecting the background color of the user’s bubbles."
+  },
+  "@ryanConversationAssistantBubble": {
+    "description": "Conversation personalization row for selecting the background color of assistant bubbles."
+  },
+  "@ryanConversationPersona": {
+    "description": "Conversation personalization row and editor title for the assistant role and manner in this chat."
+  },
+  "@ryanConversationPersonaHint": {
+    "description": "Help text in the assistant persona editor explaining that the role and manner apply to the current conversation only."
+  },
+  "ryanAssistantPromptTitle": "How to reply",
+  "ryanAssistantPromptHelp": "These instructions apply whenever you chat with this assistant. Changes save automatically.",
+  "ryanAssistantPromptExample": "Example: Be my English coach. Correct one mistake at a time.",
+  "@ryanAssistantPromptTitle": {
+    "description": "Short heading for the reusable reply instructions on Ryan mobile’s assistant prompt tab."
+  },
+  "@ryanAssistantPromptHelp": {
+    "description": "Helper text describing the scope and automatic saving of an assistant’s reply instructions."
+  },
+  "@ryanAssistantPromptExample": {
+    "description": "Illustrative text in an empty assistant reply instructions field. The example teaches English."
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:Kelivo/core/models/conversation_appearance.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/theme/chat_bubble_style.dart';
 
@@ -9,6 +10,28 @@ import 'package:Kelivo/shared/markdown/markdown_surface_scope.dart';
 
 ({ChatMessageBackgroundStyle style, ChatBubbleStyleOverrides overrides})
 _chatSurfaceStyleSelection(BuildContext context, ChatBubbleStyleTarget target) {
+  final appearance = context.watch<ConversationAppearance?>();
+  final bubble = switch (target) {
+    ChatBubbleStyleTarget.user => appearance?.userBubble,
+    ChatBubbleStyleTarget.assistant => appearance?.assistantBubble,
+    ChatBubbleStyleTarget.thinkingToolCard => null,
+  };
+  if (bubble != null) {
+    final background = Color(bubble);
+    final foreground =
+        ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+        ? Colors.white
+        : Colors.black;
+    return (
+      style: ChatMessageBackgroundStyle.solid,
+      overrides: ChatBubbleStyleOverrides(
+        backgroundArgbLight: bubble,
+        backgroundArgbDark: bubble,
+        textArgbLight: foreground.toARGB32(),
+        textArgbDark: foreground.toARGB32(),
+      ),
+    );
+  }
   try {
     return context.select<
       SettingsProvider,

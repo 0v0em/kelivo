@@ -32012,7 +32012,7 @@ abstract class AppLocalizations {
   /// **'{seconds, plural, one{1 second} other{{seconds} seconds}}'**
   String creationDurationSeconds(int seconds);
 
-  /// Title of the resolution picker in the video creation composer.
+  /// Title of the resolution picker in the image and video creation composer.
   ///
   /// In en, this message translates to:
   /// **'Resolution'**
@@ -34751,7 +34751,7 @@ abstract class AppLocalizations {
   /// Ryan mobile chat navigation interface text. App assistant
   ///
   /// In en, this message translates to:
-  /// **'App assistant'**
+  /// **'Ryan'**
   String get ryanAppAssistant;
 
   /// Ryan in-app assistant interface text. Tell me what you want to change in Ryan.
@@ -34775,7 +34775,7 @@ abstract class AppLocalizations {
   /// Ryan in-app assistant interface text. Select a chat model to use the app assistant.
   ///
   /// In en, this message translates to:
-  /// **'Select a chat model to use the app assistant.'**
+  /// **'Choose a chat model to use Ryan.'**
   String get ryanAssistantSelectModel;
 
   /// Ryan in-app assistant interface text. This action is unavailable. Try another request or open Settings.
@@ -35377,6 +35377,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Suggested resolution'**
   String get creationSuggestedResolution;
+
+  /// Title of the Ryan mobile settings page for chat wallpaper and bubble backgrounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Personalization'**
+  String get ryanPersonalization;
+
+  /// Ryan settings entry and editor title for the background of user and assistant chat bubbles.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat bubble background'**
+  String get ryanBubbleBackground;
+
+  /// Confirmation question before restoring the chat bubble backgrounds to their default style.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset chat bubble backgrounds?'**
+  String get ryanBubbleBackgroundReset;
+
+  /// Conversation personalization row for selecting the background color of the user’s bubbles.
+  ///
+  /// In en, this message translates to:
+  /// **'My bubble'**
+  String get ryanConversationMyBubble;
+
+  /// Conversation personalization row for selecting the background color of assistant bubbles.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant bubble'**
+  String get ryanConversationAssistantBubble;
+
+  /// Conversation personalization row and editor title for the assistant role and manner in this chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant persona'**
+  String get ryanConversationPersona;
+
+  /// Help text in the assistant persona editor explaining that the role and manner apply to the current conversation only.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe how the assistant should act in this chat.'**
+  String get ryanConversationPersonaHint;
+
+  /// Short heading for the reusable reply instructions on Ryan mobile’s assistant prompt tab.
+  ///
+  /// In en, this message translates to:
+  /// **'How to reply'**
+  String get ryanAssistantPromptTitle;
+
+  /// Helper text describing the scope and automatic saving of an assistant’s reply instructions.
+  ///
+  /// In en, this message translates to:
+  /// **'These instructions apply whenever you chat with this assistant. Changes save automatically.'**
+  String get ryanAssistantPromptHelp;
+
+  /// Illustrative text in an empty assistant reply instructions field. The example teaches English.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: Be my English coach. Correct one mistake at a time.'**
+  String get ryanAssistantPromptExample;
 }
 
 class _AppLocalizationsDelegate

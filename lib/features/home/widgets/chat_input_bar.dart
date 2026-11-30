@@ -3464,6 +3464,95 @@ class _ChatInputBarState extends State<ChatInputBar>
     return (images: images, docs: docs);
   }
 
+  Future<void> _openPhoneToolsMenu(
+    BuildContext context,
+    List<DesktopContextMenuItem> items,
+  ) async {
+    if (items.isEmpty) return;
+    final overlay = Navigator.of(context).overlay?.context.findRenderObject();
+    if (overlay is! RenderBox) return;
+    final colors = Theme.of(context).colorScheme;
+    final itemHeight = math.max(
+      46.0,
+      MediaQuery.textScalerOf(context).scale(20) + 16,
+    );
+    final menuHeight = itemHeight * items.length + 8;
+    RelativeRect? position;
+    final selected = await showMenu<DesktopContextMenuItem>(
+      context: context,
+      requestFocus: false,
+      semanticLabel: AppLocalizations.of(context)!.chatComposerMoreTools,
+      color: context.overlaySurface,
+      elevation: 4,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      menuPadding: const EdgeInsets.symmetric(vertical: 4),
+      constraints: const BoxConstraints(minWidth: 142, maxWidth: 248),
+      popUpAnimationStyle: const AnimationStyle(
+        duration: Duration(milliseconds: 170),
+        reverseDuration: Duration(milliseconds: 120),
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      ),
+      positionBuilder: (menuContext, bounds) {
+        final anchor = _leftOverflowAnchorKey.currentContext
+            ?.findRenderObject();
+        if (anchor is RenderBox && anchor.attached && anchor.hasSize) {
+          final topLeft = anchor.localToGlobal(Offset.zero, ancestor: overlay);
+          final rect = topLeft & anchor.size;
+          const gap = 6.0;
+          final top = rect.top - menuHeight - gap;
+          position = RelativeRect.fromSize(
+            Rect.fromLTWH(
+              rect.left,
+              top >= MediaQuery.paddingOf(menuContext).top
+                  ? top
+                  : rect.bottom + gap,
+              rect.width,
+              menuHeight,
+            ),
+            bounds.biggest,
+          );
+        }
+        return position ?? RelativeRect.fill;
+      },
+      items: [
+        for (final item in items)
+          PopupMenuItem(
+            value: item,
+            enabled: item.onTap != null,
+            height: itemHeight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (item.svgAsset case final asset?)
+                  SvgPicture.asset(
+                    asset,
+                    width: 18,
+                    height: 18,
+                    colorFilter: ColorFilter.mode(
+                      colors.onSurface,
+                      BlendMode.srcIn,
+                    ),
+                  )
+                else
+                  Icon(item.icon, size: 18, color: colors.onSurface),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+    if (mounted) selected?.onTap?.call();
+  }
+
   Widget _buildResponsiveLeftActions(
     BuildContext context, {
     bool phone = false,
@@ -4094,7 +4183,9 @@ class _ChatInputBarState extends State<ChatInputBar>
                         widget.toolsActive
                   ? Theme.of(context).colorScheme.primary
                   : null,
-              onTap: () => openOverflow(menuItems),
+              onTap: AppBrand.isVio
+                  ? () => _openPhoneToolsMenu(context, menuItems)
+                  : () => openOverflow(menuItems),
             ),
           );
         }

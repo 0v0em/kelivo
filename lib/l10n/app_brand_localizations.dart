@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import '../core/app_brand.dart';
+import '../utils/platform_utils.dart';
 import 'app_localizations.dart';
 import 'app_localizations_en.dart';
 import 'app_localizations_ja.dart';
@@ -352,9 +353,957 @@ mixin _RyanNames on AppLocalizations {
       AppBrand.displayText(super.workspaceExternalStorageMessage);
 }
 
-class _RyanZhHans extends AppLocalizationsZhHans with _RyanNames {}
+mixin _RyanChineseHeadings on AppLocalizations {
+  @override
+  String get asrServicesEmptyTitle => !PlatformUtils.isMobileTarget
+      ? super.asrServicesEmptyTitle
+      : localeName == 'zh_Hant'
+      ? '暫無辨識服務'
+      : '暂无识别服务';
+  @override
+  String get assistantConversationInjectionTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.assistantConversationInjectionTitle
+      : localeName == 'zh_Hant'
+      ? '本對話指令'
+      : '本对话指令';
+  @override
+  String get assistantConversationMcpTitle => !PlatformUtils.isMobileTarget
+      ? super.assistantConversationMcpTitle
+      : localeName == 'zh_Hant'
+      ? '對話工具權限'
+      : '对话工具权限';
+  @override
+  String get assistantConversationSystemPromptTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.assistantConversationSystemPromptTitle
+      : localeName == 'zh_Hant'
+      ? '獨立系統提示'
+      : '独立系统提示';
+  @override
+  String get assistantEditAllowPastRecallTitle => !PlatformUtils.isMobileTarget
+      ? super.assistantEditAllowPastRecallTitle
+      : localeName == 'zh_Hant'
+      ? '回憶歷史對話'
+      : '回忆历史对话';
+  @override
+  String get assistantEditContextMessagesTitle => !PlatformUtils.isMobileTarget
+      ? super.assistantEditContextMessagesTitle
+      : localeName == 'zh_Hant'
+      ? '上下文筆數'
+      : '上下文条数';
+  @override
+  String get assistantEditManageMemoryTitle => !PlatformUtils.isMobileTarget
+      ? super.assistantEditManageMemoryTitle
+      : localeName == 'zh_Hant'
+      ? '助手記憶'
+      : '助手记忆';
+  @override
+  String get assistantEditOrganizeFrequencyCustomTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.assistantEditOrganizeFrequencyCustomTitle
+      : localeName == 'zh_Hant'
+      ? '自訂整理頻率'
+      : '自定整理频率';
+  @override
+  String get assistantEditPageTitle => !PlatformUtils.isMobileTarget
+      ? super.assistantEditPageTitle
+      : localeName == 'zh_Hant'
+      ? '助手'
+      : '助手';
+  @override
+  String get assistantEditPromptTimeVarDialogTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.assistantEditPromptTimeVarDialogTitle
+      : localeName == 'zh_Hant'
+      ? '時間變數提醒'
+      : '时间变量提醒';
+  @override
+  String get assistantEditRecentChatsSummaryFrequencyCustomTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.assistantEditRecentChatsSummaryFrequencyCustomTitle
+      : localeName == 'zh_Hant'
+      ? '自訂摘要頻率'
+      : '自定摘要频率';
+  @override
+  String get assistantEditRecentChatsSwitchTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.assistantEditRecentChatsSwitchTitle
+      : localeName == 'zh_Hant'
+      ? '參考聊天歷史'
+      : '参考聊天历史';
+  @override
+  String get assistantSettingsPageTitle => !PlatformUtils.isMobileTarget
+      ? super.assistantSettingsPageTitle
+      : localeName == 'zh_Hant'
+      ? '助手'
+      : '助手';
+  @override
+  String get autoRetryStopKeywords => !PlatformUtils.isMobileTarget
+      ? super.autoRetryStopKeywords
+      : localeName == 'zh_Hant'
+      ? '停重試關鍵詞'
+      : '停重试关键词';
+  @override
+  String get backgroundFinishVisibility => !PlatformUtils.isMobileTarget
+      ? super.backgroundFinishVisibility
+      : localeName == 'zh_Hant'
+      ? '完成提示時長'
+      : '完成提示时长';
+  @override
+  String get backgroundPermissionsTitle => !PlatformUtils.isMobileTarget
+      ? super.backgroundPermissionsTitle
+      : localeName == 'zh_Hant'
+      ? '系統權限'
+      : '系统权限';
+  @override
+  String get backupAutoEnableTitle => !PlatformUtils.isMobileTarget
+      ? super.backupAutoEnableTitle
+      : localeName == 'zh_Hant'
+      ? '定時自動備份'
+      : '定时自动备份';
+  @override
+  String get backupAutoRememberPasswordTitle => !PlatformUtils.isMobileTarget
+      ? super.backupAutoRememberPasswordTitle
+      : localeName == 'zh_Hant'
+      ? '本機記住密碼'
+      : '本机记住密码';
+  @override
+  String get backupPageForwardCompatTitle => !PlatformUtils.isMobileTarget
+      ? super.backupPageForwardCompatTitle
+      : localeName == 'zh_Hant'
+      ? '新版備份'
+      : '新版备份';
+  @override
+  String get backupPageScopeTitle => !PlatformUtils.isMobileTarget
+      ? super.backupPageScopeTitle
+      : localeName == 'zh_Hant'
+      ? '備份匯入範圍'
+      : '备份导入范围';
+  @override
+  String get backupProgressListingRemote => !PlatformUtils.isMobileTarget
+      ? super.backupProgressListingRemote
+      : localeName == 'zh_Hant'
+      ? '讀取遠端備份'
+      : '读取远端备份';
+  @override
+  String get backupProgressSkippedTitle => !PlatformUtils.isMobileTarget
+      ? super.backupProgressSkippedTitle
+      : localeName == 'zh_Hant'
+      ? '部分內容略過'
+      : '部分内容跳过';
+  @override
+  String get backupRestoreDirectoryBlockedTitle => !PlatformUtils.isMobileTarget
+      ? super.backupRestoreDirectoryBlockedTitle
+      : localeName == 'zh_Hant'
+      ? '等待資料夾'
+      : '等待目录释放';
+  @override
+  String get backupRestoreRolledBackTitle => !PlatformUtils.isMobileTarget
+      ? super.backupRestoreRolledBackTitle
+      : localeName == 'zh_Hant'
+      ? '保留原有資料'
+      : '恢复已撤回';
+  @override
+  String get browserLoadFailed => !PlatformUtils.isMobileTarget
+      ? super.browserLoadFailed
+      : localeName == 'zh_Hant'
+      ? '頁面載入失敗'
+      : '页面加载失败';
+  @override
+  String get browserOpenExternal => !PlatformUtils.isMobileTarget
+      ? super.browserOpenExternal
+      : localeName == 'zh_Hant'
+      ? '用瀏覽器開啟'
+      : '在浏览器打开';
+  @override
+  String get browserUserAgent => !PlatformUtils.isMobileTarget
+      ? super.browserUserAgent
+      : localeName == 'zh_Hant'
+      ? '使用者代理'
+      : '用户代理';
+  @override
+  String get chatHistoryPageDeleteAllDialogTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.chatHistoryPageDeleteAllDialogTitle
+      : localeName == 'zh_Hant'
+      ? '刪除未釘選項'
+      : '删除未置顶项';
+  @override
+  String get composerDraftConflictTitle => !PlatformUtils.isMobileTarget
+      ? super.composerDraftConflictTitle
+      : localeName == 'zh_Hant'
+      ? '已有聊天草稿'
+      : '已有聊天草稿';
+  @override
+  String get compressionCarryTitle => !PlatformUtils.isMobileTarget
+      ? super.compressionCarryTitle
+      : localeName == 'zh_Hant'
+      ? '保留用戶原話'
+      : '保留用户原话';
+  @override
+  String get compressionNativeTitle => !PlatformUtils.isMobileTarget
+      ? super.compressionNativeTitle
+      : localeName == 'zh_Hant'
+      ? '伺服器端壓縮'
+      : '服务端压缩';
+  @override
+  String get compressionSaveRecipe => !PlatformUtils.isMobileTarget
+      ? super.compressionSaveRecipe
+      : localeName == 'zh_Hant'
+      ? '存成壓縮方案'
+      : '存为压缩方案';
+  @override
+  String get contextChangeTitle => !PlatformUtils.isMobileTarget
+      ? super.contextChangeTitle
+      : localeName == 'zh_Hant'
+      ? '確認變更影響'
+      : '确认改动影响';
+  @override
+  String get contextImpactClearTitle => !PlatformUtils.isMobileTarget
+      ? super.contextImpactClearTitle
+      : localeName == 'zh_Hant'
+      ? '撤銷清空'
+      : '撤销清空';
+  @override
+  String get contextImpactDeleteTitle => !PlatformUtils.isMobileTarget
+      ? super.contextImpactDeleteTitle
+      : localeName == 'zh_Hant'
+      ? '刪除壓縮原文'
+      : '删除压缩原文';
+  @override
+  String get contextImpactEditTitle => !PlatformUtils.isMobileTarget
+      ? super.contextImpactEditTitle
+      : localeName == 'zh_Hant'
+      ? '儲存舊版摘要'
+      : '保存旧版摘要';
+  @override
+  String get contextImpactSourceTitle => !PlatformUtils.isMobileTarget
+      ? super.contextImpactSourceTitle
+      : localeName == 'zh_Hant'
+      ? '編輯摘要原文'
+      : '编辑摘要原文';
+  @override
+  String get contextImpactUndoTitle => !PlatformUtils.isMobileTarget
+      ? super.contextImpactUndoTitle
+      : localeName == 'zh_Hant'
+      ? '撤銷壓縮'
+      : '撤销压缩';
+  @override
+  String get contextOperationsTitle => !PlatformUtils.isMobileTarget
+      ? super.contextOperationsTitle
+      : localeName == 'zh_Hant'
+      ? '上下文記錄'
+      : '上下文记录';
+  @override
+  String get conversationSearchIndexingTitle => !PlatformUtils.isMobileTarget
+      ? super.conversationSearchIndexingTitle
+      : localeName == 'zh_Hant'
+      ? '建立訊息索引'
+      : '建立消息索引';
+  @override
+  String get conversationSystemPromptTitle => !PlatformUtils.isMobileTarget
+      ? super.conversationSystemPromptTitle
+      : localeName == 'zh_Hant'
+      ? '系統提示詞'
+      : '系统提示词';
+  @override
+  String get creationApiProtocol => !PlatformUtils.isMobileTarget
+      ? super.creationApiProtocol
+      : localeName == 'zh_Hant'
+      ? '創作協定'
+      : '创作协议';
+  @override
+  String get creationDefaultEnhance => !PlatformUtils.isMobileTarget
+      ? super.creationDefaultEnhance
+      : localeName == 'zh_Hant'
+      ? '增強提示模型'
+      : '增强提示模型';
+  @override
+  String get creationDisplayAndGames => !PlatformUtils.isMobileTarget
+      ? super.creationDisplayAndGames
+      : localeName == 'zh_Hant'
+      ? '檢視與遊戲'
+      : '视图和游戏';
+  @override
+  String get creationEmptyTitle => !PlatformUtils.isMobileTarget
+      ? super.creationEmptyTitle
+      : localeName == 'zh_Hant'
+      ? '開始創作'
+      : '开始创作';
+  @override
+  String get creationExtraJson => !PlatformUtils.isMobileTarget
+      ? super.creationExtraJson
+      : localeName == 'zh_Hant'
+      ? '額外參數'
+      : '额外参数';
+  @override
+  String get creationNoModelTitle => !PlatformUtils.isMobileTarget
+      ? super.creationNoModelTitle
+      : localeName == 'zh_Hant'
+      ? '暫無創作模型'
+      : '暂无创作模型';
+  @override
+  String get creationOptionalTitle => !PlatformUtils.isMobileTarget
+      ? super.creationOptionalTitle
+      : localeName == 'zh_Hant'
+      ? '作品命名'
+      : '作品命名';
+  @override
+  String get creationPromptTitle => !PlatformUtils.isMobileTarget
+      ? super.creationPromptTitle
+      : localeName == 'zh_Hant'
+      ? '提示詞作標題'
+      : '提示词作标题';
+  @override
+  String get creationStorageDate => !PlatformUtils.isMobileTarget
+      ? super.creationStorageDate
+      : localeName == 'zh_Hant'
+      ? '按日期清理'
+      : '按日期清理';
+  @override
+  String get databaseUpgradeTitle => !PlatformUtils.isMobileTarget
+      ? super.databaseUpgradeTitle
+      : localeName == 'zh_Hant'
+      ? '升級聊天庫'
+      : '升级聊天库';
+  @override
+  String get defaultModelPagePerChatModelTitle => !PlatformUtils.isMobileTarget
+      ? super.defaultModelPagePerChatModelTitle
+      : localeName == 'zh_Hant'
+      ? '對話獨立模型'
+      : '对话独立模型';
+  @override
+  String get desktopAutostartHiddenTitle => !PlatformUtils.isMobileTarget
+      ? super.desktopAutostartHiddenTitle
+      : localeName == 'zh_Hant'
+      ? '自啟藏入托盤'
+      : '自启藏入托盘';
+  @override
+  String get displaySettingsPageAutoCollapseCodeBlockLinesTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageAutoCollapseCodeBlockLinesTitle
+      : localeName == 'zh_Hant'
+      ? '程式摺疊行數'
+      : '代码折叠行数';
+  @override
+  String get displaySettingsPageAutoCollapseCodeBlockTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageAutoCollapseCodeBlockTitle
+      : localeName == 'zh_Hant'
+      ? '自動摺疊程式'
+      : '自动折叠代码';
+  @override
+  String get displaySettingsPageChatBackgroundMaskTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageChatBackgroundMaskTitle
+      : localeName == 'zh_Hant'
+      ? '桌布遮罩'
+      : '壁纸遮罩';
+  @override
+  String get displaySettingsPageChatInputBackgroundOpacityTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageChatInputBackgroundOpacityTitle
+      : localeName == 'zh_Hant'
+      ? '輸入框透明度'
+      : '输入框透明度';
+  @override
+  String get displaySettingsPageChatModelIconTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageChatModelIconTitle
+      : localeName == 'zh_Hant'
+      ? '列表模型圖示'
+      : '列表模型图标';
+  @override
+  String get displaySettingsPageCollapseLongUserMessagesCharsTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageCollapseLongUserMessagesCharsTitle
+      : localeName == 'zh_Hant'
+      ? '長訊息摺疊'
+      : '长消息折叠';
+  @override
+  String get displaySettingsPageEditAssistantKeepThinkingToolCardsTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageEditAssistantKeepThinkingToolCardsTitle
+      : localeName == 'zh_Hant'
+      ? '編輯保留卡片'
+      : '编辑保留卡片';
+  @override
+  String get displaySettingsPageEnableMathTitle => !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageEnableMathTitle
+      : localeName == 'zh_Hant'
+      ? '數學公式算繪'
+      : '数学公式渲染';
+  @override
+  String get displaySettingsPageEnterToSendTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageEnterToSendTitle
+      : localeName == 'zh_Hant'
+      ? '換行鍵傳送'
+      : '回车发送';
+  @override
+  String get displaySettingsPageForkKeepMessageVersionsTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageForkKeepMessageVersionsTitle
+      : localeName == 'zh_Hant'
+      ? '分支保留版本'
+      : '分支保留版本';
+  @override
+  String get displaySettingsPageHapticsOnGenerateTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageHapticsOnGenerateTitle
+      : localeName == 'zh_Hant'
+      ? '生成震動'
+      : '生成振动';
+  @override
+  String get displaySettingsPageHapticsOnListItemTapTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageHapticsOnListItemTapTitle
+      : localeName == 'zh_Hant'
+      ? '列表點擊震動'
+      : '列表点击振动';
+  @override
+  String get displaySettingsPageHapticsOnSidebarTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageHapticsOnSidebarTitle
+      : localeName == 'zh_Hant'
+      ? '側欄操作震動'
+      : '侧栏操作振动';
+  @override
+  String get displaySettingsPageHideToolResultImagesTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageHideToolResultImagesTitle
+      : localeName == 'zh_Hant'
+      ? '隱藏工具圖片'
+      : '隐藏工具图片';
+  @override
+  String get displaySettingsPageInsertSuggestionOnlyTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageInsertSuggestionOnlyTitle
+      : localeName == 'zh_Hant'
+      ? '建議僅填入'
+      : '建议仅填入';
+  @override
+  String get displaySettingsPageKeepAssistantListExpandedOnSidebarCloseTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageKeepAssistantListExpandedOnSidebarCloseTitle
+      : localeName == 'zh_Hant'
+      ? '保留助手展開'
+      : '保留助手展开';
+  @override
+  String get displaySettingsPageKeepScreenOnDuringGenerationTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageKeepScreenOnDuringGenerationTitle
+      : localeName == 'zh_Hant'
+      ? '生成時常亮'
+      : '生成时常亮';
+  @override
+  String get displaySettingsPageKeepSidebarOpenOnAssistantTapTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageKeepSidebarOpenOnAssistantTapTitle
+      : localeName == 'zh_Hant'
+      ? '選助手留側欄'
+      : '选助手留侧栏';
+  @override
+  String get displaySettingsPageKeepSidebarOpenOnTopicTapTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageKeepSidebarOpenOnTopicTapTitle
+      : localeName == 'zh_Hant'
+      ? '選聊天留側欄'
+      : '选聊天留侧栏';
+  @override
+  String get displaySettingsPageLongPasteAsFileTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageLongPasteAsFileTitle
+      : localeName == 'zh_Hant'
+      ? '長貼上轉檔案'
+      : '长粘贴转文件';
+  @override
+  String get displaySettingsPageMobileCodeBlockWrapTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageMobileCodeBlockWrapTitle
+      : localeName == 'zh_Hant'
+      ? '程式自動換行'
+      : '代码自动换行';
+  @override
+  String get displaySettingsPageNewChatAfterDeleteTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageNewChatAfterDeleteTitle
+      : localeName == 'zh_Hant'
+      ? '刪除後開新聊'
+      : '删除后开新聊';
+  @override
+  String get displaySettingsPageNewChatOnAssistantSwitchTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageNewChatOnAssistantSwitchTitle
+      : localeName == 'zh_Hant'
+      ? '切助手開新聊'
+      : '切助手开新聊';
+  @override
+  String get displaySettingsPageNewChatOnLaunchTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageNewChatOnLaunchTitle
+      : localeName == 'zh_Hant'
+      ? '啟動時開新聊'
+      : '启动时开新聊';
+  @override
+  String get displaySettingsPageRegenerateDeleteTrailingMessagesTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageRegenerateDeleteTrailingMessagesTitle
+      : localeName == 'zh_Hant'
+      ? '重生成刪後文'
+      : '重生成删后文';
+  @override
+  String get displaySettingsPageShowChatListDateTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageShowChatListDateTitle
+      : localeName == 'zh_Hant'
+      ? '聊天清單日期'
+      : '聊天列表日期';
+  @override
+  String get displaySettingsPageShowModelNameTimestampTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageShowModelNameTimestampTitle
+      : localeName == 'zh_Hant'
+      ? '模型名加時間'
+      : '模型名加时间';
+  @override
+  String get displaySettingsPageShowModelTimestampTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageShowModelTimestampTitle
+      : localeName == 'zh_Hant'
+      ? '模型訊息時間'
+      : '模型消息时间';
+  @override
+  String get displaySettingsPageShowProducedFilesTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageShowProducedFilesTitle
+      : localeName == 'zh_Hant'
+      ? '回覆檔案卡片'
+      : '回复文件卡片';
+  @override
+  String get displaySettingsPageShowProviderInChatMessageTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageShowProviderInChatMessageTitle
+      : localeName == 'zh_Hant'
+      ? '顯示供應商'
+      : '显示供应商';
+  @override
+  String get displaySettingsPageShowRegenerateConfirmDialogTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageShowRegenerateConfirmDialogTitle
+      : localeName == 'zh_Hant'
+      ? '重生成前確認'
+      : '重生成前确认';
+  @override
+  String get displaySettingsPageShowTokenStatsTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageShowTokenStatsTitle
+      : localeName == 'zh_Hant'
+      ? '用量統計'
+      : '用量统计';
+  @override
+  String get displaySettingsPageShowToolResultSummaryTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageShowToolResultSummaryTitle
+      : localeName == 'zh_Hant'
+      ? '工具結果摘要'
+      : '工具结果摘要';
+  @override
+  String get displaySettingsPageShowTotalTokensTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageShowTotalTokensTitle
+      : localeName == 'zh_Hant'
+      ? '整輪累計用量'
+      : '整轮累计用量';
+  @override
+  String get displaySettingsPageShowUserMessageActionsTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageShowUserMessageActionsTitle
+      : localeName == 'zh_Hant'
+      ? '用戶訊息操作'
+      : '用户消息操作';
+  @override
+  String get displaySettingsPageShowUserNameTimestampTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageShowUserNameTimestampTitle
+      : localeName == 'zh_Hant'
+      ? '用戶名加時間'
+      : '用户名加时间';
+  @override
+  String get displaySettingsPageShowUserTimestampTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageShowUserTimestampTitle
+      : localeName == 'zh_Hant'
+      ? '用戶訊息時間'
+      : '用户消息时间';
+  @override
+  String get displaySettingsPageTrayMinimizeOnCloseTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageTrayMinimizeOnCloseTitle
+      : localeName == 'zh_Hant'
+      ? '關閉藏入托盤'
+      : '关闭藏入托盘';
+  @override
+  String get displaySettingsPageUseLegacyCodeBlockStyleTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageUseLegacyCodeBlockStyleTitle
+      : localeName == 'zh_Hant'
+      ? '舊版程式碼塊'
+      : '旧版代码块';
+  @override
+  String get displaySettingsPageUseLegacyInlineCodeStyleTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageUseLegacyInlineCodeStyleTitle
+      : localeName == 'zh_Hant'
+      ? '舊版行內程式'
+      : '旧版行内代码';
+  @override
+  String get displaySettingsPageUseNewAssistantAvatarUxTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.displaySettingsPageUseNewAssistantAvatarUxTitle
+      : localeName == 'zh_Hant'
+      ? '標題列頭像'
+      : '标题栏头像';
+  @override
+  String get genuiInvalidTitle => !PlatformUtils.isMobileTarget
+      ? super.genuiInvalidTitle
+      : localeName == 'zh_Hant'
+      ? '介面顯示失敗'
+      : '界面显示失败';
+  @override
+  String get genuiMergeTitle => !PlatformUtils.isMobileTarget
+      ? super.genuiMergeTitle
+      : localeName == 'zh_Hant'
+      ? '合併目前草稿'
+      : '合并当前草稿';
+  @override
+  String get genuiReplaceTitle => !PlatformUtils.isMobileTarget
+      ? super.genuiReplaceTitle
+      : localeName == 'zh_Hant'
+      ? '取代附帶介面'
+      : '替换附带界面';
+  @override
+  String get imageSettingsPageCompressTransparentTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.imageSettingsPageCompressTransparentTitle
+      : localeName == 'zh_Hant'
+      ? '透明動圖壓縮'
+      : '透明动图压缩';
+  @override
+  String get imageSettingsPageMarkdownImageLinksTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.imageSettingsPageMarkdownImageLinksTitle
+      : localeName == 'zh_Hant'
+      ? '連結轉圖傳送'
+      : '链接转图发送';
+  @override
+  String get linuxHideTitleBarTitle => !PlatformUtils.isMobileTarget
+      ? super.linuxHideTitleBarTitle
+      : localeName == 'zh_Hant'
+      ? '隱藏標題列'
+      : '隐藏标题栏';
+  @override
+  String get localSnapshotAnnounceTitle => !PlatformUtils.isMobileTarget
+      ? super.localSnapshotAnnounceTitle
+      : localeName == 'zh_Hant'
+      ? '備份完成提示'
+      : '备份完成提示';
+  @override
+  String get localSnapshotDeleteTitle => !PlatformUtils.isMobileTarget
+      ? super.localSnapshotDeleteTitle
+      : localeName == 'zh_Hant'
+      ? '刪除備份副本'
+      : '删除备份副本';
+  @override
+  String get localSnapshotRestoreTitle => !PlatformUtils.isMobileTarget
+      ? super.localSnapshotRestoreTitle
+      : localeName == 'zh_Hant'
+      ? '還原備份副本'
+      : '恢复备份副本';
+  @override
+  String get memoryAboutScopeTitle => !PlatformUtils.isMobileTarget
+      ? super.memoryAboutScopeTitle
+      : localeName == 'zh_Hant'
+      ? '記憶可見範圍'
+      : '记忆可见范围';
+  @override
+  String get memoryEntryDeleteConfirmTitle => !PlatformUtils.isMobileTarget
+      ? super.memoryEntryDeleteConfirmTitle
+      : localeName == 'zh_Hant'
+      ? '刪除此筆記憶'
+      : '删除此条记忆';
+  @override
+  String get memoryEntrySwitchScopeConfirmTitle => !PlatformUtils.isMobileTarget
+      ? super.memoryEntrySwitchScopeConfirmTitle
+      : localeName == 'zh_Hant'
+      ? '變更記憶範圍'
+      : '更改记忆范围';
+  @override
+  String get memoryOrphanConfirmTitle => !PlatformUtils.isMobileTarget
+      ? super.memoryOrphanConfirmTitle
+      : localeName == 'zh_Hant'
+      ? '清理孤立記憶'
+      : '清理孤立记忆';
+  @override
+  String get memorySettingsInjectionMaxItemsCustomTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.memorySettingsInjectionMaxItemsCustomTitle
+      : localeName == 'zh_Hant'
+      ? '自訂注入筆數'
+      : '自定注入条数';
+  @override
+  String get memorySettingsLegacyTitle => !PlatformUtils.isMobileTarget
+      ? super.memorySettingsLegacyTitle
+      : localeName == 'zh_Hant'
+      ? '舊記憶唯讀'
+      : '旧记忆只读';
+  @override
+  String get messageExportSheetShowThinkingAndToolCards =>
+      !PlatformUtils.isMobileTarget
+      ? super.messageExportSheetShowThinkingAndToolCards
+      : localeName == 'zh_Hant'
+      ? '思考與工具'
+      : '思考与工具';
+  @override
+  String get migrationFreshStartFailedTitle => !PlatformUtils.isMobileTarget
+      ? super.migrationFreshStartFailedTitle
+      : localeName == 'zh_Hant'
+      ? '重設未完成'
+      : '重置未完成';
+  @override
+  String get migrationIntroTitle => !PlatformUtils.isMobileTarget
+      ? super.migrationIntroTitle
+      : localeName == 'zh_Hant'
+      ? '升級聊天儲存'
+      : '升级聊天存储';
+  @override
+  String get multiKeyPageDeleteErrorsConfirmTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.multiKeyPageDeleteErrorsConfirmTitle
+      : localeName == 'zh_Hant'
+      ? '刪除錯誤金鑰'
+      : '删除错误密钥';
+  @override
+  String get phoneControlAssistantTitle => !PlatformUtils.isMobileTarget
+      ? super.phoneControlAssistantTitle
+      : localeName == 'zh_Hant'
+      ? '開啟助手工具'
+      : '开启助手工具';
+  @override
+  String get phoneControlRestrictedTitle => !PlatformUtils.isMobileTarget
+      ? super.phoneControlRestrictedTitle
+      : localeName == 'zh_Hant'
+      ? '無障礙受限'
+      : '无障碍受限';
+  @override
+  String get providerDetailPagePromptCacheKeyTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.providerDetailPagePromptCacheKeyTitle
+      : localeName == 'zh_Hant'
+      ? '傳送對話快取'
+      : '发送会话缓存';
+  @override
+  String get providerGroupsOtherUngroupedOption => !PlatformUtils.isMobileTarget
+      ? super.providerGroupsOtherUngroupedOption
+      : localeName == 'zh_Hant'
+      ? '其他未分組'
+      : '其他未分组';
+  @override
+  String get reasoningLevelCustomBudget => !PlatformUtils.isMobileTarget
+      ? super.reasoningLevelCustomBudget
+      : localeName == 'zh_Hant'
+      ? '自訂思考預算'
+      : '自定思考预算';
+  @override
+  String get recoveryEmptyDataTitle => !PlatformUtils.isMobileTarget
+      ? super.recoveryEmptyDataTitle
+      : localeName == 'zh_Hant'
+      ? '聊天記錄為空'
+      : '聊天记录为空';
+  @override
+  String get recoveryGuideTitle => !PlatformUtils.isMobileTarget
+      ? super.recoveryGuideTitle
+      : localeName == 'zh_Hant'
+      ? '找回聊天記錄'
+      : '找回聊天记录';
+  @override
+  String get recoveryMissingDataTitle => !PlatformUtils.isMobileTarget
+      ? super.recoveryMissingDataTitle
+      : localeName == 'zh_Hant'
+      ? '發現既有資料'
+      : '发现已有数据';
+  @override
+  String get recoveryProtectingTitle => !PlatformUtils.isMobileTarget
+      ? super.recoveryProtectingTitle
+      : localeName == 'zh_Hant'
+      ? '保護聊天庫'
+      : '保护聊天库';
+  @override
+  String get recoverySpaceTitle => !PlatformUtils.isMobileTarget
+      ? super.recoverySpaceTitle
+      : localeName == 'zh_Hant'
+      ? '需要儲存空間'
+      : '需要存储空间';
+  @override
+  String get recoveryStorageFailureTitle => !PlatformUtils.isMobileTarget
+      ? super.recoveryStorageFailureTitle
+      : localeName == 'zh_Hant'
+      ? '檢查儲存狀態'
+      : '检查存储状态';
+  @override
+  String get recoveryStorageReadyTitle => !PlatformUtils.isMobileTarget
+      ? super.recoveryStorageReadyTitle
+      : localeName == 'zh_Hant'
+      ? '已轉存至本機'
+      : '已转存到本机';
+  @override
+  String get requestBudgetTitle => !PlatformUtils.isMobileTarget
+      ? super.requestBudgetTitle
+      : localeName == 'zh_Hant'
+      ? '圖片請求預算'
+      : '图片请求预算';
+  @override
+  String get searchServiceEditorDeleteTitle => !PlatformUtils.isMobileTarget
+      ? super.searchServiceEditorDeleteTitle
+      : localeName == 'zh_Hant'
+      ? '刪除搜尋服務'
+      : '删除搜索服务';
+  @override
+  String get searchServicesPageAutoTestTitle => !PlatformUtils.isMobileTarget
+      ? super.searchServicesPageAutoTestTitle
+      : localeName == 'zh_Hant'
+      ? '啟動檢測連線'
+      : '启动检测连接';
+  @override
+  String get settingsPageAssistant => !PlatformUtils.isMobileTarget
+      ? super.settingsPageAssistant
+      : localeName == 'zh_Hant'
+      ? '助手'
+      : '助手';
+  @override
+  String get shareProviderSheetTitle => !PlatformUtils.isMobileTarget
+      ? super.shareProviderSheetTitle
+      : localeName == 'zh_Hant'
+      ? '分享供應設定'
+      : '分享供应配置';
+  @override
+  String get sidePanelMoveTopicsLeft => !PlatformUtils.isMobileTarget
+      ? super.sidePanelMoveTopicsLeft
+      : localeName == 'zh_Hant'
+      ? '話題移回左側'
+      : '话题移回左侧';
+  @override
+  String get sidePanelPinned => !PlatformUtils.isMobileTarget
+      ? super.sidePanelPinned
+      : localeName == 'zh_Hant'
+      ? '已釘選'
+      : '已固定';
+  @override
+  String get sidePanelRecentFiles => !PlatformUtils.isMobileTarget
+      ? super.sidePanelRecentFiles
+      : localeName == 'zh_Hant'
+      ? '最近輸出附件'
+      : '最近输出附件';
+  @override
+  String get sidePanelReopenTab => !PlatformUtils.isMobileTarget
+      ? super.sidePanelReopenTab
+      : localeName == 'zh_Hant'
+      ? '重開關閉分頁'
+      : '重开关闭标签';
+  @override
+  String get startupRecoveryResetDialogTitle => !PlatformUtils.isMobileTarget
+      ? super.startupRecoveryResetDialogTitle
+      : localeName == 'zh_Hant'
+      ? '清空重新開始'
+      : '清空重新开始';
+  @override
+  String get startupRecoverySnapshotTitle => !PlatformUtils.isMobileTarget
+      ? super.startupRecoverySnapshotTitle
+      : localeName == 'zh_Hant'
+      ? '從本機找回'
+      : '从本地找回';
+  @override
+  String get statsPageEmptyTitle => !PlatformUtils.isMobileTarget
+      ? super.statsPageEmptyTitle
+      : localeName == 'zh_Hant'
+      ? '暫無用量記錄'
+      : '暂无用量记录';
+  @override
+  String get statsPageReprice => !PlatformUtils.isMobileTarget
+      ? super.statsPageReprice
+      : localeName == 'zh_Hant'
+      ? '按現價重算'
+      : '按现价重算';
+  @override
+  String get textAttachmentReadLimitTitle => !PlatformUtils.isMobileTarget
+      ? super.textAttachmentReadLimitTitle
+      : localeName == 'zh_Hant'
+      ? '文字讀取上限'
+      : '文本读取上限';
+  @override
+  String get themeAdvancedSettingsPageUseLayeredSheetTilesTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.themeAdvancedSettingsPageUseLayeredSheetTilesTitle
+      : localeName == 'zh_Hant'
+      ? '彈窗分層'
+      : '弹窗分层';
+  @override
+  String get themeAdvancedSettingsPageUseLayeredSurfacesTitle =>
+      !PlatformUtils.isMobileTarget
+      ? super.themeAdvancedSettingsPageUseLayeredSurfacesTitle
+      : localeName == 'zh_Hant'
+      ? '分層配色實驗'
+      : '分层配色实验';
+  @override
+  String get tokenUsageDisplayTitle => !PlatformUtils.isMobileTarget
+      ? super.tokenUsageDisplayTitle
+      : localeName == 'zh_Hant'
+      ? '用量顯示'
+      : '用量显示';
+  @override
+  String get tokenUsageMultiRequest => !PlatformUtils.isMobileTarget
+      ? super.tokenUsageMultiRequest
+      : localeName == 'zh_Hant'
+      ? '多次請求回覆'
+      : '多次请求回复';
+  @override
+  String get ttsSettingsAutoPlayTitle => !PlatformUtils.isMobileTarget
+      ? super.ttsSettingsAutoPlayTitle
+      : localeName == 'zh_Hant'
+      ? '自動播放回覆'
+      : '自动播放回复';
+  @override
+  String get workspaceExternalMount => !PlatformUtils.isMobileTarget
+      ? super.workspaceExternalMount
+      : localeName == 'zh_Hant'
+      ? '掛載外部目錄'
+      : '挂载外部目录';
+  @override
+  String get workspaceFilesEmptyOutputs => !PlatformUtils.isMobileTarget
+      ? super.workspaceFilesEmptyOutputs
+      : localeName == 'zh_Hant'
+      ? '暫無檔案輸出'
+      : '暂无文件输出';
+  @override
+  String get workspaceMgmtImportProgressTitle => !PlatformUtils.isMobileTarget
+      ? super.workspaceMgmtImportProgressTitle
+      : localeName == 'zh_Hant'
+      ? '正在匯入目錄'
+      : '正在导入目录';
+  @override
+  String get workspacesUnlinkTitle => !PlatformUtils.isMobileTarget
+      ? super.workspacesUnlinkTitle
+      : localeName == 'zh_Hant'
+      ? '解除工作區'
+      : '解除工作区';
+}
 
-class _RyanZhHant extends AppLocalizationsZhHant with _RyanNames {}
+class _RyanZhHans extends AppLocalizationsZhHans
+    with _RyanNames, _RyanChineseHeadings {}
+
+class _RyanZhHant extends AppLocalizationsZhHant
+    with _RyanNames, _RyanChineseHeadings {}
 
 class _RyanEn extends AppLocalizationsEn with _RyanNames {}
 
@@ -366,4 +1315,5 @@ class _RyanRu extends AppLocalizationsRu with _RyanNames {}
 
 class _RyanTr extends AppLocalizationsTr with _RyanNames {}
 
-class _RyanZh extends AppLocalizationsZh with _RyanNames {}
+class _RyanZh extends AppLocalizationsZh
+    with _RyanNames, _RyanChineseHeadings {}

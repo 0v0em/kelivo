@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/gestures.dart' show EagerGestureRecognizer;
 import 'package:flutter/material.dart';
+import '../../../theme/app_heading_style.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -228,9 +229,8 @@ class AppDialogHeader extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: AppFontWeights.emphasis,
+                style: appHeadingStyle(
+                  TextStyle(fontSize: 14, fontWeight: AppFontWeights.emphasis),
                 ),
               ),
             ),

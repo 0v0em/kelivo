@@ -20320,7 +20320,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ryanNoActiveModel => 'Модель не выбрана';
 
   @override
-  String get ryanAppAssistant => 'Помощник приложения';
+  String get ryanAppAssistant => 'Ryan';
 
   @override
   String get ryanAssistantIntro => 'Скажите, что изменить в Ryan.';
@@ -20333,7 +20333,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ryanAssistantInput => 'Попросить Ryan что-нибудь сделать';
 
   @override
-  String get ryanAssistantSelectModel => 'Сначала выберите модель для чата.';
+  String get ryanAssistantSelectModel =>
+      'Выберите модель чата, чтобы использовать Ryan.';
 
   @override
   String get ryanAssistantUnsupported =>
@@ -20670,4 +20671,37 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get creationSuggestedResolution => 'Рекомендуемое разрешение';
+
+  @override
+  String get ryanPersonalization => 'Персонализация';
+
+  @override
+  String get ryanBubbleBackground => 'Фон пузырей сообщений';
+
+  @override
+  String get ryanBubbleBackgroundReset => 'Сбросить фон пузырей сообщений?';
+
+  @override
+  String get ryanConversationMyBubble => 'Мой пузырь';
+
+  @override
+  String get ryanConversationAssistantBubble => 'Пузырь ассистента';
+
+  @override
+  String get ryanConversationPersona => 'Роль ассистента';
+
+  @override
+  String get ryanConversationPersonaHint =>
+      'Опишите роль и манеру общения ассистента в этом чате.';
+
+  @override
+  String get ryanAssistantPromptTitle => 'Как отвечать';
+
+  @override
+  String get ryanAssistantPromptHelp =>
+      'Эти указания действуют в чатах с этим ассистентом. Изменения сохраняются автоматически.';
+
+  @override
+  String get ryanAssistantPromptExample =>
+      'Например: помогай мне с английским и исправляй по одной ошибке за раз.';
 }

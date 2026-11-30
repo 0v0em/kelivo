@@ -1,4 +1,6 @@
 import 'app_assistant_page.dart';
+import '../../../core/models/conversation_appearance.dart';
+import '../../settings/pages/ryan_personalization_page.dart';
 import '../services/app_assistant_actions.dart';
 import '../../../core/models/media_creation.dart';
 import '../services/chat_image_routing.dart';
@@ -1259,7 +1261,23 @@ class _HomePageState extends State<HomePage>
       );
     }
 
-    return _buildMobileLayout(context, modelInfo: modelInfo);
+    if (!_isRyanPhone(context)) {
+      return _buildMobileLayout(context, modelInfo: modelInfo);
+    }
+    final id = _surface == HomeSurface.chat
+        ? _controller.currentConversation?.id
+        : null;
+    final appearance = context.select<ChatService, ConversationAppearance>(
+      (chat) => ConversationAppearance.fromExtras(
+        id == null ? const {} : chat.getConversation(id)?.extras ?? const {},
+      ),
+    );
+    return Provider<ConversationAppearance>.value(
+      value: appearance,
+      child: Builder(
+        builder: (context) => _buildMobileLayout(context, modelInfo: modelInfo),
+      ),
+    );
   }
 
   void _openAppAssistant() {
@@ -1363,32 +1381,38 @@ class _HomePageState extends State<HomePage>
     }
 
     Future<void> openModelPicker() {
-      ChatModelRoute? imageModel;
+      CreationModelSlot? creationSlot;
+      ChatModelRoute? mediaModel;
       if (_isRyanPhone(context)) {
         final draft = _controller.creationDraft.value;
         final displayed = previewModel(draft) ?? defaultModel;
         final providerKey = displayed.providerKey;
         final modelId = displayed.modelId;
-        final imageMode = draft.mode == ChatCreationMode.image;
-        final displaysImageModel =
-            draft.mode != ChatCreationMode.text &&
-            draft.mode != ChatCreationMode.video &&
-            providerKey != null &&
-            modelId != null &&
-            resolveMediaModel(
-                  settings.getProviderConfig(providerKey),
-                  modelId,
-                  MediaMode.image,
-                ) !=
-                null;
-        if (imageMode || displaysImageModel) {
-          imageModel = (providerKey: providerKey, modelId: modelId);
+        creationSlot = switch (draft.mode) {
+          ChatCreationMode.video => CreationModelSlot.video,
+          ChatCreationMode.image => CreationModelSlot.image,
+          ChatCreationMode.text => null,
+          _
+              when providerKey != null &&
+                  modelId != null &&
+                  resolveMediaModel(
+                        settings.getProviderConfig(providerKey),
+                        modelId,
+                        MediaMode.image,
+                      ) !=
+                      null =>
+            CreationModelSlot.image,
+          _ => null,
+        };
+        if (creationSlot != null) {
+          mediaModel = (providerKey: providerKey, modelId: modelId);
         }
       }
       return showModelSelectSheet(
         context,
         controller: _controller,
-        imageModel: imageModel,
+        creationSlot: creationSlot,
+        mediaModel: mediaModel,
       );
     }
 
@@ -2657,6 +2681,15 @@ class _HomePageState extends State<HomePage>
           icon: Lucide.Layers,
           label: l10n.ryanConversationInstructions,
           onTap: () => _openRyanConversationInstructions(id),
+        ),
+        ActionSheetItem(
+          icon: Lucide.Palette,
+          label: l10n.ryanPersonalization,
+          onTap: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => RyanPersonalizationPage(conversationId: id),
+            ),
+          ),
         ),
         ActionSheetItem(
           icon: Lucide.Eraser,

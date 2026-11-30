@@ -1,4 +1,5 @@
 import 'ryan_language_page.dart';
+import 'ryan_personalization_page.dart';
 import 'auto_retry_page.dart';
 import 'mobile_background_settings_page.dart';
 import '../../../core/app_brand.dart';
@@ -469,6 +470,11 @@ class SettingsPage extends StatelessWidget {
           Lucide.Monitor,
           l10n.settingsPageDisplay,
           const DisplaySettingsPage(),
+        ),
+        link(
+          Lucide.Palette,
+          l10n.ryanPersonalization,
+          const RyanPersonalizationPage(),
         ),
         link(
           Lucide.Languages,

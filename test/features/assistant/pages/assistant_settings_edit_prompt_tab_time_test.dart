@@ -14,6 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:provider/provider.dart';
 
+import 'package:Kelivo/core/app_brand.dart';
+import 'package:Kelivo/utils/platform_utils.dart';
 import 'package:Kelivo/core/database/chat_database_repository.dart';
 import 'package:Kelivo/core/models/assistant.dart';
 import 'package:Kelivo/core/models/reasoning_request.dart';
@@ -225,19 +227,43 @@ void _setLargeSurface(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-Future<void> _openPromptsTab(WidgetTester tester) async {
+Future<void> _openPromptsTab(
+  WidgetTester tester, {
+  bool advanced = true,
+}) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
   await tester.tap(find.text('Prompts'));
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pumpAndSettle();
+  if (advanced && AppBrand.isVio && PlatformUtils.isMobileTarget) {
+    await _openAdvancedPromptSettings(tester);
+  }
+}
+
+Future<void> _openAdvancedPromptSettings(WidgetTester tester) async {
+  final l10n = AppLocalizations.of(
+    tester.element(find.byType(AssistantSettingsEditPage)),
+  )!;
+  final toggle = find.widgetWithText(
+    ListTile,
+    l10n.modelDetailSheetAdvancedTab,
+  );
+  await tester.ensureVisible(toggle);
+  await tester.pumpAndSettle();
+  await tester.tap(toggle);
+  await tester.pumpAndSettle();
 }
 
 Finder _systemPromptField() {
   return find.byWidgetPredicate(
     (widget) =>
         widget is TextField &&
-        (widget.decoration?.hintText?.contains('system prompt') ?? false),
+        ((widget.decoration?.hintText?.contains('system prompt') ?? false) ||
+            (widget.decoration?.hintText?.startsWith(
+                  'Example: Be my English coach',
+                ) ??
+                false)),
   );
 }
 
@@ -257,6 +283,37 @@ void main() {
     );
     await icons.load();
   });
+
+  testWidgets(
+    'Ryan starts on the reply instructions and folds away advanced controls',
+    (tester) async {
+      final bundle = await _createAssistantProvider(tester);
+      _setLargeSurface(tester);
+      await tester.pumpWidget(
+        _buildHarness(
+          assistantProvider: bundle.assistantProvider,
+          chatService: bundle.chatService,
+          memoryV2: bundle.memoryV2,
+          pipeline: bundle.pipeline,
+          child: const AssistantSettingsEditPage(assistantId: _assistantId),
+        ),
+      );
+      await _openPromptsTab(tester, advanced: false);
+      expect(find.text('How to reply'), findsOneWidget);
+      expect(_systemPromptField(), findsOneWidget);
+      expect(find.text('Append current time'), findsNothing);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(AssistantSettingsEditPage)),
+      )!;
+      expect(find.text(l10n.assistantEditAvailableVariables), findsNothing);
+      expect(find.text(l10n.assistantEditMessageTemplateTitle), findsNothing);
+      await _openAdvancedPromptSettings(tester);
+      expect(find.text('Append current time'), findsOneWidget);
+      expect(find.text(l10n.assistantEditAvailableVariables), findsWidgets);
+      expect(find.text(l10n.assistantEditMessageTemplateTitle), findsOneWidget);
+    },
+    skip: !AppBrand.isVio,
+  );
 
   testWidgets(
     'imports a paged prompt, edits it inline and preserves expanded save and cancel',

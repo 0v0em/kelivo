@@ -1653,24 +1653,19 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
     }
 
     if (widget.frostedPhoneDrawer) {
-      return ClipRect(
+      return DecoratedBox(
         key: const ValueKey('ryan-phone-sidebar'),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 27, sigmaY: 27),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  cs.surface.withValues(alpha: .69),
-                  cs.surface.withValues(alpha: .86),
-                ],
-              ),
-            ),
-            child: inner,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              cs.surface.withValues(alpha: .68),
+              cs.surface.withValues(alpha: .84),
+            ],
           ),
         ),
+        child: inner,
       );
     }
     return Drawer(
@@ -1746,7 +1741,11 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                         IosIconButton(
                           icon: LucideIcons.botMessageSquare400,
                           minSize: 44,
-                          tooltip: l10n.ryanAppAssistant,
+                          tooltip:
+                              context.select<SettingsProvider, String?>(
+                                (settings) => settings.ryanAppAssistantName,
+                              ) ??
+                              l10n.ryanAppAssistant,
                           onTap: widget.onOpenAppAssistant,
                         ),
                       if (canSwitchAssistant)
@@ -1851,6 +1850,11 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
   Widget _buildRyanPhoneNavigation(Widget backupBanner) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final appAssistantName =
+        context.select<SettingsProvider, String?>(
+          (settings) => settings.ryanAppAssistantName,
+        ) ??
+        l10n.ryanAppAssistant;
     Widget entry(IconData icon, String title, VoidCallback onTap) =>
         IosCardPress(
           borderRadius: BorderRadius.circular(15),
@@ -1861,7 +1865,14 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
             spacing: 14,
             children: [
               Icon(icon, size: 24, color: theme.colorScheme.onSurface),
-              Expanded(child: Text(title, style: theme.textTheme.titleLarge)),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
             ],
           ),
         );
@@ -1880,7 +1891,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
             if (widget.onOpenAppAssistant case final openAssistant?)
               entry(
                 LucideIcons.botMessageSquare400,
-                l10n.ryanAppAssistant,
+                appAssistantName,
                 openAssistant,
               ),
             if (widget.onOpenCreation case final openCreation?)
@@ -3525,13 +3536,23 @@ class _ChatTileState extends State<_ChatTile> {
                           false,
                     )) ...[
                       const SizedBox(width: 6),
-                      Text(
-                        AppLocalizations.of(context)!.composerDraftLabel,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Theme.of(context).colorScheme.primary,
+                      if (AppBrand.isVio && !_isDesktop)
+                        Icon(
+                          Lucide.Pencil,
+                          size: 14,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          semanticLabel: AppLocalizations.of(
+                            context,
+                          )!.composerDraftLabel,
+                        )
+                      else
+                        Text(
+                          AppLocalizations.of(context)!.composerDraftLabel,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         ),
-                      ),
                     ],
                     if (compression != null) ...[
                       const SizedBox(width: 6),

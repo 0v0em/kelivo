@@ -413,6 +413,7 @@ class SettingsProvider extends ChangeNotifier {
   static const String _displayAssistantBubbleFitContentKey =
       'display_assistant_bubble_fit_content_v1';
   static const String _ryanBubbleChatKey = 'ryan_bubble_chat_v1';
+  static const String _ryanAppAssistantNameKey = 'ryan_app_assistant_name_v1';
   static const String _displayAssistantBubbleSplitParagraphsKey =
       'display_assistant_bubble_split_paragraphs_v1';
   static const String _displayChatMessageBackgroundStyleKey =
@@ -638,6 +639,8 @@ class SettingsProvider extends ChangeNotifier {
       assistantBubbleLayoutEnabled && _assistantBubbleFitContent;
   bool _ryanBubbleChat = false;
   bool get ryanBubbleChat => AppBrand.isVio && _ryanBubbleChat;
+  String? _ryanAppAssistantName;
+  String? get ryanAppAssistantName => _ryanAppAssistantName;
 
   // When on, blank lines split assistant text into one bubble per paragraph.
   bool _assistantBubbleSplitParagraphs = false;
@@ -1374,6 +1377,7 @@ class SettingsProvider extends ChangeNotifier {
     _assistantBubbleFitContent =
         prefs.getBool(_displayAssistantBubbleFitContentKey) ?? false;
     _ryanBubbleChat = prefs.getBool(_ryanBubbleChatKey) ?? false;
+    _ryanAppAssistantName = prefs.getString(_ryanAppAssistantNameKey);
     _assistantBubbleSplitParagraphs =
         prefs.getBool(_displayAssistantBubbleSplitParagraphsKey) ?? false;
     // display: markdown/math rendering
@@ -3238,6 +3242,19 @@ class SettingsProvider extends ChangeNotifier {
     _assistantBubbleFitContent = v;
     notifyListeners();
     await _preferences.setBool(_displayAssistantBubbleFitContentKey, v);
+  }
+
+  Future<void> setRyanAppAssistantName(String name) async {
+    final trimmed = name.trim();
+    final next = trimmed.isEmpty ? null : trimmed;
+    if (_ryanAppAssistantName == next) return;
+    _ryanAppAssistantName = next;
+    notifyListeners();
+    if (next == null) {
+      await _preferences.remove(_ryanAppAssistantNameKey);
+    } else {
+      await _preferences.setString(_ryanAppAssistantNameKey, next);
+    }
   }
 
   Future<void> setRyanBubbleChat(bool value) async {
@@ -7112,6 +7129,7 @@ Requirements:
     copy._showAssistantBodyBubble = _showAssistantBodyBubble;
     copy._assistantBubbleFitContent = _assistantBubbleFitContent;
     copy._ryanBubbleChat = _ryanBubbleChat;
+    copy._ryanAppAssistantName = _ryanAppAssistantName;
     copy._assistantBubbleSplitParagraphs = _assistantBubbleSplitParagraphs;
     copy._chatMessageBackgroundStyle = _chatMessageBackgroundStyle;
     copy._chatBubbleStyleOverrides = _chatBubbleStyleOverrides;

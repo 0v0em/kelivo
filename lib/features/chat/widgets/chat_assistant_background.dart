@@ -3,6 +3,7 @@ import 'dart:io' show File;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/models/conversation_appearance.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../utils/sandbox_path_resolver.dart';
@@ -39,10 +40,14 @@ class ChatAssistantBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final assistant = context.watch<AssistantProvider>().currentAssistant;
-    if (assistant?.useGradientBackground ?? false) {
+    final override = context.watch<ConversationAppearance?>()?.wallpaper;
+    if (override == null && (assistant?.useGradientBackground ?? false)) {
       return ChatGradientBackground(pinned: pinnedToBackdrop);
     }
-    final wallpaper = _buildWallpaper(context, assistant?.background);
+    final wallpaper = _buildWallpaper(
+      context,
+      override ?? assistant?.background,
+    );
     if (!pinnedToBackdrop) return wallpaper;
 
     final scope = ChatFrostedBackdropScope.maybeOf(context)!;

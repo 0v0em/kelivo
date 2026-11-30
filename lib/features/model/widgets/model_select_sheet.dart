@@ -322,7 +322,8 @@ Future<ModelSelection?> showModelSelectorWithCurrentChatFallback(
 Future<void> showModelSelectSheet(
   BuildContext context, {
   required HomePageController controller,
-  ChatModelRoute? imageModel,
+  CreationModelSlot? creationSlot,
+  ChatModelRoute? mediaModel,
 }) async {
   final settings = context.read<SettingsProvider>();
   final assistantProvider = context.read<AssistantProvider>();
@@ -332,7 +333,7 @@ Future<void> showModelSelectSheet(
     conversation?.assistantId,
   );
   final resolved =
-      imageModel ??
+      mediaModel ??
       resolveChatModel(
         settings,
         conversation: conversation,
@@ -343,20 +344,30 @@ Future<void> showModelSelectSheet(
   final sel = await showModelSelector(
     context,
     allowImageModels: true,
-    creationSlot: imageModel == null ? null : CreationModelSlot.image,
-    currentFirst: imageModel != null,
+    creationSlot: creationSlot,
+    currentFirst: creationSlot != null,
     pageByProvider: true,
     // The model this chat actually sends with, whichever layer it came from.
     initialProviderKey: resolved.providerKey,
     initialModelId: resolved.modelId,
     // Nothing to undo when the conversation is already following.
     allowInherit:
+        creationSlot != CreationModelSlot.video &&
         perChat &&
         conversation?.chatModelProvider != null &&
         conversation?.chatModelId != null,
   );
   if (sel == null) return;
 
+  // Video creation shares the configured video model and leaves the
+  // conversation's chat model available when the user leaves video mode.
+  if (creationSlot == CreationModelSlot.video) {
+    await settings.setCreationModel(CreationModelSlot.video, (
+      providerKey: sel.providerKey,
+      modelId: sel.modelId,
+    ));
+    return;
+  }
   if (!perChat) {
     if (assistant == null) return;
     await assistantProvider.updateAssistant(

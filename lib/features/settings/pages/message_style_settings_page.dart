@@ -26,7 +26,9 @@ import '../widgets/custom_theme_widgets.dart';
 import 'package:Kelivo/shared/widgets/section_card.dart';
 
 class MessageStyleSettingsPage extends StatelessWidget {
-  const MessageStyleSettingsPage({super.key});
+  const MessageStyleSettingsPage({super.key, this.backgroundOnly = false});
+
+  final bool backgroundOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +48,11 @@ class MessageStyleSettingsPage extends StatelessWidget {
             onTap: () => Navigator.of(context).maybePop(),
           ),
         ),
-        title: Text(l10n.messageStyleSettingsPageTitle),
+        title: Text(
+          backgroundOnly
+              ? l10n.ryanBubbleBackground
+              : l10n.messageStyleSettingsPageTitle,
+        ),
         actions: [
           Tooltip(
             message: l10n.messageStyleSettingsPageReset,
@@ -56,20 +62,48 @@ class MessageStyleSettingsPage extends StatelessWidget {
               size: 20,
               minSize: 44,
               semanticLabel: l10n.messageStyleSettingsPageReset,
-              onTap: () => resetMessageStyleSettings(context),
+              onTap: () => resetMessageStyleSettings(
+                context,
+                backgroundOnly: backgroundOnly,
+              ),
             ),
           ),
         ],
       ),
-      body: const MessageStyleSettingsBody(),
+      body: MessageStyleSettingsBody(backgroundOnly: backgroundOnly),
     );
   }
 }
 
-Future<void> resetMessageStyleSettings(BuildContext context) async {
-  final ok = await _confirmReset(context);
+Future<void> resetMessageStyleSettings(
+  BuildContext context, {
+  bool backgroundOnly = false,
+}) async {
+  final ok = await _confirmReset(context, backgroundOnly: backgroundOnly);
   if (!ok || !context.mounted) return;
   final settings = context.read<SettingsProvider>();
+  if (backgroundOnly) {
+    for (final target in [
+      ChatBubbleStyleTarget.user,
+      ChatBubbleStyleTarget.assistant,
+    ]) {
+      final style = settings.chatBubbleStyleOverridesFor(target);
+      await settings.setChatBubbleStyleOverridesFor(
+        target,
+        style.copyWith(
+          backgroundArgbLight: () => null,
+          backgroundArgbDark: () => null,
+          frostedOpacity: () => null,
+          solidOpacity: () => null,
+          blurSigma: () => null,
+        ),
+      );
+    }
+    await settings.setChatMessageBackgroundStyle(
+      ChatMessageBackgroundStyle.defaultStyle,
+    );
+    return;
+  }
   await Future.wait([
     settings.setChatBubbleStyleOverrides(const ChatBubbleStyleOverrides()),
     settings.resetThinkingToolCardStyle(),
@@ -107,7 +141,9 @@ Future<void> showMessageStyleSettingsDialog(BuildContext context) {
 }
 
 class MessageStyleSettingsBody extends StatefulWidget {
-  const MessageStyleSettingsBody({super.key});
+  const MessageStyleSettingsBody({super.key, this.backgroundOnly = false});
+
+  final bool backgroundOnly;
 
   @override
   State<MessageStyleSettingsBody> createState() =>
@@ -131,6 +167,7 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
     final settings = context.watch<SettingsProvider>();
     final style = settings.chatMessageBackgroundStyle;
     final customCards =
+        !widget.backgroundOnly &&
         settings.canCustomizeThinkingToolCards &&
         settings.customizeThinkingToolCards;
     final editingTarget =
@@ -197,7 +234,8 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
             value: settings.assistantBodyBubbleVisible,
             onChanged: settings.setShowAssistantBodyBubble,
           ),
-        if (settings.assistantBubbleLayoutEnabled) ...[
+        if (!widget.backgroundOnly &&
+            settings.assistantBubbleLayoutEnabled) ...[
           if (!isDefault) _iosDivider(context),
           _SwitchRow(
             label: l10n.messageStyleSettingsPageAssistantFitContent,
@@ -214,7 +252,8 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
             onChanged: settings.setAssistantBubbleSplitParagraphs,
           ),
         ],
-        if (settings.canCustomizeThinkingToolCards) ...[
+        if (!widget.backgroundOnly &&
+            settings.canCustomizeThinkingToolCards) ...[
           _iosDivider(context),
           _SwitchRow(
             label: l10n.messageStyleSettingsPageCustomizeThinkingToolCards,
@@ -312,84 +351,86 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
             },
           ),
         ),
-        _iosDivider(context, indent: 14),
-        _ColorRow(
-          label: l10n.messageStyleSettingsPageBorderColor,
-          color: resolved.border.withValues(alpha: 1),
-          onTap: () => _pickColor(
-            context,
-            title: l10n.messageStyleSettingsPageBorderColor,
-            initial: resolved.border.withValues(alpha: 1),
-            onPicked: (color) {
-              final argb = _opaqueArgb(color);
-              updateOverrides(
-                editingDark
-                    ? overrides.copyWith(borderArgbDark: () => argb)
-                    : overrides.copyWith(borderArgbLight: () => argb),
-              );
-            },
+        if (!widget.backgroundOnly) ...[
+          _iosDivider(context, indent: 14),
+          _ColorRow(
+            label: l10n.messageStyleSettingsPageBorderColor,
+            color: resolved.border.withValues(alpha: 1),
+            onTap: () => _pickColor(
+              context,
+              title: l10n.messageStyleSettingsPageBorderColor,
+              initial: resolved.border.withValues(alpha: 1),
+              onPicked: (color) {
+                final argb = _opaqueArgb(color);
+                updateOverrides(
+                  editingDark
+                      ? overrides.copyWith(borderArgbDark: () => argb)
+                      : overrides.copyWith(borderArgbLight: () => argb),
+                );
+              },
+            ),
           ),
-        ),
-        _iosDivider(context, indent: 14),
-        _SliderRow(
-          label: l10n.messageStyleSettingsPageBorderOpacity,
-          valueText: '${((resolved.border.a * 100).round())}%',
-          child: _ThemedSlider(
-            value: resolved.border.a * 100,
-            min: 0,
-            max: 100,
-            stepSize: 1,
-            onChanged: (v) => updateOverrides(
-              overrides.copyWith(
-                borderOpacity: () => (v / 100).clamp(0.0, 1.0),
+          _iosDivider(context, indent: 14),
+          _SliderRow(
+            label: l10n.messageStyleSettingsPageBorderOpacity,
+            valueText: '${((resolved.border.a * 100).round())}%',
+            child: _ThemedSlider(
+              value: resolved.border.a * 100,
+              min: 0,
+              max: 100,
+              stepSize: 1,
+              onChanged: (v) => updateOverrides(
+                overrides.copyWith(
+                  borderOpacity: () => (v / 100).clamp(0.0, 1.0),
+                ),
               ),
             ),
           ),
-        ),
-        _iosDivider(context, indent: 14),
-        _SliderRow(
-          label: l10n.messageStyleSettingsPageBorderWidth,
-          valueText: resolved.borderWidth.toStringAsFixed(1),
-          child: _ThemedSlider(
-            value: resolved.borderWidth,
-            min: 0,
-            max: 3,
-            stepSize: 0.1,
-            onChanged: (v) =>
-                updateOverrides(overrides.copyWith(borderWidth: () => v)),
+          _iosDivider(context, indent: 14),
+          _SliderRow(
+            label: l10n.messageStyleSettingsPageBorderWidth,
+            valueText: resolved.borderWidth.toStringAsFixed(1),
+            child: _ThemedSlider(
+              value: resolved.borderWidth,
+              min: 0,
+              max: 3,
+              stepSize: 0.1,
+              onChanged: (v) =>
+                  updateOverrides(overrides.copyWith(borderWidth: () => v)),
+            ),
           ),
-        ),
-        _iosDivider(context, indent: 14),
-        _ColorRow(
-          label: l10n.messageStyleSettingsPageTextColor,
-          color: resolved.text.withValues(alpha: 1),
-          onTap: () => _pickColor(
-            context,
-            title: l10n.messageStyleSettingsPageTextColor,
-            initial: resolved.text.withValues(alpha: 1),
-            onPicked: (color) {
-              final argb = _opaqueArgb(color);
-              updateOverrides(
-                editingDark
-                    ? overrides.copyWith(textArgbDark: () => argb)
-                    : overrides.copyWith(textArgbLight: () => argb),
-              );
-            },
+          _iosDivider(context, indent: 14),
+          _ColorRow(
+            label: l10n.messageStyleSettingsPageTextColor,
+            color: resolved.text.withValues(alpha: 1),
+            onTap: () => _pickColor(
+              context,
+              title: l10n.messageStyleSettingsPageTextColor,
+              initial: resolved.text.withValues(alpha: 1),
+              onPicked: (color) {
+                final argb = _opaqueArgb(color);
+                updateOverrides(
+                  editingDark
+                      ? overrides.copyWith(textArgbDark: () => argb)
+                      : overrides.copyWith(textArgbLight: () => argb),
+                );
+              },
+            ),
           ),
-        ),
-        _iosDivider(context, indent: 14),
-        _SliderRow(
-          label: l10n.messageStyleSettingsPageCornerRadius,
-          valueText: resolved.radius.round().toString(),
-          child: _ThemedSlider(
-            value: resolved.radius,
-            min: 0,
-            max: 28,
-            stepSize: 1,
-            onChanged: (v) =>
-                updateOverrides(overrides.copyWith(cornerRadius: () => v)),
+          _iosDivider(context, indent: 14),
+          _SliderRow(
+            label: l10n.messageStyleSettingsPageCornerRadius,
+            valueText: resolved.radius.round().toString(),
+            child: _ThemedSlider(
+              value: resolved.radius,
+              min: 0,
+              max: 28,
+              stepSize: 1,
+              onChanged: (v) =>
+                  updateOverrides(overrides.copyWith(cornerRadius: () => v)),
+            ),
           ),
-        ),
+        ],
       ],
     );
 
@@ -399,7 +440,9 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         child: Column(
           children: [
-            if (AppBrand.isVio && PlatformUtils.isMobileTarget) ...[
+            if (!widget.backgroundOnly &&
+                AppBrand.isVio &&
+                PlatformUtils.isMobileTarget) ...[
               SectionCard(
                 children: [
                   _SwitchRow(
@@ -414,8 +457,10 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
             ],
             stylePicker,
             const SizedBox(height: 12),
-            layoutCard,
-            const SizedBox(height: 12),
+            if (!widget.backgroundOnly || !isDefault) ...[
+              layoutCard,
+              const SizedBox(height: 12),
+            ],
             _SegmentedToggle(
               segments: [
                 (label: l10n.messageStyleSettingsPageLight, icon: Lucide.Sun),
@@ -551,7 +596,10 @@ double _styleOpacity(
 
 int _opaqueArgb(Color color) => color.withValues(alpha: 1).toARGB32();
 
-Future<bool> _confirmReset(BuildContext context) async {
+Future<bool> _confirmReset(
+  BuildContext context, {
+  bool backgroundOnly = false,
+}) async {
   final l10n = AppLocalizations.of(context)!;
   final cs = Theme.of(context).colorScheme;
   final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -590,7 +638,9 @@ Future<bool> _confirmReset(BuildContext context) async {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          l10n.messageStyleSettingsPageResetConfirm,
+                          backgroundOnly
+                              ? l10n.ryanBubbleBackgroundReset
+                              : l10n.messageStyleSettingsPageResetConfirm,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: AppFontWeights.medium,

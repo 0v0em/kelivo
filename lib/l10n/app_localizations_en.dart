@@ -19966,7 +19966,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ryanNoActiveModel => 'No model selected';
 
   @override
-  String get ryanAppAssistant => 'App assistant';
+  String get ryanAppAssistant => 'Ryan';
 
   @override
   String get ryanAssistantIntro => 'Tell me what you want to change in Ryan.';
@@ -19979,8 +19979,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ryanAssistantInput => 'Ask Ryan to do something';
 
   @override
-  String get ryanAssistantSelectModel =>
-      'Select a chat model to use the app assistant.';
+  String get ryanAssistantSelectModel => 'Choose a chat model to use Ryan.';
 
   @override
   String get ryanAssistantUnsupported =>
@@ -20317,4 +20316,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creationSuggestedResolution => 'Suggested resolution';
+
+  @override
+  String get ryanPersonalization => 'Personalization';
+
+  @override
+  String get ryanBubbleBackground => 'Chat bubble background';
+
+  @override
+  String get ryanBubbleBackgroundReset => 'Reset chat bubble backgrounds?';
+
+  @override
+  String get ryanConversationMyBubble => 'My bubble';
+
+  @override
+  String get ryanConversationAssistantBubble => 'Assistant bubble';
+
+  @override
+  String get ryanConversationPersona => 'Assistant persona';
+
+  @override
+  String get ryanConversationPersonaHint =>
+      'Describe how the assistant should act in this chat.';
+
+  @override
+  String get ryanAssistantPromptTitle => 'How to reply';
+
+  @override
+  String get ryanAssistantPromptHelp =>
+      'These instructions apply whenever you chat with this assistant. Changes save automatically.';
+
+  @override
+  String get ryanAssistantPromptExample =>
+      'Example: Be my English coach. Correct one mistake at a time.';
 }

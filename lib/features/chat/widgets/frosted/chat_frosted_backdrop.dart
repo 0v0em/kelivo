@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/models/conversation_appearance.dart';
 import '../../../../core/providers/assistant_provider.dart';
 import '../../../../core/providers/settings_provider.dart';
 import '../../../../utils/sandbox_path_resolver.dart';
@@ -102,12 +103,17 @@ class ChatBackdropSpec {
     final size = MediaQuery.sizeOf(context);
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    final backgroundRaw = context.select<AssistantProvider, String>(
-      (p) => (p.currentAssistant?.background ?? '').trim(),
-    );
-    final useGradientBackground = context.select<AssistantProvider, bool>(
-      (p) => p.currentAssistant?.useGradientBackground ?? false,
-    );
+    final wallpaper = context.watch<ConversationAppearance?>()?.wallpaper;
+    final backgroundRaw =
+        wallpaper ??
+        context.select<AssistantProvider, String>(
+          (p) => (p.currentAssistant?.background ?? '').trim(),
+        );
+    final useGradientBackground =
+        wallpaper == null &&
+        context.select<AssistantProvider, bool>(
+          (p) => p.currentAssistant?.useGradientBackground ?? false,
+        );
     final gradientOptions = context
         .select<AssistantProvider, (bool, double, double, double)>(
           (p) => (

@@ -1,9 +1,11 @@
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/features/home/pages/app_assistant_page.dart';
 import 'package:Kelivo/features/home/services/app_assistant_actions.dart';
+import 'package:Kelivo/features/scheduled_tasks/pages/scheduled_tasks_page.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -69,6 +71,19 @@ void main() {
         find.widgetWithText(ActionChip, l10n.ryanDrawerNewChat),
         findsOneWidget,
       );
+      const taskChannel = MethodChannel('app.scheduled_tasks');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(taskChannel, (call) async {
+        expect(call.method, 'list');
+        return {'tasks': <String>[], 'exactAlarms': true};
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(taskChannel, null));
+      final scheduledTasks = find.byTooltip(l10n.scheduledTasksTitle);
+      await tester.tap(scheduledTasks);
+      await tester.pumpAndSettle();
+      expect(find.byType(ScheduledTasksPage), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(l10n.settingsPageBackButton));
+      await tester.pumpAndSettle();
       final chatPosition = tester.getCenter(chat);
       expect(tester.widget<TextField>(input).decoration?.hintText, isNull);
       expect(tester.getBottomLeft(input).dy, lessThan(260));

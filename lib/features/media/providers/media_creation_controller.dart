@@ -18,6 +18,8 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/chat_api_helpers.dart' show apiModelId;
 import '../../../core/services/media/adapters/fal_media.dart';
+import '../../../core/services/media/adapters/native_image_size.dart';
+import '../../../utils/platform_utils.dart';
 import '../../../core/services/media/adapters/openai_images.dart';
 import '../../../core/services/media/fal_model_discovery.dart';
 import '../../../core/services/media/media_adapter_resolver.dart';
@@ -452,6 +454,8 @@ class MediaCreationController extends ChangeNotifier {
         : _currentOptions.count;
   }
 
+  static const _commonRatios = ['auto', '1:1', '9:16', '3:4', '4:3', '16:9'];
+
   List<String> ratiosFor(String? topicId) {
     final caps = model?.capabilities;
     if (caps == null ||
@@ -460,7 +464,41 @@ class MediaCreationController extends ChangeNotifier {
             frame(topicId, MediaReferenceRole.firstFrame) != null)) {
       return const ['auto'];
     }
-    return caps.ratiosFor(resolutionFor(topicId));
+    final ratios = caps.ratiosFor(resolutionFor(topicId));
+    final choice = model!;
+    if (PlatformUtils.isMobileTarget &&
+        acceptsCustomImageSize &&
+        MediaAdapterResolver.overrides(
+              choice.provider,
+              choice.spec.id,
+            ).aspectRatios ==
+            null) {
+      return {..._commonRatios, ...ratios}.toList();
+    }
+    return ratios;
+  }
+
+  List<String> suggestedRatiosFor(String? topicId) {
+    final ratios = ratiosFor(topicId);
+    final selected = ratioFor(topicId);
+    final choices = <String>{
+      ..._commonRatios.where(ratios.contains),
+      if (ratios.contains(selected)) selected,
+    };
+    for (final shape in [-1, 1]) {
+      if (choices.any((ratio) => _ratioShape(ratio) == shape)) continue;
+      final supported = ratios.where((ratio) => _ratioShape(ratio) == shape);
+      if (supported.firstOrNull case final ratio?) choices.add(ratio);
+    }
+    return choices.isEmpty ? ratios : choices.toList();
+  }
+
+  static int _ratioShape(String ratio) {
+    final sides = ratio.split(':');
+    if (sides.length != 2) return 0;
+    final width = num.tryParse(sides[0]);
+    final height = num.tryParse(sides[1]);
+    return width == null || height == null ? 0 : width.compareTo(height);
   }
 
   String ratioFor(String? topicId) {
@@ -506,20 +544,58 @@ class MediaCreationController extends ChangeNotifier {
         sizes.every(sizesByRatio.contains);
   }
 
-  String? recommendedImageSize(String? topicId) {
+  List<String> imageSizeChoicesFor(String? topicId) {
     final choice = model;
-    if (choice == null || mode != MediaMode.image) return null;
-    final sizes = choice.capabilities.sizes;
-    if (runner.resolver.resolve(choice.provider, mode, modelId: choice.spec.id)
-        is OpenAiImagesAdapter) {
-      final size = OpenAiImagesAdapter.sizeForRatio(
-        choice.spec.upstreamId,
-        ratioFor(topicId),
-      );
-      if (sizes.contains(size)) return size;
+    if (choice == null || mode != MediaMode.image) return const [];
+    final ratio = ratioFor(topicId);
+    if (acceptsCustomImageSize &&
+        MediaAdapterResolver.overrides(choice.provider, choice.spec.id).sizes ==
+            null) {
+      return [1024, 1536, 2048].map((side) {
+        final (width: width, height: height) = imageDimensions(ratio, side);
+        return '${width}x$height';
+      }).toList();
     }
-    return sizes.where((size) => size != 'auto').firstOrNull;
+    final sizes = choice.capabilities.sizes.where((size) => size != 'auto');
+    if (ratio == 'auto') return sizes.toList();
+    return sizes.where((size) => _matchesImageRatio(size, ratio)).toList();
   }
+
+  static final _pixelSize = RegExp(
+    r'^([1-9]\d{0,4})\s*[xX×*]\s*([1-9]\d{0,4})$',
+  );
+
+  static bool _matchesImageRatio(String size, String ratio) {
+    final pixels = _pixelSize.firstMatch(size);
+    if (pixels == null) return true;
+    final parts = ratio.split(':');
+    if (parts.length != 2) return true;
+    final width = double.tryParse(parts[0]);
+    final height = double.tryParse(parts[1]);
+    if (width == null || height == null || width <= 0 || height <= 0) {
+      return true;
+    }
+    final actual = int.parse(pixels[1]!) / int.parse(pixels[2]!);
+    final expected = width / height;
+    return (actual / expected - 1).abs() <= .035;
+  }
+
+  void selectImageSize(String? size) {
+    if (size != null &&
+        acceptsCustomImageSize &&
+        !model!.capabilities.sizes.contains(size)) {
+      setParameter('customImageSize', size);
+    } else {
+      setParameter('size', size);
+    }
+  }
+
+  String? get selectedImageSize =>
+      customImageSize ??
+      switch (parameters['size']) {
+        final String value => value,
+        _ => null,
+      };
 
   bool get acceptsCustomImageSize {
     final choice = model;
@@ -538,9 +614,7 @@ class MediaCreationController extends ChangeNotifier {
   String? get customImageSize {
     if (!acceptsCustomImageSize) return null;
     final value = parameters['customImageSize']?.toString().trim() ?? '';
-    final size = RegExp(
-      r'^([1-9]\d{0,4})\s*[xX×]\s*([1-9]\d{0,4})$',
-    ).firstMatch(value);
+    final size = _pixelSize.firstMatch(value);
     return size == null ? null : '${size[1]}x${size[2]}';
   }
 
@@ -654,9 +728,7 @@ class MediaCreationController extends ChangeNotifier {
         mode == MediaMode.image &&
         key != null &&
         (parameters.containsKey('customImageSize') ||
-            RegExp(
-              r'^\d+[x×*]\d+$',
-            ).hasMatch(parameters['size']?.toString() ?? ''))) {
+            _pixelSize.hasMatch(parameters['size']?.toString() ?? ''))) {
       _updateOptions(
         ratio: value,
         parameters: {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_heading_style.dart';
 
 import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/shared/widgets/ios_switch.dart';
@@ -301,10 +302,12 @@ class IosSectionHeader extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(12, first ? 2 : 18, 12, 6),
       child: Text(
         text,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: AppFontWeights.semibold,
-          color: cs.onSurface.withValues(alpha: 0.8),
+        style: appHeadingStyle(
+          TextStyle(
+            fontSize: 13,
+            fontWeight: AppFontWeights.semibold,
+            color: cs.onSurface.withValues(alpha: 0.8),
+          ),
         ),
       ),
     );

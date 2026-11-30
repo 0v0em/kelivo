@@ -28,6 +28,7 @@ import '../../../shared/widgets/sliding_segmented_tabs.dart';
 import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/app_semantic_colors.dart';
+import '../../../utils/platform_utils.dart';
 import '../../home/widgets/model_icon.dart';
 import '../../model/pages/default_model_page.dart';
 import '../../settings/widgets/settings_search_target.dart';
@@ -1345,7 +1346,9 @@ class _ParameterOptions extends StatelessWidget {
     final state = context.watch<MediaCreationController>();
     final l10n = AppLocalizations.of(context)!;
     final caps = state.model?.capabilities;
-    final ratios = state.ratiosFor(topicId);
+    final ratios = AppBrand.isVio && PlatformUtils.isMobileTarget
+        ? state.suggestedRatiosFor(topicId)
+        : state.ratiosFor(topicId);
     final durations = state.durationsFor(topicId);
     final selectedDuration = state.durationFor(topicId);
     final resolutions = state.resolutionsFor(topicId);
@@ -1368,6 +1371,8 @@ class _ParameterOptions extends StatelessWidget {
           ),
         ],
         if (ratio && count) const SizedBox(height: 12),
+        if (count && advanced && AppBrand.isVio && PlatformUtils.isMobileTarget)
+          CreationImageResolutionOptions(topicId: topicId),
         if (count) _ImageCountOptions(topicId: topicId, showLabel: advanced),
         if (duration && durations.isNotEmpty) ...[
           if (ratio) const SizedBox(height: 12),

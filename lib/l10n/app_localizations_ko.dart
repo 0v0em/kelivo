@@ -19348,7 +19348,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ryanNoActiveModel => '모델을 선택하지 않았어요';
 
   @override
-  String get ryanAppAssistant => '앱 도우미';
+  String get ryanAppAssistant => 'Ryan';
 
   @override
   String get ryanAssistantIntro => 'Ryan에서 바꾸고 싶은 것을 알려 주세요.';
@@ -19360,7 +19360,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ryanAssistantInput => 'Ryan에 작업 요청하기';
 
   @override
-  String get ryanAssistantSelectModel => '앱 도우미를 사용하려면 채팅 모델을 선택하세요.';
+  String get ryanAssistantSelectModel => 'Ryan을 사용하려면 채팅 모델을 선택하세요.';
 
   @override
   String get ryanAssistantUnsupported => '이 작업을 할 수 없어요. 다른 요청을 하거나 설정을 여세요.';
@@ -19686,4 +19686,36 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get creationSuggestedResolution => '권장 해상도';
+
+  @override
+  String get ryanPersonalization => '개인 설정';
+
+  @override
+  String get ryanBubbleBackground => '채팅 말풍선 배경';
+
+  @override
+  String get ryanBubbleBackgroundReset => '채팅 말풍선 배경을 초기화할까요?';
+
+  @override
+  String get ryanConversationMyBubble => '내 말풍선';
+
+  @override
+  String get ryanConversationAssistantBubble => '어시스턴트 말풍선';
+
+  @override
+  String get ryanConversationPersona => '어시스턴트 캐릭터 설정';
+
+  @override
+  String get ryanConversationPersonaHint => '이 대화에서 어시스턴트가 맡을 역할과 말투를 적어 주세요.';
+
+  @override
+  String get ryanAssistantPromptTitle => '답변 방식';
+
+  @override
+  String get ryanAssistantPromptHelp =>
+      '이 어시스턴트와 대화할 때 항상 적용됩니다. 변경 사항은 자동으로 저장됩니다.';
+
+  @override
+  String get ryanAssistantPromptExample =>
+      '예: 영어 대화 상대가 되어 한 번에 한 가지씩 틀린 표현을 고쳐 주세요.';
 }

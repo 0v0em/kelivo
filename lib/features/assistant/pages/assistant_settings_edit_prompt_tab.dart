@@ -291,6 +291,10 @@ class _PromptTabState extends State<_PromptTab> {
     final cs = Theme.of(context).colorScheme;
     final ap = context.watch<AssistantProvider>();
     final a = ap.getById(widget.assistantId)!;
+    final simple = AppBrand.isVio && PlatformUtils.isMobileTarget;
+    final promptTitle = simple
+        ? l10n.ryanAssistantPromptTitle
+        : l10n.assistantEditSystemPromptTitle;
 
     // Sample preview for message template
     final now = DateTime.now();
@@ -310,6 +314,45 @@ class _PromptTabState extends State<_PromptTab> {
       );
     }
 
+    final variables = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.assistantEditAvailableVariables,
+          style: TextStyle(fontSize: 12, fontWeight: AppFontWeights.semibold),
+        ),
+        const SizedBox(height: 4),
+        _VarExplainList(
+          items: [
+            (l10n.assistantEditVariableDate, '{cur_date}'),
+            (l10n.assistantEditVariableTime, '{cur_time}'),
+            (l10n.assistantEditVariableDatetime, '{cur_datetime}'),
+            (l10n.assistantEditVariableModelId, '{model_id}'),
+            (l10n.assistantEditVariableModelName, '{model_name}'),
+            (l10n.assistantEditVariableLocale, '{locale}'),
+            (l10n.assistantEditVariableTimezone, '{timezone}'),
+            (l10n.assistantEditVariableSystemVersion, '{system_version}'),
+            (l10n.assistantEditVariableDeviceInfo, '{device_info}'),
+            (l10n.assistantEditVariableBatteryLevel, '{battery_level}'),
+            (l10n.assistantEditVariableNickname, '{nickname}'),
+            (l10n.assistantEditVariableAssistantName, '{assistant_name}'),
+          ],
+          cacheWarningVars: const {
+            '{cur_date}',
+            '{cur_time}',
+            '{cur_datetime}',
+          },
+          cacheWarningTooltip: l10n.assistantEditPromptTimeVarWarning,
+          onTapVar: (v) {
+            _prompt.insert(v);
+            _onPromptEdited();
+            // Restore focus to the input to keep cursor active
+            Future.microtask(() => _sysFocus.requestFocus());
+          },
+        ),
+      ],
+    );
+
     // System Prompt Card (no border, iOS style)
     final sysCard = Container(
       decoration: BoxDecoration(
@@ -325,10 +368,12 @@ class _PromptTabState extends State<_PromptTab> {
               children: [
                 Expanded(
                   child: Text(
-                    l10n.assistantEditSystemPromptTitle,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: AppFontWeights.emphasis,
+                    promptTitle,
+                    style: appHeadingStyle(
+                      TextStyle(
+                        fontSize: 15,
+                        fontWeight: AppFontWeights.emphasis,
+                      ),
                     ),
                   ),
                 ),
@@ -340,7 +385,7 @@ class _PromptTabState extends State<_PromptTab> {
                   color: cs.primary,
                   enabled: !_importing,
                   onTap: _openSystemPromptEditor,
-                  semanticLabel: l10n.assistantEditSystemPromptTitle,
+                  semanticLabel: promptTitle,
                 ),
                 const SizedBox(width: 4),
                 if (_importing)
@@ -361,13 +406,25 @@ class _PromptTabState extends State<_PromptTab> {
                   ),
               ],
             ),
+            if (simple) ...[
+              const SizedBox(height: 4),
+              Text(
+                l10n.ryanAssistantPromptHelp,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: cs.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             SystemPromptEditor(
               draft: _prompt,
               focusNode: _sysFocus,
               onChanged: _onPromptEdited,
               decoration: InputDecoration(
-                hintText: l10n.assistantEditSystemPromptHint,
+                hintText: simple
+                    ? l10n.ryanAssistantPromptExample
+                    : l10n.assistantEditSystemPromptHint,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -386,43 +443,7 @@ class _PromptTabState extends State<_PromptTab> {
                 contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.assistantEditAvailableVariables,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: AppFontWeights.semibold,
-              ),
-            ),
-            const SizedBox(height: 4),
-            _VarExplainList(
-              items: [
-                (l10n.assistantEditVariableDate, '{cur_date}'),
-                (l10n.assistantEditVariableTime, '{cur_time}'),
-                (l10n.assistantEditVariableDatetime, '{cur_datetime}'),
-                (l10n.assistantEditVariableModelId, '{model_id}'),
-                (l10n.assistantEditVariableModelName, '{model_name}'),
-                (l10n.assistantEditVariableLocale, '{locale}'),
-                (l10n.assistantEditVariableTimezone, '{timezone}'),
-                (l10n.assistantEditVariableSystemVersion, '{system_version}'),
-                (l10n.assistantEditVariableDeviceInfo, '{device_info}'),
-                (l10n.assistantEditVariableBatteryLevel, '{battery_level}'),
-                (l10n.assistantEditVariableNickname, '{nickname}'),
-                (l10n.assistantEditVariableAssistantName, '{assistant_name}'),
-              ],
-              cacheWarningVars: const {
-                '{cur_date}',
-                '{cur_time}',
-                '{cur_datetime}',
-              },
-              cacheWarningTooltip: l10n.assistantEditPromptTimeVarWarning,
-              onTapVar: (v) {
-                _prompt.insert(v);
-                _onPromptEdited();
-                // Restore focus to the input to keep cursor active
-                Future.microtask(() => _sysFocus.requestFocus());
-              },
-            ),
+            if (!simple) ...[const SizedBox(height: 8), variables],
             AnimatedSize(
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOutCubic,
@@ -929,40 +950,60 @@ class _PromptTabState extends State<_PromptTab> {
       );
     }
 
+    final advancedControls = <Widget>[
+      SectionCard(
+        dividers: true,
+        children: [
+          _ConversationPromptOption(
+            icon: Lucide.FileText,
+            title: l10n.assistantConversationSystemPromptTitle,
+            subtitle: l10n.assistantConversationSystemPromptHint,
+            value: a.allowConversationSystemPrompt,
+            onChanged: (value) => ap.updateAssistant(
+              a.copyWith(allowConversationSystemPrompt: value),
+            ),
+          ),
+          _ConversationPromptOption(
+            icon: Lucide.Layers,
+            title: l10n.assistantConversationInjectionTitle,
+            subtitle: l10n.assistantConversationInjectionHint,
+            value: a.allowConversationPromptInjection,
+            onChanged: (value) => ap.updateAssistant(
+              a.copyWith(allowConversationPromptInjection: value),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      appendTimeCard,
+      const SizedBox(height: 12),
+      tmplCard,
+      const SizedBox(height: 12),
+      presetCard(),
+    ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       children: [
         sysCard,
         const SizedBox(height: 12),
-        SectionCard(
-          dividers: true,
-          children: [
-            _ConversationPromptOption(
-              icon: Lucide.FileText,
-              title: l10n.assistantConversationSystemPromptTitle,
-              subtitle: l10n.assistantConversationSystemPromptHint,
-              value: a.allowConversationSystemPrompt,
-              onChanged: (value) => ap.updateAssistant(
-                a.copyWith(allowConversationSystemPrompt: value),
-              ),
+        if (simple)
+          ExpansionTile(
+            leading: const Icon(Lucide.SlidersHorizontal, size: 18),
+            title: Text(
+              l10n.modelDetailSheetAdvancedTab,
+              style: appHeadingStyle(const TextStyle(fontSize: 15)),
             ),
-            _ConversationPromptOption(
-              icon: Lucide.Layers,
-              title: l10n.assistantConversationInjectionTitle,
-              subtitle: l10n.assistantConversationInjectionHint,
-              value: a.allowConversationPromptInjection,
-              onChanged: (value) => ap.updateAssistant(
-                a.copyWith(allowConversationPromptInjection: value),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        appendTimeCard,
-        const SizedBox(height: 12),
-        tmplCard,
-        const SizedBox(height: 12),
-        presetCard(),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionCard(padding: const EdgeInsets.all(12), child: variables),
+              const SizedBox(height: 12),
+              ...advancedControls,
+            ],
+          )
+        else
+          ...advancedControls,
       ],
     );
   }

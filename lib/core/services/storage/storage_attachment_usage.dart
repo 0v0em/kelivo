@@ -16,6 +16,7 @@ import '../workspace/workspace_session_sync.dart'
 import '../workspace/file_link_resolver.dart';
 import 'attachment_file_lock.dart';
 import '../../models/avatar_config.dart';
+import '../../models/conversation_appearance.dart';
 import '../../models/message_part.dart';
 import '../../models/context_operation.dart';
 import '../../models/native_compaction.dart';
@@ -597,6 +598,15 @@ _AttachmentReferences _readReferences(
     if (value is String && value.trim().isNotEmpty) target.add(value.trim());
   }
 
+  for (final row in database.select(
+    'SELECT extras_json FROM conversation_rows WHERE instr(extras_json, ?) > 0',
+    [ConversationAppearance.wallpaperKey],
+  )) {
+    final extras = jsonDecode(row['extras_json'] as String);
+    if (extras is Map) {
+      add(appearance, extras[ConversationAppearance.wallpaperKey]);
+    }
+  }
   for (final row in database.select('SELECT payload FROM assistant_rows')) {
     final payload = jsonDecode(row['payload'] as String) as Map;
     add(appearance, payload['avatar']);
