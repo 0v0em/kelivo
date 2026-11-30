@@ -2,6 +2,7 @@ import '../utils/prompt_injection_selection.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/models/assistant.dart';
@@ -25,7 +26,6 @@ import '../../workspace/pages/skills_page.dart';
 import '../../workspace/widgets/skills/conversation_skills_sheet.dart';
 import '../utils/ensure_conversation.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
-import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/feature_help_button.dart';
 import '../../../theme/app_font_weights.dart';
 import 'tools_sheet_row.dart';
@@ -68,32 +68,32 @@ class BottomToolsSheet extends StatelessWidget {
       required String label,
       VoidCallback? onTap,
     }) {
-      final cardColor = sheetTileColor(context);
       return Expanded(
-        child: SizedBox(
-          height: 72,
-          child: IosCardPress(
-            baseColor: cardColor,
-            borderRadius: BorderRadius.circular(14),
-            pressedScale: 0.98,
-            duration: const Duration(milliseconds: 260),
-            onTap: () {
-              Haptics.light();
-              onTap?.call();
-            },
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    icon,
-                    size: 24,
-                    color: Theme.of(context).colorScheme.onSurface,
+        child: IosCardPress(
+          baseColor: Colors.transparent,
+          borderRadius: BorderRadius.circular(22),
+          pressedScale: 0.98,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+          onTap: onTap,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 25,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: AppFontWeights.semibold,
                   ),
-                  const SizedBox(height: 6),
-                  Text(label, style: const TextStyle(fontSize: 13)),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -142,6 +142,7 @@ class BottomToolsSheet extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ..._attachmentActions(
+                      context: context,
                       l10n: l10n,
                       roundedAction: roundedAction,
                     ),
@@ -180,6 +181,7 @@ class BottomToolsSheet extends StatelessWidget {
   }
 
   List<Widget> _attachmentActions({
+    required BuildContext context,
     required AppLocalizations l10n,
     required Widget Function({
       required IconData icon,
@@ -189,38 +191,45 @@ class BottomToolsSheet extends StatelessWidget {
     roundedAction,
   }) {
     final actions = <Widget>[
-      if (onCamera != null)
-        roundedAction(
-          icon: Lucide.Camera,
-          label: l10n.bottomToolsSheetCamera,
-          onTap: onCamera,
-        ),
       if (onPhotos != null)
         roundedAction(
-          icon: Lucide.Image,
+          icon: LucideIcons.image600,
           label: l10n.bottomToolsSheetPhotos,
           onTap: onPhotos,
         ),
       if (onUpload != null)
         roundedAction(
-          icon: Lucide.Paperclip,
+          icon: LucideIcons.folderOpen600,
           label: l10n.bottomToolsSheetUpload,
           onTap: onUpload,
+        ),
+      if (onCamera != null)
+        roundedAction(
+          icon: LucideIcons.camera600,
+          label: l10n.bottomToolsSheetCamera,
+          onTap: onCamera,
         ),
     ];
     if (actions.isEmpty) return const [];
     return [
-      Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: FeatureHelpButton(message: l10n.featureHelpAttachments),
-      ),
       Row(
         children: [
-          for (var i = 0; i < actions.length; i++) ...[
-            if (i > 0) const SizedBox(width: 12),
-            actions[i],
-          ],
+          Expanded(
+            child: Text(
+              l10n.chatComposerAddAttachment,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          FeatureHelpButton(message: l10n.featureHelpAttachments),
         ],
+      ),
+      const SizedBox(height: 6),
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Row(children: actions),
       ),
       const SizedBox(height: 12),
     ];

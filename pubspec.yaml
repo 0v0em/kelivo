@@ -242,6 +242,7 @@ flutter:
     - assets/icons/
     - assets/update/
     - assets/app_icon.png
+    - assets/vio_app_icon.png
     - assets/app_icon.ico
     - assets/icon_mac.png
     - assets/mermaid.min.js

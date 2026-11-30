@@ -19213,4 +19213,71 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get featureHelpImageContext => '답변할 때 모델이 이 채팅에서 볼 수 있는 사진을 선택합니다.';
+
+  @override
+  String get chatComposerModel => '모델';
+
+  @override
+  String get chatComposerMoreTools => '채팅 도구 더 보기';
+
+  @override
+  String get chatComposerAttachments => '첨부';
+
+  @override
+  String get chatComposerAddAttachment => '첨부 추가';
+
+  @override
+  String get chatComposerImage => '그리기';
+
+  @override
+  String get chatComposerSend => '보내기';
+
+  @override
+  String get settingsConnectAi => 'AI 서비스 연결';
+
+  @override
+  String get settingsConnectAiHint => '제공업체를 선택하고 모델을 추가하면 채팅을 시작할 수 있어요.';
+
+  @override
+  String get modelListLoadFailed => '모델을 불러오지 못했어요';
+
+  @override
+  String get modelListAuthFailure =>
+      'API 키나 로그인 상태를 확인하고, 계정에 모델 목록을 볼 권한이 있는지 확인하세요.';
+
+  @override
+  String get modelListAddressFailure =>
+      '제공업체 안내의 기본 URL을 확인하고, 해당 주소에서 모델 목록을 제공하는지 확인하세요.';
+
+  @override
+  String get modelListRateFailure => '제공업체에서 요청을 제한하고 있어요. 잠시 후 다시 시도하세요.';
+
+  @override
+  String get modelListServerFailure => '제공업체 서버에서 오류가 발생했어요. 잠시 후 다시 시도하세요.';
+
+  @override
+  String get modelListNetworkFailure =>
+      '연결이 끊겼어요. 네트워크를 바꾸거나 VPN 및 프록시 설정을 확인한 뒤 다시 시도하세요.';
+
+  @override
+  String get modelListGenericFailure => '제공업체 설정을 확인한 뒤 다시 시도하세요.';
+
+  @override
+  String get modelListRetry => '다시 시도';
+
+  @override
+  String get modelListEmpty => '이 제공업체에서 반환한 모델이 없어요.';
+
+  @override
+  String get modelListNoMatch => '검색 조건에 맞는 모델이 없어요.';
+
+  @override
+  String get providerPresetsQuickFill => '프리셋으로 채우기';
+
+  @override
+  String get providerPresetBailian => 'Alibaba Cloud Model Studio';
+
+  @override
+  String get providerPresetOllamaHint =>
+      'Ollama가 컴퓨터에서 실행 중이면 해당 컴퓨터의 로컬 네트워크 주소를 입력하세요.';
 }

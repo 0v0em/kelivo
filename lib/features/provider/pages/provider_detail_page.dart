@@ -5,6 +5,7 @@ import '../utils/provider_url_editor.dart';
 import '../widgets/provider_input_row.dart';
 import '../widgets/fal_catalog_notice.dart';
 import '../widgets/fal_model_picker.dart';
+import '../widgets/model_list_load_failure.dart';
 import '../widgets/provider_base_url_field.dart';
 import '../widgets/provider_icon_picker.dart';
 import '../widgets/provider_sponsor_card.dart';
@@ -2982,10 +2983,11 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
       await showFalModelPicker(context, cfg, desktop: false);
       return;
     }
-    final controller = TextEditingController();
-    List<dynamic> items = const [];
+    String query = '';
+    List<ModelSpec> items = const [];
     bool loading = true;
-    String error = '';
+    bool started = false;
+    Object? error;
     // Collapsed state per group in the selector dialog
     final Map<String, bool> collapsed = <String, bool>{};
 
@@ -3001,23 +3003,35 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
           builder: (ctx, setLocal) {
             final l10n = AppLocalizations.of(ctx)!;
             Future<void> loadModels() async {
+              if (!ctx.mounted) return;
+              setLocal(() {
+                loading = true;
+                error = null;
+              });
               try {
-                final list = await ProviderManager.listModels(cfg);
+                final list = await ProviderManager.listModels(
+                  settings.getProviderConfig(
+                    widget.keyName,
+                    defaultName: widget.displayName,
+                  ),
+                );
+                if (!ctx.mounted) return;
                 setLocal(() {
                   items = list;
                   loading = false;
                 });
               } catch (e) {
+                if (!ctx.mounted) return;
                 setLocal(() {
                   items = const [];
                   loading = false;
-                  error = '$e';
+                  error = e;
                 });
               }
             }
 
-            if (loading) {
-              // kick off loading once
+            if (!started) {
+              started = true;
               Future.microtask(loadModels);
             }
 
@@ -3028,13 +3042,11 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                 )
                 .models
                 .toSet();
-            final query = controller.text.trim().toLowerCase();
             final filtered = <ModelSpec>[
               for (final m in items)
-                if (m is ModelSpec &&
-                    (query.isEmpty ||
-                        m.id.toLowerCase().contains(query) ||
-                        m.displayName.toLowerCase().contains(query)))
+                if (query.isEmpty ||
+                    m.id.toLowerCase().contains(query) ||
+                    m.displayName.toLowerCase().contains(query))
                   m,
             ];
 
@@ -3082,11 +3094,17 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                           ),
                         ),
                         const SizedBox(height: 12),
+                        Text(
+                          l10n.modelDetailSheetAddModel,
+                          style: Theme.of(ctx).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 8),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: TextField(
-                            controller: controller,
-                            onChanged: (_) => setLocal(() {}),
+                            onChanged: (value) => setLocal(() {
+                              query = value.trim().toLowerCase();
+                            }),
                             decoration: InputDecoration(
                               hintText: l10n.providerDetailPageFilterHint,
                               filled: true,
@@ -3096,36 +3114,99 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                                 size: 20,
                                 color: cs.onSurface.withValues(alpha: 0.7),
                               ),
-                              suffixIcon: ExcludeSemantics(
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    // Animated toggle: Select All / Deselect All (based on current filtered state)
-                                    Builder(
-                                      builder: (_) {
-                                        final allSelected =
-                                            filtered.isNotEmpty &&
-                                            filtered.every(
-                                              (m) => selected.contains(m.id),
+                              suffixIcon: filtered.isEmpty
+                                  ? null
+                                  : Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        // Animated toggle: Select All / Deselect All (based on current filtered state)
+                                        Builder(
+                                          builder: (_) {
+                                            final allSelected =
+                                                filtered.isNotEmpty &&
+                                                filtered.every(
+                                                  (m) =>
+                                                      selected.contains(m.id),
+                                                );
+                                            return IconButton(
+                                              padding: EdgeInsets.zero,
+                                              constraints: const BoxConstraints(
+                                                minWidth: 44,
+                                                minHeight: 40,
+                                              ),
+                                              icon: Icon(
+                                                allSelected
+                                                    ? Lucide.Square
+                                                    : Lucide.CheckSquare,
+                                                size: 22,
+                                                color: cs.onSurface.withValues(
+                                                  alpha: 0.7,
+                                                ),
+                                              ),
+                                              tooltip: allSelected
+                                                  ? l10n.mcpAssistantSheetClearAll
+                                                  : l10n.mcpAssistantSheetSelectAll,
+                                              onPressed: () async {
+                                                final old = settings
+                                                    .getProviderConfig(
+                                                      widget.keyName,
+                                                      defaultName:
+                                                          widget.displayName,
+                                                    );
+                                                if (filtered.isEmpty) return;
+                                                if (allSelected) {
+                                                  // Deselect all filtered
+                                                  final toRemove = filtered
+                                                      .map((m) => m.id)
+                                                      .toSet();
+                                                  final next = old.models
+                                                      .where(
+                                                        (id) => !toRemove
+                                                            .contains(id),
+                                                      )
+                                                      .toList();
+                                                  await settings
+                                                      .setProviderConfig(
+                                                        widget.keyName,
+                                                        old.copyWith(
+                                                          models: next,
+                                                        ),
+                                                      );
+                                                } else {
+                                                  // Select all filtered
+                                                  final setIds = old.models
+                                                      .toSet();
+                                                  setIds.addAll(
+                                                    filtered.map((m) => m.id),
+                                                  );
+                                                  await settings
+                                                      .setProviderConfig(
+                                                        widget.keyName,
+                                                        old.copyWith(
+                                                          models: setIds
+                                                              .toList(),
+                                                        ),
+                                                      );
+                                                }
+                                                setLocal(() {});
+                                              },
                                             );
-                                        return IconButton(
+                                          },
+                                        ),
+                                        IconButton(
                                           padding: EdgeInsets.zero,
                                           constraints: const BoxConstraints(
                                             minWidth: 44,
                                             minHeight: 40,
                                           ),
                                           icon: Icon(
-                                            allSelected
-                                                ? Lucide.Square
-                                                : Lucide.CheckSquare,
+                                            Lucide.Repeat,
                                             size: 22,
                                             color: cs.onSurface.withValues(
                                               alpha: 0.7,
                                             ),
                                           ),
-                                          tooltip: allSelected
-                                              ? l10n.mcpAssistantSheetClearAll
-                                              : l10n.mcpAssistantSheetSelectAll,
+                                          tooltip: l10n.modelFetchInvertTooltip,
                                           onPressed: () async {
                                             final old = settings
                                                 .getProviderConfig(
@@ -3133,95 +3214,25 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                                                   defaultName:
                                                       widget.displayName,
                                                 );
-                                            if (filtered.isEmpty) return;
-                                            if (allSelected) {
-                                              // Deselect all filtered
-                                              final toRemove = filtered
-                                                  .map((m) => m.id)
-                                                  .toSet();
-                                              final next = old.models
-                                                  .where(
-                                                    (id) =>
-                                                        !toRemove.contains(id),
-                                                  )
-                                                  .toList();
-                                              await settings.setProviderConfig(
-                                                widget.keyName,
-                                                old.copyWith(models: next),
-                                              );
-                                            } else {
-                                              // Select all filtered
-                                              final setIds = old.models.toSet();
-                                              setIds.addAll(
-                                                filtered.map((m) => m.id),
-                                              );
-                                              await settings.setProviderConfig(
-                                                widget.keyName,
-                                                old.copyWith(
-                                                  models: setIds.toList(),
-                                                ),
-                                              );
+                                            final current = old.models.toSet();
+                                            for (final m in filtered) {
+                                              if (current.contains(m.id)) {
+                                                current.remove(m.id);
+                                              } else {
+                                                current.add(m.id);
+                                              }
                                             }
+                                            await settings.setProviderConfig(
+                                              widget.keyName,
+                                              old.copyWith(
+                                                models: current.toList(),
+                                              ),
+                                            );
                                             setLocal(() {});
                                           },
-                                        );
-                                      },
-                                    ),
-                                    IconButton(
-                                      padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(
-                                        minWidth: 44,
-                                        minHeight: 40,
-                                      ),
-                                      icon: Icon(
-                                        Lucide.Repeat,
-                                        size: 22,
-                                        color: cs.onSurface.withValues(
-                                          alpha: 0.7,
                                         ),
-                                      ),
-                                      tooltip: l10n.modelFetchInvertTooltip,
-                                      onPressed: () async {
-                                        final old = settings.getProviderConfig(
-                                          widget.keyName,
-                                          defaultName: widget.displayName,
-                                        );
-                                        final q = controller.text
-                                            .trim()
-                                            .toLowerCase();
-                                        final filteredNow = <ModelSpec>[
-                                          for (final m in items)
-                                            if (m is ModelSpec &&
-                                                (q.isEmpty ||
-                                                    m.id.toLowerCase().contains(
-                                                      q,
-                                                    ) ||
-                                                    m.displayName
-                                                        .toLowerCase()
-                                                        .contains(q)))
-                                              m,
-                                        ];
-                                        if (filteredNow.isEmpty) return;
-                                        final current = old.models.toSet();
-                                        for (final m in filteredNow) {
-                                          if (current.contains(m.id)) {
-                                            current.remove(m.id);
-                                          } else {
-                                            current.add(m.id);
-                                          }
-                                        }
-                                        await settings.setProviderConfig(
-                                          widget.keyName,
-                                          old.copyWith(
-                                            models: current.toList(),
-                                          ),
-                                        );
-                                        setLocal(() {});
-                                      },
+                                      ],
                                     ),
-                                  ],
-                                ),
-                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide(
@@ -3247,11 +3258,21 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                         Expanded(
                           child: loading
                               ? const Center(child: CircularProgressIndicator())
-                              : error.isNotEmpty
+                              : error != null
+                              ? ModelListLoadFailure(
+                                  error: error!,
+                                  onRetry: loadModels,
+                                )
+                              : filtered.isEmpty
                               ? Center(
-                                  child: Text(
-                                    error,
-                                    style: TextStyle(color: cs.error),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Text(
+                                      items.isEmpty
+                                          ? l10n.modelListEmpty
+                                          : l10n.modelListNoMatch,
+                                      textAlign: TextAlign.center,
+                                    ),
                                   ),
                                 )
                               : ListView(

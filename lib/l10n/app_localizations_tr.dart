@@ -19932,4 +19932,75 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get featureHelpImageContext =>
       'Modelin yanıt verirken bu sohbetten hangi resimleri görebileceğini seçin.';
+
+  @override
+  String get chatComposerModel => 'Model';
+
+  @override
+  String get chatComposerMoreTools => 'Diğer sohbet araçları';
+
+  @override
+  String get chatComposerAttachments => 'Ekle';
+
+  @override
+  String get chatComposerAddAttachment => 'Ek ekle';
+
+  @override
+  String get chatComposerImage => 'Çiz';
+
+  @override
+  String get chatComposerSend => 'Gönder';
+
+  @override
+  String get settingsConnectAi => 'Bir yapay zekâ hizmeti bağla';
+
+  @override
+  String get settingsConnectAiHint =>
+      'Sohbete başlamak için bir sağlayıcı seçip model ekleyin.';
+
+  @override
+  String get modelListLoadFailed => 'Modeller yüklenemedi';
+
+  @override
+  String get modelListAuthFailure =>
+      'API anahtarınızı veya oturumunuzu ve hesabın model listesini görme iznini kontrol edin.';
+
+  @override
+  String get modelListAddressFailure =>
+      'Temel URL’yi sağlayıcının talimatlarıyla karşılaştırın ve model listelemeyi desteklediğini doğrulayın.';
+
+  @override
+  String get modelListRateFailure =>
+      'Sağlayıcı istekleri sınırlıyor. Biraz bekleyip tekrar deneyin.';
+
+  @override
+  String get modelListServerFailure =>
+      'Sağlayıcının sunucusu hata döndürdü. Biraz sonra tekrar deneyin.';
+
+  @override
+  String get modelListNetworkFailure =>
+      'Bağlantı kesildi. Başka bir ağ deneyin veya VPN ve proxy ayarlarını kontrol edip tekrar deneyin.';
+
+  @override
+  String get modelListGenericFailure =>
+      'Sağlayıcı ayarlarını kontrol edip tekrar deneyin.';
+
+  @override
+  String get modelListRetry => 'Tekrar dene';
+
+  @override
+  String get modelListEmpty => 'Bu sağlayıcı hiç model döndürmedi.';
+
+  @override
+  String get modelListNoMatch => 'Aramanızla eşleşen model yok.';
+
+  @override
+  String get providerPresetsQuickFill => 'Hazır ayarla doldur';
+
+  @override
+  String get providerPresetBailian => 'Alibaba Cloud Model Studio';
+
+  @override
+  String get providerPresetOllamaHint =>
+      'Ollama bir bilgisayarda çalışıyorsa o bilgisayarın yerel ağ adresini girin.';
 }

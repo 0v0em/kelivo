@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/providers/settings_provider.dart';
 import '../core/providers/model_provider.dart';
+import '../features/provider/widgets/model_list_load_failure.dart';
 import '../l10n/app_localizations.dart';
 import '../icons/lucide_adapter.dart' as lucide;
 import '../utils/brand_assets.dart';
@@ -56,7 +57,7 @@ class _ModelFetchDialogBody extends StatefulWidget {
 class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
   final TextEditingController _searchCtrl = TextEditingController();
   bool _loading = true;
-  String _error = '';
+  Object? _error;
   List<ModelSpec> _items = const [];
   final Map<String, bool> _collapsed = <String, bool>{};
 
@@ -73,6 +74,11 @@ class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
     final settings = context.read<SettingsProvider>();
     final cfg = settings.getProviderConfig(
       widget.providerKey,
@@ -84,14 +90,13 @@ class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
       setState(() {
         _items = list;
         _loading = false;
-        _error = '';
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _items = const [];
         _loading = false;
-        _error = '$e';
+        _error = e;
       });
     }
   }
@@ -397,12 +402,10 @@ class _ModelFetchDialogBodyState extends State<_ModelFetchDialogBody> {
                         Expanded(
                           child: _loading
                               ? const Center(child: CircularProgressIndicator())
-                              : _error.isNotEmpty
-                              ? Center(
-                                  child: Text(
-                                    _error,
-                                    style: TextStyle(color: cs.error),
-                                  ),
+                              : _error != null
+                              ? ModelListLoadFailure(
+                                  error: _error!,
+                                  onRetry: _load,
                                 )
                               : _buildList(context),
                         ),

@@ -2,6 +2,9 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/models/conversation.dart';
+import '../../../core/models/media_creation.dart';
+import '../../../core/models/model_spec.dart';
+import '../../../core/services/media/media_models.dart';
 
 /// Helper class for extracting model display information.
 ///
@@ -50,6 +53,7 @@ class ModelDisplayInfo {
   SettingsProvider settings, {
   Conversation? conversation,
   Assistant? assistant,
+  bool allowImageModels = false,
 }) {
   final pinned = settings.perChatModelEnabled ? conversation : null;
   for (final (providerKey, modelId) in [
@@ -59,7 +63,17 @@ class ModelDisplayInfo {
   ]) {
     if (providerKey == null || modelId == null) continue;
     final provider = settings.getProviderConfig(providerKey);
-    if (ModelSpecResolver.instance.spec(provider, modelId).type.isMedia) {
+    final spec = ModelSpecResolver.instance.spec(provider, modelId);
+    if (spec.type.isMedia &&
+        (!allowImageModels ||
+            spec.type != ModelType.image ||
+            resolveMediaModel(
+                  provider,
+                  modelId,
+                  MediaMode.image,
+                  resolvedSpec: spec,
+                ) ==
+                null)) {
       continue;
     }
     return (providerKey: providerKey, modelId: modelId);
@@ -80,6 +94,7 @@ ModelDisplayInfo getModelDisplayInfo(
     settings,
     conversation: conversation,
     assistant: assistant,
+    allowImageModels: true,
   );
   final providerKey = resolved.providerKey;
   final modelId = resolved.modelId;
@@ -126,6 +141,7 @@ ModelDisplayInfo getModelDisplayInfo(
   settings,
   conversation: conversation,
   assistant: assistant,
+  allowImageModels: true,
 );
 
 /// Gets the ProviderConfig for the active model.
@@ -138,6 +154,7 @@ ProviderConfig? getActiveProviderConfig(
     settings,
     conversation: conversation,
     assistant: assistant,
+    allowImageModels: true,
   ).providerKey;
   if (providerKey == null) return null;
   return settings.getProviderConfig(providerKey);

@@ -1,4 +1,6 @@
 import '../features/provider/utils/provider_url_editor.dart';
+import '../core/app_brand.dart';
+import '../features/provider/widgets/provider_quick_presets.dart';
 import '../features/provider/widgets/provider_base_url_field.dart';
 import '../features/provider/widgets/oauth_login_panel.dart';
 import 'dart:convert';
@@ -121,6 +123,7 @@ class _AddProviderDialogBodyState extends State<_AddProviderDialogBody>
     text: '/chat/completions',
   );
   bool _openaiUseResponse = false;
+  bool _ollamaPresetSelected = false;
 
   // Google
   bool _googleEnabled = true;
@@ -462,7 +465,12 @@ class _AddProviderDialogBodyState extends State<_AddProviderDialogBody>
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: _SmallSegTabBar(
                     controller: _tab,
-                    tabs: ['OpenAI', 'Google', 'Claude', l10n.oauthAccountsTab],
+                    tabs: [
+                      'OpenAI',
+                      AppBrand.isVio ? 'Gemini' : 'Google',
+                      'Claude',
+                      l10n.oauthAccountsTab,
+                    ],
                   ),
                 ),
                 // Body
@@ -520,6 +528,18 @@ class _AddProviderDialogBodyState extends State<_AddProviderDialogBody>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (AppBrand.isVio)
+          ProviderQuickPresets(
+            showOllamaHint: _ollamaPresetSelected,
+            onSelect: (preset) => setState(() {
+              if (_openaiBase.text != preset.baseUrl) _openaiKey.clear();
+              _openaiName.text = preset.name;
+              _openaiBase.text = preset.baseUrl;
+              _openaiPath.text = '/chat/completions';
+              _openaiUseResponse = false;
+              _ollamaPresetSelected = preset.id == 'Ollama';
+            }),
+          ),
         // Top switches: Enabled, then Use Responses API
         _switchTile(
           label: l10n.addProviderSheetEnabledLabel,

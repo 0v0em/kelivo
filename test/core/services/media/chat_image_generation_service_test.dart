@@ -12,6 +12,7 @@ import 'package:Kelivo/features/home/services/message_generation_service.dart';
 import 'package:Kelivo/core/models/media_creation.dart';
 import 'package:Kelivo/core/models/message_part.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
+import 'package:Kelivo/core/services/api/chat_api_service.dart';
 import 'package:Kelivo/core/services/api/request_image_context.dart';
 import 'package:Kelivo/core/services/api/stream/stream_chunk.dart';
 import 'package:Kelivo/core/services/api/stream/stream_chunk_handler.dart';
@@ -162,6 +163,68 @@ void main() {
     }),
     200,
   );
+
+  test('a relay image model uses generation and edit routes in chat', () async {
+    const modelId = 'gpt-image-2.6-sunburst';
+    final config = provider.copyWith(
+      models: [modelId],
+      modelOverrides: {
+        modelId: {'type': 'chat'},
+      },
+    );
+    final model = resolveMediaModel(config, modelId, MediaMode.image)!;
+    final requests = <http.Request>[];
+    final api = service(
+      runner(
+        (_, _) => MockClient((request) async {
+          requests.add(request);
+          return result();
+        }),
+      ),
+    );
+    final reference = await File(
+      '${root.path}/reference.png',
+    ).writeAsBytes(base64Decode(savedPng));
+    for (final images in <List<String>>[
+      [],
+      [reference.path],
+    ]) {
+      final handler = StreamChunkHandler();
+      await for (final chunk in ChatApiService.sendMessageStream(
+        config: config,
+        modelId: modelId,
+        messages: const [
+          {'role': 'user', 'content': 'Draw a cat'},
+        ],
+        directImageStream: (cancellation) => api.runDirect(
+          model: model,
+          conversationId: conversationId,
+          messageId: messageId,
+          prompt: 'Draw a cat',
+          imagePaths: images,
+          context: context,
+          cancellation: cancellation,
+          onEnqueued: () {},
+        ),
+      )) {
+        handler.handle(chunk);
+      }
+      expect(handler.finished, isTrue);
+      final part = handler.parts.whereType<ImagePart>().single;
+      expect(part.generationItemId, isNotNull);
+      expect(await media.ownsImage(part.uri), isTrue);
+    }
+    expect(requests.map((request) => request.url.path), [
+      '/v1/images/generations',
+      '/v1/images/edits',
+    ]);
+    expect(jsonDecode(requests.first.body)['model'], modelId);
+    expect(
+      requests.last.headers['content-type'],
+      startsWith('multipart/form-data'),
+    );
+    expect(latin1.decode(requests.last.bodyBytes), contains('name="image[]"'));
+  });
 
   test(
     'a generated handle can be viewed during its own turn with recall off',

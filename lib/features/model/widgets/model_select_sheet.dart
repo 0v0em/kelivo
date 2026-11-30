@@ -59,6 +59,7 @@ class _ModelProcessingData {
   final List<String> providersOrder;
   final String? limitProviderKey;
   final CreationModelSlot? creationSlot;
+  final bool allowImageModels;
 
   _ModelProcessingData({
     required this.providerConfigs,
@@ -67,6 +68,7 @@ class _ModelProcessingData {
     required this.providersOrder,
     this.limitProviderKey,
     this.creationSlot,
+    required this.allowImageModels,
   });
 }
 
@@ -137,7 +139,19 @@ _ModelProcessingResult _processModelsInBackground(_ModelProcessingData data) {
       final spec = ModelSpecResolver.instance.spec(cfg, mid);
       final slot = data.creationSlot;
       if (slot == null) {
-        if (spec.type.isMedia || spec.type == ModelType.other) continue;
+        if (spec.type == ModelType.other) continue;
+        if (spec.type.isMedia &&
+            (!data.allowImageModels ||
+                spec.type != ModelType.image ||
+                resolveMediaModel(
+                      cfg,
+                      mid,
+                      MediaMode.image,
+                      resolvedSpec: spec,
+                    ) ==
+                    null)) {
+          continue;
+        }
       } else if (slot.mode case final mode?) {
         if (resolveMediaModel(cfg, mid, mode, resolvedSpec: spec) == null) {
           continue;
@@ -187,6 +201,7 @@ Future<ModelSelection?> showModelSelector(
   BuildContext context, {
   String? limitProviderKey,
   CreationModelSlot? creationSlot,
+  bool allowImageModels = false,
   String? initialProviderKey,
   String? initialModelId,
   bool allowInherit = false,
@@ -204,6 +219,7 @@ Future<ModelSelection?> showModelSelector(
         context,
         limitProviderKey: limitProviderKey,
         creationSlot: creationSlot,
+        allowImageModels: allowImageModels,
         initialProviderKey: initialProviderKey,
         initialModelId: initialModelId,
         allowInherit: allowInherit,
@@ -221,6 +237,7 @@ Future<ModelSelection?> showModelSelector(
       builder: (ctx) => _ModelSelectSheet(
         limitProviderKey: limitProviderKey,
         creationSlot: creationSlot,
+        allowImageModels: allowImageModels,
         initialProviderKey: initialProviderKey,
         initialModelId: initialModelId,
         allowInherit: allowInherit,
@@ -302,10 +319,12 @@ Future<void> showModelSelectSheet(
     settings,
     conversation: conversation,
     assistant: assistant,
+    allowImageModels: true,
   );
 
   final sel = await showModelSelector(
     context,
+    allowImageModels: true,
     // The model this chat actually sends with, whichever layer it came from.
     initialProviderKey: resolved.providerKey,
     initialModelId: resolved.modelId,
@@ -338,6 +357,7 @@ class _ModelSelectSheet extends StatefulWidget {
   const _ModelSelectSheet({
     this.limitProviderKey,
     this.creationSlot,
+    required this.allowImageModels,
     this.initialProviderKey,
     this.initialModelId,
     this.allowInherit = false,
@@ -345,6 +365,7 @@ class _ModelSelectSheet extends StatefulWidget {
   });
   final String? limitProviderKey;
   final CreationModelSlot? creationSlot;
+  final bool allowImageModels;
   final String? initialProviderKey;
   final String? initialModelId;
   final bool allowInherit;
@@ -465,6 +486,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
         ),
         limitProviderKey: widget.limitProviderKey,
         creationSlot: widget.creationSlot,
+        allowImageModels: widget.allowImageModels,
       );
 
       final result = _processModelsInBackground(processingData);
@@ -522,6 +544,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
       ),
       limitProviderKey: widget.limitProviderKey,
       creationSlot: widget.creationSlot,
+      allowImageModels: widget.allowImageModels,
     );
 
     final result = _processModelsInBackground(processingData);
@@ -1793,6 +1816,7 @@ Future<ModelSelection?> _showDesktopModelSelector(
   BuildContext context, {
   String? limitProviderKey,
   CreationModelSlot? creationSlot,
+  required bool allowImageModels,
   String? initialProviderKey,
   String? initialModelId,
   bool allowInherit = false,
@@ -1810,6 +1834,7 @@ Future<ModelSelection?> _showDesktopModelSelector(
       },
       limitProviderKey: limitProviderKey,
       creationSlot: creationSlot,
+      allowImageModels: allowImageModels,
       initialProviderKey: initialProviderKey,
       initialModelId: initialModelId,
       allowInherit: allowInherit,
@@ -1833,6 +1858,7 @@ class _DesktopModelSelectDialogBody extends StatefulWidget {
     required this.onOpenProvider,
     this.limitProviderKey,
     this.creationSlot,
+    required this.allowImageModels,
     this.initialProviderKey,
     this.initialModelId,
     this.allowInherit = false,
@@ -1841,6 +1867,7 @@ class _DesktopModelSelectDialogBody extends StatefulWidget {
   final ValueChanged<String> onOpenProvider;
   final String? limitProviderKey;
   final CreationModelSlot? creationSlot;
+  final bool allowImageModels;
   final String? initialProviderKey;
   final String? initialModelId;
   final bool allowInherit;
@@ -1935,6 +1962,7 @@ class _DesktopModelSelectDialogBodyState
       ),
       limitProviderKey: widget.limitProviderKey,
       creationSlot: widget.creationSlot,
+      allowImageModels: widget.allowImageModels,
     );
     // Synchronous processing is fast enough here
     final result = _processModelsInBackground(data);

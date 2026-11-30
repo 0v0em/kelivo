@@ -27,6 +27,7 @@ import '../../quick_phrase/pages/quick_phrases_page.dart';
 import '../../instruction_injection/pages/instruction_injection_page.dart';
 import '../../world_book/pages/world_book_page.dart';
 import '../../../shared/widgets/section_card.dart';
+import '../../../shared/widgets/ios_tactile.dart';
 import 'network_proxy_page.dart';
 import 'phone_control_settings_page.dart';
 import '../../home/services/local_tools_service.dart';
@@ -139,28 +140,38 @@ class SettingsPage extends StatelessWidget {
         ),
         children: [
           if (!settings.hasAnyActiveModel)
-            Material(
-              color: cs.errorContainer.withValues(alpha: 0.30),
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: IosCardPress(
+                baseColor: cs.primaryContainer,
+                borderRadius: BorderRadius.circular(20),
+                padding: const EdgeInsets.all(14),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ProvidersPage()),
+                ),
                 child: Row(
                   children: [
-                    Icon(
-                      Lucide.MessageCircleWarning,
-                      size: 18,
-                      color: cs.error,
-                    ),
-                    const SizedBox(width: 8),
+                    Icon(LucideIcons.plug600, color: cs.onPrimaryContainer),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        l10n.settingsPageWarningMessage,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: cs.onSurface.withValues(alpha: 0.8),
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l10n.settingsConnectAi,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(color: cs.onPrimaryContainer),
+                          ),
+                          Text(
+                            l10n.settingsConnectAiHint,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: cs.onPrimaryContainer),
+                          ),
+                        ],
                       ),
                     ),
+                    Icon(Lucide.ChevronRight, color: cs.onPrimaryContainer),
                   ],
                 ),
               ),
@@ -624,10 +635,19 @@ Widget _iosNavRow(
         base: baseColor,
         builder: (c) {
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
-                SizedBox(width: 36, child: Icon(icon, size: 20, color: c)),
+                SizedBox.square(
+                  dimension: 36,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, size: 20, color: c),
+                  ),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(

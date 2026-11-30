@@ -34493,6 +34493,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose which pictures from this chat the model can see when it answers.'**
   String get featureHelpImageContext;
+
+  /// Short label for the phone composer button that opens the chat model picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get chatComposerModel;
+
+  /// Accessibility label and tooltip for the phone composer button that opens additional chat actions.
+  ///
+  /// In en, this message translates to:
+  /// **'More chat tools'**
+  String get chatComposerMoreTools;
+
+  /// Short label below the paperclip in the phone chat composer.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach'**
+  String get chatComposerAttachments;
+
+  /// Attachment menu heading and paperclip tooltip. Includes photos, files, and the camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an attachment'**
+  String get chatComposerAddAttachment;
+
+  /// Short label for the phone composer toggle that allows the assistant to generate images in chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get chatComposerImage;
+
+  /// Short label on the phone chat composer send button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get chatComposerSend;
+
+  /// Title of the quick setup card in Settings when no model is enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect an AI service'**
+  String get settingsConnectAi;
+
+  /// One-line explanation inside the Settings quick setup card, which opens the provider list.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a provider and add a model to start chatting.'**
+  String get settingsConnectAiHint;
+
+  /// Title in the provider model picker when fetching available models fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load models'**
+  String get modelListLoadFailed;
+
+  /// Actionable hint after a model list fetch returns HTTP 401 or 403.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your API key or sign-in, and make sure this account can list models.'**
+  String get modelListAuthFailure;
+
+  /// Hint for HTTP 404 while fetching models. Base URL is the server address in the provider settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the base URL in the provider’s instructions and make sure it supports listing models.'**
+  String get modelListAddressFailure;
+
+  /// Hint for HTTP 429 while fetching models.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider is limiting requests. Wait a moment, then try again.'**
+  String get modelListRateFailure;
+
+  /// Hint for HTTP 5xx while fetching models.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider’s server returned an error. Try again in a moment.'**
+  String get modelListServerFailure;
+
+  /// Actionable hint for a model list transport failure without an HTTP response.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection dropped. Try another network or check your VPN or proxy, then retry.'**
+  String get modelListNetworkFailure;
+
+  /// Hint when model list fetch fails for an unclassified reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the provider settings and try again.'**
+  String get modelListGenericFailure;
+
+  /// Button that requests the model list again after a failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get modelListRetry;
+
+  /// Empty state when the provider successfully responds with no models.
+  ///
+  /// In en, this message translates to:
+  /// **'This provider returned no models.'**
+  String get modelListEmpty;
+
+  /// Empty state when the model list has items but the current search finds none.
+  ///
+  /// In en, this message translates to:
+  /// **'No models match your search.'**
+  String get modelListNoMatch;
+
+  /// Title above provider presets that fill the name and API base URL in the Add Provider form.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in a preset'**
+  String get providerPresetsQuickFill;
+
+  /// Name of the Alibaba Cloud Model Studio provider preset, also known as Bailian.
+  ///
+  /// In en, this message translates to:
+  /// **'Alibaba Cloud Model Studio'**
+  String get providerPresetBailian;
+
+  /// Setup hint below the Ollama preset. The loopback address is on the device running the app.
+  ///
+  /// In en, this message translates to:
+  /// **'If Ollama runs on a computer, use that computer’s address on your local network.'**
+  String get providerPresetOllamaHint;
 }
 
 class _AppLocalizationsDelegate

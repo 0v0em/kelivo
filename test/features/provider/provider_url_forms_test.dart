@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
@@ -178,6 +179,30 @@ void formTest(String description, WidgetTesterCallback callback) {
 }
 
 void main() {
+  for (final desktop in [false, true]) {
+    testWidgets(
+      'vio quick provider presets fill the official endpoints ($desktop)',
+      (tester) async {
+        await mount(tester, desktop, adding: true);
+        await tester.tap(find.text('Alibaba Cloud Model Studio'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextField>(baseField).controller!.text,
+          'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        );
+
+        await tester.tap(find.text('Ollama'));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextField>(baseField).controller!.text,
+          'http://127.0.0.1:11434/v1',
+        );
+        expect(tester.takeException(), isNull);
+      },
+      skip: !AppBrand.isVio,
+    );
+  }
+
   formTest('mobile ordinary provider fields use normal input', (tester) async {
     await mount(tester, false);
     expect(

@@ -10,6 +10,7 @@ import '../media/replicate_models.dart';
 import '../media/tokendance_media_protocol.dart';
 import '../media/openrouter_media_catalog.dart';
 import '../../models/media_creation.dart' show MediaMode;
+import '../media/media_model_overrides.dart';
 import '../model_catalog/catalog_entry.dart';
 import '../model_catalog/model_catalog_service.dart';
 import 'model_defaults_guesser.dart';
@@ -478,8 +479,27 @@ class ModelSpecResolver {
         sources[field] = SpecSource.vendor;
       }
     }
-    final spec = ov.applyTo(base, applyDisplayName: true);
+    var spec = ov.applyTo(base, applyDisplayName: true);
     _markOverrideSources(ov, sources);
+    final modelName = upstreamId.toLowerCase().split('/').last;
+    final mediaOverride = _rawOverride(cfg, modelKey) as Map?;
+    final protocol = MediaModelOverrides.fromJson(
+      mediaOverride?['media'],
+    ).protocol;
+    if (spec.type == ModelType.chat &&
+        base.type == ModelType.image &&
+        protocol != MediaApiProtocol.chatImage &&
+        (modelName.startsWith('gpt-image-') ||
+            modelName.startsWith('chatgpt-image-') ||
+            ModelDefaultsGuesser.isTextToImageRoute(upstreamId))) {
+      spec = spec.copyWith(
+        type: ModelType.image,
+        input: base.input,
+        output: base.output,
+        abilities: const [],
+      );
+      sources[ModelSpecField.type] = SpecSource.guess;
+    }
 
     return ResolvedModelSpec(
       spec: spec,

@@ -363,32 +363,13 @@ class _DesktopProvidersBodyState extends State<_DesktopProvidersBody> {
     final l10n = AppLocalizations.of(context)!;
     final settings = context.watch<SettingsProvider>();
 
-    // Base providers (same as mobile list)
-    List<({String name, String key})> base() => [
-      (name: 'OpenAI', key: 'OpenAI'),
-      (name: 'Gemini', key: 'Gemini'),
-      (name: 'STA1N API', key: 'STA1N API'),
-      (name: 'OpenRouter', key: 'OpenRouter'),
-      (name: 'KelivoIN', key: 'KelivoIN'),
-      (name: '10dian-API', key: '10dian-API'),
-      (name: 'DeepSeek', key: 'DeepSeek'),
-      (name: l10n.providersPageSiliconFlowName, key: 'SiliconFlow'),
-      (name: 'AIhubmix', key: 'AIhubmix'),
-      (name: '随想AI中转站', key: '随想AI中转站'),
-      (name: 'MaruCode', key: 'MaruCode'),
-      (name: '砂糖酒馆', key: '砂糖酒馆'),
-      (name: 'Vercel AI Gateway', key: 'Vercel'),
-      (name: 'Tensdaq', key: 'Tensdaq'),
-      (name: l10n.providersPageAliyunName, key: 'Aliyun'),
-      (name: l10n.providersPageZhipuName, key: 'Zhipu AI'),
-      (name: 'Claude', key: 'Claude'),
-      (name: 'Grok', key: 'Grok'),
-      (name: l10n.providersPageByteDanceName, key: 'ByteDance'),
-      (name: 'fal', key: 'fal'),
+    final base = [
+      for (final key in SettingsProvider.builtInProviderKeysInOrder)
+        (name: providerPresetName(l10n, key), key: key),
     ];
 
     final cfgs = settings.providerConfigs;
-    final baseKeys = {for (final p in base()) p.key};
+    final baseKeys = {for (final p in base) p.key};
     final dynamicItems = <({String name, String key})>[];
     cfgs.forEach((key, cfg) {
       if (!baseKeys.contains(key)) {
@@ -399,7 +380,7 @@ class _DesktopProvidersBodyState extends State<_DesktopProvidersBody> {
       }
     });
     // Apply saved order
-    final merged = <({String name, String key})>[...base(), ...dynamicItems];
+    final merged = <({String name, String key})>[...base, ...dynamicItems];
     final order = settings.providersOrder;
     final map = {for (final p in merged) p.key: p};
     final ordered = <({String name, String key})>[];

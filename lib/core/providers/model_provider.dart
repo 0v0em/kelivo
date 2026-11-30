@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io' show HttpException;
 import 'settings_provider.dart';
 import '../services/network/provider_http_client.dart';
+import '../services/network/provider_http_exception.dart';
 import '../services/api_key_manager.dart';
 import '../services/api/provider_request_headers.dart';
 import '../services/api/chat_api_helpers.dart' show throwIfInBandStreamError;
@@ -126,7 +127,7 @@ class OpenAIProvider extends BaseProvider {
             _resolver.spec(cfg, row.id, displayName: row.id),
         ];
       }
-      return [];
+      throw ProviderHttpException(res, '');
     } finally {
       client.close();
     }
@@ -169,7 +170,7 @@ class ClaudeProvider extends BaseProvider {
             ),
         ];
       }
-      return [];
+      throw ProviderHttpException(res, '');
     } finally {
       client.close();
     }
@@ -230,6 +231,7 @@ class GoogleProvider extends BaseProvider {
         }
       }
       final out = <ModelSpec>[];
+      Object? catalogFailure;
       try {
         final base = Uri.parse(url);
         final rows = <String, ModelListRow>{};
@@ -243,9 +245,12 @@ class GoogleProvider extends BaseProvider {
               page,
               headers: _Http.modelListHeaders(cfg, headers),
             );
-            if (res.statusCode < 200 || res.statusCode >= 300) break;
+            if (res.statusCode < 200 || res.statusCode >= 300) {
+              throw ProviderHttpException(res, '');
+            }
             data = jsonDecode(res.body) as Map<String, dynamic>;
-          } on Exception {
+          } on Exception catch (error) {
+            catalogFailure = error;
             break;
           }
           final models = cfg.vertexAI == true
@@ -323,6 +328,7 @@ class GoogleProvider extends BaseProvider {
           }
         }
       }
+      if (out.isEmpty && catalogFailure != null) throw catalogFailure;
       return out;
     } finally {
       client.close();

@@ -1,5 +1,6 @@
 import '../../../shared/utils/attachment_read_labels.dart';
 import '../../../core/models/image_edit_document.dart';
+import '../../../core/app_brand.dart';
 import '../../chat/pages/image_viewer_page.dart';
 import '../../chat/pages/image_editor_page.dart';
 import '../../chat/models/image_viewer_draft_mode.dart';
@@ -41,6 +42,7 @@ import 'dart:io';
 import '../../../core/models/chat_input_data.dart';
 import '../../../core/models/quote_ref.dart';
 import '../../../core/models/model_spec.dart';
+import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/models/reasoning_request.dart';
 import '../../../core/services/api/reasoning/reasoning_level_options.dart';
 import '../../chat/widgets/reasoning_level_sheet.dart';
@@ -1750,6 +1752,17 @@ class _ChatInputBarState extends State<ChatInputBar>
 
   String _hint(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final provider = widget.chatModelProviderKey;
+    final model = widget.chatModelId;
+    if (provider != null && model != null) {
+      final config = context.read<SettingsProvider>().getProviderConfig(
+        provider,
+      );
+      if (ModelSpecResolver.instance.spec(config, model).type ==
+          ModelType.image) {
+        return l10n.creationImagePrompt;
+      }
+    }
     return l10n.chatInputBarHint;
   }
 
@@ -3385,9 +3398,10 @@ class _ChatInputBarState extends State<ChatInputBar>
     return (images: images, docs: docs);
   }
 
-  // Build a responsive left action bar that hides overflowing actions
-  // into an anchored "+" menu using DesktopContextMenu style.
-  Widget _buildResponsiveLeftActions(BuildContext context) {
+  Widget _buildResponsiveLeftActions(
+    BuildContext context, {
+    bool phone = false,
+  }) {
     const double spacing = 8;
     const double normalButtonW = 32; // 20 + padding(6*2)
     const double modelButtonW = 30; // 28 + padding(1*2)
@@ -3677,7 +3691,7 @@ class _ChatInputBarState extends State<ChatInputBar>
           );
         }
 
-        if (widget.onToggleImageGeneration != null) {
+        if (!phone && widget.onToggleImageGeneration != null) {
           actions.add(
             _OverflowAction(
               width: normalButtonW,
@@ -3963,7 +3977,61 @@ class _ChatInputBarState extends State<ChatInputBar>
           );
         }
 
-        // Compute total width with spacing to see if overflow is needed
+        void openOverflow(List<DesktopContextMenuItem> items) {
+          showDesktopAnchoredMenu(
+            context,
+            anchorKey: _leftOverflowAnchorKey,
+            items: items,
+          );
+        }
+
+        if (phone) {
+          final menuItems = [
+            for (final action in actions.skip(1)) action.menu,
+            if (widget.showToolsButton && widget.onLongPressTools != null)
+              DesktopContextMenuItem(
+                icon: Lucide.Settings,
+                label: l10n.chatInputBarMcpServersTooltip,
+                onTap: lockTap(widget.onLongPressTools),
+              ),
+          ];
+          return Row(
+            children: [
+              Expanded(
+                child: _PhoneComposerButton(
+                  icon: LucideIcons.boxes600,
+                  label: l10n.chatComposerModel,
+                  tooltip: l10n.chatInputBarSelectModelTooltip,
+                  onTap: lockTap(widget.onSelectModel),
+                  onLongPress: lockTap(widget.onLongPressSelectModel),
+                  glyph: widget.modelIcon,
+                ),
+              ),
+              Expanded(
+                child: SizedBox(
+                  key: _leftOverflowAnchorKey,
+                  child: _PhoneComposerButton(
+                    key: reasoningActionIndex == null
+                        ? null
+                        : widget.reasoningButtonKey,
+                    icon: LucideIcons.slidersHorizontal600,
+                    label: l10n.chatMessageWidgetMoreTooltip,
+                    tooltip: l10n.chatComposerMoreTools,
+                    active:
+                        builtinSearchActive ||
+                        appSearchEnabled ||
+                        widget.reasoningActive ||
+                        widget.toolsActive,
+                    showError: widget.toolsConnectionIssue,
+                    onTap: () => openOverflow(menuItems),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+
+        // Compute total width with spacing to see if overflow is needed.
         double full = 0;
         for (var i = 0; i < actions.length; i++) {
           if (i > 0) full += spacing;
@@ -4018,13 +4086,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                     : null,
                 tooltip: l10n.chatInputBarMoreTooltip,
                 icon: Lucide.Plus,
-                onTap: () {
-                  showDesktopAnchoredMenu(
-                    context,
-                    anchorKey: _leftOverflowAnchorKey,
-                    items: menuItems,
-                  );
-                },
+                onTap: () => openOverflow(menuItems),
               ),
             ),
           );
@@ -4632,6 +4694,93 @@ class _ChatInputBarState extends State<ChatInputBar>
     );
   }
 
+  Widget _buildPhoneActions({
+    required BuildContext context,
+    required bool showVoiceInput,
+    required bool sendEnabled,
+    required bool stopVisible,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    final canAttach = widget.showMoreButton && widget.onMore != null;
+    final canGenerateImage = widget.onToggleImageGeneration != null;
+
+    BoxDecoration capsule() => BoxDecoration(
+      color: colors.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(24),
+    );
+
+    return Row(
+      key: const ValueKey('actions'),
+      children: [
+        Expanded(
+          flex: 2,
+          child: DecoratedBox(
+            decoration: capsule(),
+            child: _buildResponsiveLeftActions(context, phone: true),
+          ),
+        ),
+        if (canAttach || canGenerateImage) ...[
+          const SizedBox(width: 6),
+          Expanded(
+            flex: canAttach && canGenerateImage ? 2 : 1,
+            child: DecoratedBox(
+              decoration: capsule(),
+              child: Row(
+                children: [
+                  if (canAttach)
+                    Expanded(
+                      child: _PhoneComposerButton(
+                        icon: LucideIcons.paperclip600,
+                        label: l10n.chatComposerAttachments,
+                        tooltip: l10n.chatComposerAddAttachment,
+                        active: widget.moreOpen,
+                        onTap: _composerLocked ? null : widget.onMore,
+                      ),
+                    ),
+                  if (canGenerateImage)
+                    Expanded(
+                      child: _PhoneComposerButton(
+                        icon: LucideIcons.imagePlus600,
+                        label: l10n.chatComposerImage,
+                        tooltip: l10n.creationLocalToolTitle,
+                        active: widget.imageGenerationActive,
+                        onTap: _composerLocked
+                            ? null
+                            : widget.onToggleImageGeneration,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (showVoiceInput)
+          IosIconButton(
+            minSize: 44,
+            icon: LucideIcons.mic600,
+            tooltip: l10n.chatInputBarVoiceInputTooltip,
+            enabled: !_composerLocked && !widget.loading,
+            onTap: () => unawaited(_startVoiceInput()),
+          ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: _PhoneComposerButton(
+            icon: stopVisible ? LucideIcons.square600 : Lucide.ArrowUp,
+            label: stopVisible
+                ? l10n.chatMessageWidgetStopTooltip
+                : l10n.chatComposerSend,
+            tooltip: stopVisible ? null : widget.sendButtonTooltip,
+            prominent: true,
+            onTap: stopVisible
+                ? widget.onStop
+                : (sendEnabled ? _handleSend : null),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     _configureNativeOwner(context);
@@ -4658,6 +4807,13 @@ class _ChatInputBarState extends State<ChatInputBar>
     final bool isMobileLayout =
         MediaQuery.sizeOf(context).width < AppBreakpoints.tablet;
     final isDesktop = PlatformUtils.isDesktopTarget;
+    final usePhoneActions =
+        AppBrand.isVio &&
+        isMobileLayout &&
+        (theme.platform == TargetPlatform.android ||
+            theme.platform == TargetPlatform.iOS);
+    final sendEnabled = hasInput && !_composerLocked && !_hasUnreadyAttachments;
+    final stopVisible = widget.loading && (!hasInput || _composerLocked);
     final showContextUsage =
         (isDesktop || !isMobileLayout) &&
         (widget.conversationId?.isNotEmpty ?? false);
@@ -5132,138 +5288,160 @@ class _ChatInputBarState extends State<ChatInputBar>
                                     AppSpacing.xs,
                                     AppSpacing.xs,
                                   ),
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 260),
-                                    switchInCurve: Curves.easeOutCubic,
-                                    switchOutCurve: Curves.easeInCubic,
-                                    transitionBuilder: (child, anim) =>
-                                        FadeTransition(
-                                          opacity: anim,
-                                          child: SlideTransition(
-                                            position: Tween<Offset>(
-                                              begin: const Offset(0, 0.35),
-                                              end: Offset.zero,
-                                            ).animate(anim),
-                                            child: child,
+                                  child: usePhoneActions
+                                      ? _ownsVoiceSession
+                                            ? _buildVoiceRecordingRow(
+                                                context,
+                                                theme,
+                                              )
+                                            : _buildPhoneActions(
+                                                context: context,
+                                                showVoiceInput: showVoiceInput,
+                                                sendEnabled: sendEnabled,
+                                                stopVisible: stopVisible,
+                                              )
+                                      : AnimatedSwitcher(
+                                          duration: const Duration(
+                                            milliseconds: 260,
                                           ),
-                                        ),
-                                    child: _ownsVoiceSession
-                                        ? _buildVoiceRecordingRow(
-                                            context,
-                                            theme,
-                                          )
-                                        : Row(
-                                            key: const ValueKey('actions'),
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
-                                            children: [
-                                              // Responsive left action bar that overflows into a + menu on desktop
-                                              Expanded(
-                                                child:
-                                                    _buildResponsiveLeftActions(
-                                                      context,
+                                          switchInCurve: Curves.easeOutCubic,
+                                          switchOutCurve: Curves.easeInCubic,
+                                          transitionBuilder: (child, anim) =>
+                                              FadeTransition(
+                                                opacity: anim,
+                                                child: SlideTransition(
+                                                  position: Tween<Offset>(
+                                                    begin: const Offset(
+                                                      0,
+                                                      0.35,
                                                     ),
+                                                    end: Offset.zero,
+                                                  ).animate(anim),
+                                                  child: child,
+                                                ),
                                               ),
-                                              Row(
-                                                children: [
-                                                  if (widget
-                                                      .showMoreButton) ...[
-                                                    _CompactIconButton(
-                                                      tooltip: AppLocalizations.of(
-                                                        context,
-                                                      )!.chatInputBarMoreTooltip,
-                                                      icon: Lucide.Plus,
-                                                      active: widget.moreOpen,
-                                                      onTap: _composerLocked
-                                                          ? null
-                                                          : widget.onMore,
-                                                      childBuilder: (c) => AnimatedSwitcher(
-                                                        duration:
-                                                            const Duration(
-                                                              milliseconds: 200,
-                                                            ),
-                                                        transitionBuilder:
-                                                            (
-                                                              child,
-                                                              anim,
-                                                            ) => RotationTransition(
-                                                              turns:
-                                                                  Tween<double>(
-                                                                    begin: 0.85,
-                                                                    end: 1,
-                                                                  ).animate(
-                                                                    anim,
-                                                                  ),
-                                                              child:
-                                                                  FadeTransition(
-                                                                    opacity:
-                                                                        anim,
-                                                                    child:
-                                                                        child,
-                                                                  ),
-                                                            ),
-                                                        child: Icon(
-                                                          widget.moreOpen
-                                                              ? Lucide.X
-                                                              : Lucide.Plus,
-                                                          key: ValueKey(
-                                                            widget.moreOpen
-                                                                ? 'close'
-                                                                : 'add',
-                                                          ),
-                                                          size: 20,
-                                                          color: c,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                  ],
-                                                  if (showContextUsage)
-                                                    _ContextUsageInputControl(
-                                                      onTap: widget
-                                                          .onOpenContextUsage,
-                                                    ),
-                                                  if (showVoiceInput) ...[
-                                                    _CompactIconButton(
-                                                      tooltip: AppLocalizations.of(
-                                                        context,
-                                                      )!.chatInputBarVoiceInputTooltip,
-                                                      icon: Lucide.Mic,
-                                                      onTap:
-                                                          _composerLocked ||
-                                                              widget.loading
-                                                          ? null
-                                                          : () => unawaited(
-                                                              _startVoiceInput(),
-                                                            ),
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                  ],
-                                                  _CompactSendButton(
-                                                    enabled:
-                                                        hasInput &&
-                                                        !_composerLocked &&
-                                                        !_hasUnreadyAttachments,
-                                                    loading:
-                                                        widget.loading &&
-                                                        (!hasInput ||
-                                                            _composerLocked),
-                                                    onSend: _handleSend,
-                                                    onStop: widget.loading
-                                                        ? widget.onStop
-                                                        : null,
-                                                    color: theme
-                                                        .colorScheme
-                                                        .primary,
-                                                    icon: Lucide.ArrowUp,
-                                                    tooltip: widget
-                                                        .sendButtonTooltip,
+                                          child: _ownsVoiceSession
+                                              ? _buildVoiceRecordingRow(
+                                                  context,
+                                                  theme,
+                                                )
+                                              : Row(
+                                                  key: const ValueKey(
+                                                    'actions',
                                                   ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                  ),
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment
+                                                          .spaceBetween,
+                                                  children: [
+                                                    // Responsive left action bar that overflows into a + menu on desktop
+                                                    Expanded(
+                                                      child:
+                                                          _buildResponsiveLeftActions(
+                                                            context,
+                                                          ),
+                                                    ),
+                                                    Row(
+                                                      children: [
+                                                        if (widget
+                                                            .showMoreButton) ...[
+                                                          _CompactIconButton(
+                                                            tooltip:
+                                                                AppLocalizations.of(
+                                                                  context,
+                                                                )!.chatInputBarMoreTooltip,
+                                                            icon: Lucide.Plus,
+                                                            active:
+                                                                widget.moreOpen,
+                                                            onTap:
+                                                                _composerLocked
+                                                                ? null
+                                                                : widget.onMore,
+                                                            childBuilder: (c) => AnimatedSwitcher(
+                                                              duration:
+                                                                  const Duration(
+                                                                    milliseconds:
+                                                                        200,
+                                                                  ),
+                                                              transitionBuilder:
+                                                                  (
+                                                                    child,
+                                                                    anim,
+                                                                  ) => RotationTransition(
+                                                                    turns: Tween<double>(
+                                                                      begin:
+                                                                          0.85,
+                                                                      end: 1,
+                                                                    ).animate(anim),
+                                                                    child: FadeTransition(
+                                                                      opacity:
+                                                                          anim,
+                                                                      child:
+                                                                          child,
+                                                                    ),
+                                                                  ),
+                                                              child: Icon(
+                                                                widget.moreOpen
+                                                                    ? Lucide.X
+                                                                    : Lucide
+                                                                          .Plus,
+                                                                key: ValueKey(
+                                                                  widget.moreOpen
+                                                                      ? 'close'
+                                                                      : 'add',
+                                                                ),
+                                                                size: 20,
+                                                                color: c,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 8,
+                                                          ),
+                                                        ],
+                                                        if (showContextUsage)
+                                                          _ContextUsageInputControl(
+                                                            onTap: widget
+                                                                .onOpenContextUsage,
+                                                          ),
+                                                        if (showVoiceInput) ...[
+                                                          _CompactIconButton(
+                                                            tooltip:
+                                                                AppLocalizations.of(
+                                                                  context,
+                                                                )!.chatInputBarVoiceInputTooltip,
+                                                            icon: Lucide.Mic,
+                                                            onTap:
+                                                                _composerLocked ||
+                                                                    widget
+                                                                        .loading
+                                                                ? null
+                                                                : () => unawaited(
+                                                                    _startVoiceInput(),
+                                                                  ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 8,
+                                                          ),
+                                                        ],
+                                                        _CompactSendButton(
+                                                          enabled: sendEnabled,
+                                                          loading: stopVisible,
+                                                          onSend: _handleSend,
+                                                          onStop: widget.loading
+                                                              ? widget.onStop
+                                                              : null,
+                                                          color: theme
+                                                              .colorScheme
+                                                              .primary,
+                                                          icon: Lucide.ArrowUp,
+                                                          tooltip: widget
+                                                              .sendButtonTooltip,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
+                                        ),
                                 ),
                               ],
                             ),
@@ -5579,6 +5757,104 @@ class _CompactIconButton extends StatelessWidget {
       message: tooltip!,
       waitDuration: const Duration(milliseconds: 350),
       child: Semantics(tooltip: tooltip!, child: button),
+    );
+  }
+}
+
+class _PhoneComposerButton extends StatelessWidget {
+  const _PhoneComposerButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.tooltip,
+    this.onLongPress,
+    this.glyph,
+    this.active = false,
+    this.prominent = false,
+    this.showError = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final String? tooltip;
+  final VoidCallback? onLongPress;
+  final Widget? glyph;
+  final bool active;
+  final bool prominent;
+  final bool showError;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final enabled = onTap != null || onLongPress != null;
+    final (background, foreground) = switch ((prominent, enabled, active)) {
+      (true, true, _) => (colors.primary, colors.onPrimary),
+      (true, false, _) => (colors.surfaceContainerHigh, colors.onSurface),
+      (_, _, true) => (colors.primaryContainer, colors.onPrimaryContainer),
+      _ => (Colors.transparent, colors.onSurface),
+    };
+    return Semantics(
+      selected: active ? true : null,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: IosIconButton(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+          minSize: 50,
+          borderRadius: 24,
+          color: foreground,
+          onTap: onTap,
+          onLongPress: onLongPress,
+          enabled: enabled,
+          tooltip: tooltip ?? label,
+          builder: (color) => ExcludeSemantics(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: 22,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    clipBehavior: Clip.none,
+                    children: [
+                      glyph ?? Icon(icon, color: color, size: 22),
+                      if (showError)
+                        PositionedDirectional(
+                          end: -3,
+                          top: 0,
+                          child: DecoratedBox(
+                            key: const ValueKey('chat-tools-connection-issue'),
+                            decoration: BoxDecoration(
+                              color: colors.error,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const SizedBox.square(dimension: 6),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: AppFontWeights.semibold,
+                    height: 1.1,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -348,13 +348,22 @@ class StreamChunkHandler {
       case ProviderArtifact():
         // Provider state, not message content; the chat stores it separately.
         break;
-      case GeneratedFile(:final uri, :final name, :final mime):
+      case GeneratedFile(
+        :final uri,
+        :final name,
+        :final mime,
+        :final generationItemId,
+      ):
         if (uri.isEmpty) return;
         // An image belongs in an image part so the viewer, the export sheet,
         // and the next request treat it as a picture rather than a download.
         _addPart(
           (mime ?? '').startsWith('image/')
-              ? ImagePart(uri: uri, mime: mime)
+              ? ImagePart(
+                  uri: uri,
+                  mime: mime,
+                  generationItemId: generationItemId,
+                )
               : FilePart(uri: uri, name: name, mime: mime),
         );
       case Annotations(:final id, :final annotations):

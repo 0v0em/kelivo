@@ -217,11 +217,17 @@ final class ImageEnd extends StreamChunk {
 /// back a reference rather than bytes have to fetch and store the file before
 /// the message can name it, so the chunk only reports where it landed.
 final class GeneratedFile extends StreamChunk {
-  const GeneratedFile({required this.uri, required this.name, this.mime});
+  const GeneratedFile({
+    required this.uri,
+    required this.name,
+    this.mime,
+    this.generationItemId,
+  });
 
   final String uri;
   final String name;
   final String? mime;
+  final String? generationItemId;
 }
 
 /// A piece of provider-side state the next turn has to send back — a

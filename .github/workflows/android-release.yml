@@ -69,17 +69,20 @@ jobs:
           flutter pub get --enforce-lockfile
           bash tool/build_fork_android.sh "$VERSION_CODE" android-arm,android-arm64,android-x64
           mkdir -p release
-          apk="Kelivo-Android-$VERSION_CODE.apk"
+          apk="vio-Android-$VERSION_CODE.apk"
           if [[ "${KELIVO_UNSIGNED_CI_BUILD:-}" == 'true' ]]; then
-            apk="Kelivo-Android-$VERSION_CODE-unsigned.apk"
+            apk="vio-Android-$VERSION_CODE-unsigned.apk"
             cp build/app/outputs/flutter-apk/app-release.apk "release/$apk"
           else
             cp build/app/outputs/flutter-apk/app-release.apk "release/$apk"
-            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "release/$apk"
+            signature=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "release/$apk")
+            [[ "$signature" == *'828186ea88bdad0b1e9f717c1a06323e59bc0a7021cd2a92720553fb91041ffd'* ]]
             echo 'signed=true' >> "$GITHUB_OUTPUT"
           fi
           actual_package=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump packagename "release/$apk")
           [[ "$actual_package" == 'com.psyche.kelivo.fork_0v0em' ]]
+          badging=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "release/$apk")
+          [[ "$badging" == *"application-label:'vio'"* ]]
           (cd release && sha256sum "$apk" > "$apk.sha256")
       - uses: actions/upload-artifact@v4
         with:
@@ -106,7 +109,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="android-$VERSION_CODE"
-          (cd release && sha256sum --check "Kelivo-Android-$VERSION_CODE.apk.sha256")
+          (cd release && sha256sum --check "vio-Android-$VERSION_CODE.apk.sha256")
           if draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null); then
             if [[ "$draft" == 'true' ]]; then
               gh release upload "$tag" release/* --clobber
@@ -114,6 +117,6 @@ jobs:
             fi
           else
             gh release create "$tag" release/* --target "$GITHUB_SHA" --latest \
-              --title "Kelivo 0v0em Android $VERSION_CODE" \
+              --title "vio Android $VERSION_CODE" \
               --notes "对应源码提交 $GITHUB_SHA。升级前请将聊天和文件备份到应用外。旧版本可在 Releases 中查看。"
           fi

@@ -20173,4 +20173,75 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get featureHelpImageContext =>
       'Выберите, какие картинки из этого чата модель будет видеть при ответе.';
+
+  @override
+  String get chatComposerModel => 'Модель';
+
+  @override
+  String get chatComposerMoreTools => 'Другие инструменты чата';
+
+  @override
+  String get chatComposerAttachments => 'Файл';
+
+  @override
+  String get chatComposerAddAttachment => 'Добавить вложение';
+
+  @override
+  String get chatComposerImage => 'Рисовать';
+
+  @override
+  String get chatComposerSend => 'Отправить';
+
+  @override
+  String get settingsConnectAi => 'Подключить ИИ-сервис';
+
+  @override
+  String get settingsConnectAiHint =>
+      'Выберите поставщика и добавьте модель, чтобы начать чат.';
+
+  @override
+  String get modelListLoadFailed => 'Не удалось загрузить модели';
+
+  @override
+  String get modelListAuthFailure =>
+      'Проверьте API-ключ или вход в аккаунт и убедитесь, что аккаунту доступен список моделей.';
+
+  @override
+  String get modelListAddressFailure =>
+      'Сверьте базовый URL с инструкциями поставщика и убедитесь, что он поддерживает получение списка моделей.';
+
+  @override
+  String get modelListRateFailure =>
+      'Поставщик ограничил число запросов. Подождите немного и повторите попытку.';
+
+  @override
+  String get modelListServerFailure =>
+      'Сервер поставщика вернул ошибку. Повторите попытку чуть позже.';
+
+  @override
+  String get modelListNetworkFailure =>
+      'Соединение прервалось. Смените сеть или проверьте VPN и прокси, затем повторите попытку.';
+
+  @override
+  String get modelListGenericFailure =>
+      'Проверьте настройки поставщика и повторите попытку.';
+
+  @override
+  String get modelListRetry => 'Повторить';
+
+  @override
+  String get modelListEmpty => 'Поставщик не вернул ни одной модели.';
+
+  @override
+  String get modelListNoMatch => 'Нет моделей, подходящих под запрос.';
+
+  @override
+  String get providerPresetsQuickFill => 'Заполнить по шаблону';
+
+  @override
+  String get providerPresetBailian => 'Alibaba Cloud Model Studio';
+
+  @override
+  String get providerPresetOllamaHint =>
+      'Если Ollama запущена на компьютере, укажите адрес этого компьютера в вашей локальной сети.';
 }

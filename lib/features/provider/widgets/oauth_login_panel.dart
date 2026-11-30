@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../../../core/app_brand.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -393,7 +394,12 @@ class _OAuthLoginPanelState extends State<OAuthLoginPanel> {
           children: [
             for (final provider
                 in widget.provider == null
-                    ? OAuthProvider.values
+                    ? OAuthProvider.values.where(
+                        (provider) =>
+                            !AppBrand.isVio ||
+                            provider == OAuthProvider.chatgpt ||
+                            provider == OAuthProvider.claude,
+                      )
                     : [widget.provider!])
               Padding(
                 padding: const EdgeInsets.symmetric(

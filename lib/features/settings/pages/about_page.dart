@@ -1,6 +1,7 @@
 import '../../update/widgets/update_settings_section.dart';
 import 'dart:io';
 import 'package:Kelivo/theme/app_font_weights.dart';
+import 'package:Kelivo/core/app_brand.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -436,7 +437,7 @@ class _AboutPageState extends State<AboutPage> {
                           width: 54,
                           height: 54,
                           child: Image.asset(
-                            'assets/app_icon.png',
+                            AppBrand.iconAsset,
                             fit: BoxFit.cover,
                           ),
                         ),
@@ -451,7 +452,7 @@ class _AboutPageState extends State<AboutPage> {
                             behavior: HitTestBehavior.opaque,
                             onTap: _onAppNameTap,
                             child: Text(
-                              'Kelivo',
+                              AppBrand.name,
                               key: const ValueKey('about-page-app-name'),
                               style: TextStyle(
                                 fontSize: 16,

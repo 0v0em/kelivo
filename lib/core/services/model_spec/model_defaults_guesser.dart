@@ -271,9 +271,9 @@ class ModelDefaultsGuesser {
     } else if (!forceEmbedding && _isImageModelId(mediaId)) {
       draft.type = ModelType.image;
       draft.abilities.clear();
-      // dall-e-2 accepts reference images on the edits endpoint; the others
-      // in this set are generation-only (agnes / SenseNova never allowed edits).
-      if (id == 'dall-e-2') {
+      if (mediaId == 'dall-e-2' ||
+          mediaId.startsWith('gpt-image-') ||
+          mediaId.startsWith('chatgpt-image-')) {
         if (!draft.input.contains(Modality.image)) {
           draft.input.add(Modality.image);
         }

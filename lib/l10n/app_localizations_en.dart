@@ -19821,4 +19821,75 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get featureHelpImageContext =>
       'Choose which pictures from this chat the model can see when it answers.';
+
+  @override
+  String get chatComposerModel => 'Model';
+
+  @override
+  String get chatComposerMoreTools => 'More chat tools';
+
+  @override
+  String get chatComposerAttachments => 'Attach';
+
+  @override
+  String get chatComposerAddAttachment => 'Add an attachment';
+
+  @override
+  String get chatComposerImage => 'Draw';
+
+  @override
+  String get chatComposerSend => 'Send';
+
+  @override
+  String get settingsConnectAi => 'Connect an AI service';
+
+  @override
+  String get settingsConnectAiHint =>
+      'Choose a provider and add a model to start chatting.';
+
+  @override
+  String get modelListLoadFailed => 'Could not load models';
+
+  @override
+  String get modelListAuthFailure =>
+      'Check your API key or sign-in, and make sure this account can list models.';
+
+  @override
+  String get modelListAddressFailure =>
+      'Check the base URL in the provider’s instructions and make sure it supports listing models.';
+
+  @override
+  String get modelListRateFailure =>
+      'The provider is limiting requests. Wait a moment, then try again.';
+
+  @override
+  String get modelListServerFailure =>
+      'The provider’s server returned an error. Try again in a moment.';
+
+  @override
+  String get modelListNetworkFailure =>
+      'The connection dropped. Try another network or check your VPN or proxy, then retry.';
+
+  @override
+  String get modelListGenericFailure =>
+      'Check the provider settings and try again.';
+
+  @override
+  String get modelListRetry => 'Retry';
+
+  @override
+  String get modelListEmpty => 'This provider returned no models.';
+
+  @override
+  String get modelListNoMatch => 'No models match your search.';
+
+  @override
+  String get providerPresetsQuickFill => 'Fill in a preset';
+
+  @override
+  String get providerPresetBailian => 'Alibaba Cloud Model Studio';
+
+  @override
+  String get providerPresetOllamaHint =>
+      'If Ollama runs on a computer, use that computer’s address on your local network.';
 }

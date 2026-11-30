@@ -25703,5 +25703,89 @@
   "featureHelpImageContext": "Choose which pictures from this chat the model can see when it answers.",
   "@featureHelpImageContext": {
     "description": "Help for the list of images included in future requests in a conversation."
+  },
+  "chatComposerModel": "Model",
+  "@chatComposerModel": {
+    "description": "Short label for the phone composer button that opens the chat model picker."
+  },
+  "chatComposerMoreTools": "More chat tools",
+  "@chatComposerMoreTools": {
+    "description": "Accessibility label and tooltip for the phone composer button that opens additional chat actions."
+  },
+  "chatComposerAttachments": "Attach",
+  "@chatComposerAttachments": {
+    "description": "Short label below the paperclip in the phone chat composer."
+  },
+  "chatComposerAddAttachment": "Add an attachment",
+  "@chatComposerAddAttachment": {
+    "description": "Attachment menu heading and paperclip tooltip. Includes photos, files, and the camera."
+  },
+  "chatComposerImage": "Draw",
+  "@chatComposerImage": {
+    "description": "Short label for the phone composer toggle that allows the assistant to generate images in chat."
+  },
+  "chatComposerSend": "Send",
+  "@chatComposerSend": {
+    "description": "Short label on the phone chat composer send button."
+  },
+  "settingsConnectAi": "Connect an AI service",
+  "@settingsConnectAi": {
+    "description": "Title of the quick setup card in Settings when no model is enabled."
+  },
+  "settingsConnectAiHint": "Choose a provider and add a model to start chatting.",
+  "@settingsConnectAiHint": {
+    "description": "One-line explanation inside the Settings quick setup card, which opens the provider list."
+  },
+  "modelListLoadFailed": "Could not load models",
+  "@modelListLoadFailed": {
+    "description": "Title in the provider model picker when fetching available models fails."
+  },
+  "modelListAuthFailure": "Check your API key or sign-in, and make sure this account can list models.",
+  "@modelListAuthFailure": {
+    "description": "Actionable hint after a model list fetch returns HTTP 401 or 403."
+  },
+  "modelListAddressFailure": "Check the base URL in the provider’s instructions and make sure it supports listing models.",
+  "@modelListAddressFailure": {
+    "description": "Hint for HTTP 404 while fetching models. Base URL is the server address in the provider settings."
+  },
+  "modelListRateFailure": "The provider is limiting requests. Wait a moment, then try again.",
+  "@modelListRateFailure": {
+    "description": "Hint for HTTP 429 while fetching models."
+  },
+  "modelListServerFailure": "The provider’s server returned an error. Try again in a moment.",
+  "@modelListServerFailure": {
+    "description": "Hint for HTTP 5xx while fetching models."
+  },
+  "modelListNetworkFailure": "The connection dropped. Try another network or check your VPN or proxy, then retry.",
+  "@modelListNetworkFailure": {
+    "description": "Actionable hint for a model list transport failure without an HTTP response."
+  },
+  "modelListGenericFailure": "Check the provider settings and try again.",
+  "@modelListGenericFailure": {
+    "description": "Hint when model list fetch fails for an unclassified reason."
+  },
+  "modelListRetry": "Retry",
+  "@modelListRetry": {
+    "description": "Button that requests the model list again after a failure."
+  },
+  "modelListEmpty": "This provider returned no models.",
+  "@modelListEmpty": {
+    "description": "Empty state when the provider successfully responds with no models."
+  },
+  "modelListNoMatch": "No models match your search.",
+  "@modelListNoMatch": {
+    "description": "Empty state when the model list has items but the current search finds none."
+  },
+  "providerPresetsQuickFill": "Fill in a preset",
+  "@providerPresetsQuickFill": {
+    "description": "Title above provider presets that fill the name and API base URL in the Add Provider form."
+  },
+  "providerPresetBailian": "Alibaba Cloud Model Studio",
+  "@providerPresetBailian": {
+    "description": "Name of the Alibaba Cloud Model Studio provider preset, also known as Bailian."
+  },
+  "providerPresetOllamaHint": "If Ollama runs on a computer, use that computer’s address on your local network.",
+  "@providerPresetOllamaHint": {
+    "description": "Setup hint below the Ollama preset. The loopback address is on the device running the app."
   }
 }

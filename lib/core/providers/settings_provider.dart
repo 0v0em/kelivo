@@ -1,4 +1,5 @@
 import '../services/media/fal_model_catalog.dart';
+import '../app_brand.dart';
 import '../services/media/replicate_models.dart';
 import '../services/media/modelscope_models.dart';
 import '../models/image_upload_quality.dart';
@@ -119,7 +120,7 @@ class SettingsProvider extends ChangeNotifier {
   static const String _providerUngroupedPositionKey =
       'provider_ungrouped_position_v1'; // display index among groups
   static const String providerUngroupedGroupKey = '__ungrouped__';
-  static const List<String> _builtInProviderKeysInOrder = [
+  static const List<String> _kelivoProviderKeys = [
     'OpenAI',
     'Gemini',
     'STA1N API',
@@ -141,8 +142,19 @@ class SettingsProvider extends ChangeNotifier {
     'ByteDance',
     'fal',
   ];
+  static const List<String> _vioProviderKeys = [
+    'OpenAI',
+    'Claude',
+    'Gemini',
+    'DeepSeek',
+    'OpenRouter',
+    'SiliconFlow',
+  ];
+  static const builtInProviderKeysInOrder = AppBrand.isVio
+      ? _vioProviderKeys
+      : _kelivoProviderKeys;
   static const Set<String> _builtInProviderKeys = {
-    ..._builtInProviderKeysInOrder,
+    ...builtInProviderKeysInOrder,
   };
   static bool isBuiltInProvider(String key) =>
       _builtInProviderKeys.contains(key);
@@ -1692,7 +1704,7 @@ class SettingsProvider extends ChangeNotifier {
     }
     _backupEncryptionEnabled =
         prefs.getBool(_backupEncryptionEnabledKey) ?? false;
-    if (_providerConfigs.isEmpty) {
+    if (!AppBrand.isVio && _providerConfigs.isEmpty) {
       // Seed a couple of sensible defaults on first launch, but do not recreate
       // providers implicitly during later reads (e.g., when switching chats).
       ensureProviderConfig('KelivoIN', defaultName: 'KelivoIN');
@@ -1707,7 +1719,8 @@ class SettingsProvider extends ChangeNotifier {
 
     final kelivo = _providerConfigs['KelivoIN'];
     final kelivoHost = Uri.tryParse(kelivo?.baseUrl ?? '')?.host.toLowerCase();
-    if (kelivo != null &&
+    if (!AppBrand.isVio &&
+        kelivo != null &&
         (kelivoHost == 'pollinations.ai' ||
             (kelivoHost?.endsWith('.pollinations.ai') ?? false))) {
       // The retired service cannot be used anymore. Drop its saved credentials,
@@ -1734,21 +1747,39 @@ class SettingsProvider extends ChangeNotifier {
     // Reordering providers in the preview also persisted unused presets.
     // Keep entries with settings, models, or a group chosen by the user.
     var removedUnusedPreset = false;
-    for (final key in const ['Replicate', 'ModelScope', 'BytePlus']) {
+    final retiredPresets = [
+      'Replicate',
+      'ModelScope',
+      'BytePlus',
+      if (AppBrand.isVio)
+        ..._kelivoProviderKeys.where((key) => !isBuiltInProvider(key)),
+    ];
+    final selectedProviders = {
+      _currentModelProvider,
+      _titleModelProvider,
+      _translateModelProvider,
+      _ocrModelProvider,
+      _summaryModelProvider,
+      _suggestionModelProvider,
+      _compressionDefaults.providerId,
+      _memoryModelProvider,
+      for (final pin in _pinnedModels) pin.split('::').first,
+    };
+    for (final key in retiredPresets) {
       final saved = _providerConfigs[key];
       if (saved == null ||
-          saved.enabled ||
-          saved.apiKey.isNotEmpty ||
-          saved.modelOverrides.isNotEmpty ||
+          selectedProviders.contains(key) ||
           _providerGroupMap.containsKey(key)) {
         continue;
       }
-      final preset = ProviderConfig.defaultsFor(key);
-      if (listEquals(saved.models, preset.models) &&
-          const DeepCollectionEquality().equals(
-            saved.toJson(),
-            preset.toJson(),
-          )) {
+      final preset = ProviderConfig.defaultsFor(
+        key,
+        displayName: AppBrand.isVio ? saved.name : null,
+      );
+      if (const DeepCollectionEquality().equals(
+        saved.toJson(),
+        preset.toJson(),
+      )) {
         _providerConfigs.remove(key);
         removedUnusedPreset = true;
       }
@@ -2821,7 +2852,7 @@ class SettingsProvider extends ChangeNotifier {
       nextOrder.add(k);
     }
     final mergedDefault = <String>[
-      ..._builtInProviderKeysInOrder,
+      ...builtInProviderKeysInOrder,
       ..._providerConfigs.keys.where((k) => !_builtInProviderKeys.contains(k)),
     ];
     for (final k in mergedDefault) {
@@ -7787,6 +7818,7 @@ class ProviderConfig {
 
   static String _defaultBase(String key) {
     final k = key.toLowerCase();
+    if (k == 'ollama') return 'http://127.0.0.1:11434/v1';
     if (k == 'fal') return 'https://queue.fal.run';
     if (k == 'modelscope') return 'https://api-inference.modelscope.cn/v1';
     if (k == 'byteplus') {

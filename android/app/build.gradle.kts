@@ -23,7 +23,9 @@ android {
         applicationId = "com.psyche.kelivo"
         if (forkBuild) applicationIdSuffix = ".fork_0v0em"
         manifestPlaceholders["kelivoAppLabel"] =
-            if (forkBuild) "Kelivo 0v0em" else "Kelivo"
+            if (forkBuild) "vio" else "Kelivo"
+        manifestPlaceholders["kelivoLauncherIcon"] =
+            if (forkBuild) "@mipmap/ic_launcher_vio" else "@mipmap/ic_launcher"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

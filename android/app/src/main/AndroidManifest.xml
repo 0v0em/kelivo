@@ -46,7 +46,7 @@
         android:fullBackupContent="false"
         android:usesCleartextTraffic="true"
         android:requestLegacyExternalStorage="true"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="${kelivoLauncherIcon}">
         <!-- Shares from another task must reach the existing chat composer. -->
         <activity
             android:name=".MainActivity"

@@ -17,6 +17,11 @@ import '../../../core/services/api/request_image_context.dart';
 import '../../../core/services/api/response_incomplete_exception.dart';
 import '../../../core/services/api/request_token_estimate.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
+import '../../../core/models/media_creation.dart';
+import '../../../core/services/media/chat_image_generation_service.dart';
+import '../../../core/services/media/media_generation_runner.dart';
+import '../../../core/services/media/media_models.dart';
+import '../../../core/services/media/media_request.dart';
 import '../../../core/models/context_operation.dart';
 import '../../../core/models/context_compression_task.dart';
 import '../../../core/services/auth/provider_oauth_service.dart';
@@ -2916,7 +2921,11 @@ class ChatActions {
       }
 
       state.requestStartedAt = DateTime.now();
-      final historyContext = await _historyContext(ctx, state);
+      final spec = ModelSpecResolver.instance.spec(ctx.config, ctx.modelId);
+      final directImage = spec.type == ModelType.image;
+      final historyContext = directImage
+          ? null
+          : await _historyContext(ctx, state);
       if (isStopping(conversationId) ||
           !identical(_streamingStates[state.messageId], state) ||
           !_activeAssistantMessages.isActive(ctx.assistantMessage)) {
@@ -2928,6 +2937,54 @@ class ChatActions {
       }
       final stream = ChatApiService.sendMessageStream(
         historyContext: historyContext,
+        directImageStream: directImage
+            ? (cancellation) {
+                final runner = contextProvider.read<MediaGenerationRunner?>();
+                final model = resolveMediaModel(
+                  ctx.config,
+                  ctx.modelId,
+                  MediaMode.image,
+                  resolvedSpec: spec,
+                );
+                if (runner == null || model == null) {
+                  throw const MediaFailure(
+                    MediaFailureKind.unavailable,
+                    'Check that this image model is enabled and has a supported image API.',
+                  );
+                }
+                final content = ctx.apiMessages.lastWhere(
+                  (message) => message['role'] == 'user',
+                  orElse: () => const {},
+                )['content'];
+                final prompt = switch (content) {
+                  final String text => text,
+                  final List parts =>
+                    parts
+                        .whereType<Map>()
+                        .map((part) => part['text'])
+                        .whereType<String>()
+                        .join('\n'),
+                  _ => '',
+                };
+                return ChatImageGenerationService(
+                  runner: runner,
+                  chat: chatService,
+                  settings: ctx.settings,
+                ).runDirect(
+                  model: model,
+                  conversationId: conversationId,
+                  messageId: state.messageId,
+                  prompt: prompt,
+                  imagePaths: ctx.userImagePaths,
+                  context: ctx.imageContext,
+                  cancellation: cancellation,
+                  onEnqueued: () {
+                    state.recordRequestDispatch();
+                    _scheduleStreamingCheckpoint(state);
+                  },
+                );
+              }
+            : null,
         attribution: UsageAttribution(
           ctx.scheduled ? UsagePurpose.scheduled : UsagePurpose.chat,
           conversationId: conversationId,

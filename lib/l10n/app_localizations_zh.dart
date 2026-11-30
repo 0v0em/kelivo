@@ -18658,6 +18658,69 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featureHelpImageContext => '选择回答时模型还能看到这段聊天里的哪些图片。';
+
+  @override
+  String get chatComposerModel => '模型';
+
+  @override
+  String get chatComposerMoreTools => '更多聊天工具';
+
+  @override
+  String get chatComposerAttachments => '附件';
+
+  @override
+  String get chatComposerAddAttachment => '添加附件';
+
+  @override
+  String get chatComposerImage => '画图';
+
+  @override
+  String get chatComposerSend => '发送';
+
+  @override
+  String get settingsConnectAi => '连接 AI 服务';
+
+  @override
+  String get settingsConnectAiHint => '选一家供应商，再添加模型，就能开始聊天。';
+
+  @override
+  String get modelListLoadFailed => '模型列表加载失败';
+
+  @override
+  String get modelListAuthFailure => '检查 API Key 或登录状态，确认这个账号有权获取模型列表。';
+
+  @override
+  String get modelListAddressFailure => '按供应商说明核对接口地址，并确认这个地址支持获取模型列表。';
+
+  @override
+  String get modelListRateFailure => '供应商暂时限制了请求。等一会儿再重试。';
+
+  @override
+  String get modelListServerFailure => '供应商服务器返回了错误。稍等一会儿再重试。';
+
+  @override
+  String get modelListNetworkFailure => '连接中断了。换个网络，或检查 VPN 和代理设置，再重试。';
+
+  @override
+  String get modelListGenericFailure => '检查供应商设置后再试一次。';
+
+  @override
+  String get modelListRetry => '重试';
+
+  @override
+  String get modelListEmpty => '这个供应商没有返回任何模型。';
+
+  @override
+  String get modelListNoMatch => '没找到符合搜索条件的模型。';
+
+  @override
+  String get providerPresetsQuickFill => '快速填入接口';
+
+  @override
+  String get providerPresetBailian => '阿里云百炼';
+
+  @override
+  String get providerPresetOllamaHint => 'Ollama 如果装在电脑上，请把接口地址换成那台电脑的局域网地址。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37314,6 +37377,69 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get featureHelpImageContext => '选择回答时模型还能看到这段聊天里的哪些图片。';
+
+  @override
+  String get chatComposerModel => '模型';
+
+  @override
+  String get chatComposerMoreTools => '更多聊天工具';
+
+  @override
+  String get chatComposerAttachments => '附件';
+
+  @override
+  String get chatComposerAddAttachment => '添加附件';
+
+  @override
+  String get chatComposerImage => '画图';
+
+  @override
+  String get chatComposerSend => '发送';
+
+  @override
+  String get settingsConnectAi => '连接 AI 服务';
+
+  @override
+  String get settingsConnectAiHint => '选一家供应商，再添加模型，就能开始聊天。';
+
+  @override
+  String get modelListLoadFailed => '模型列表加载失败';
+
+  @override
+  String get modelListAuthFailure => '检查 API Key 或登录状态，确认这个账号有权获取模型列表。';
+
+  @override
+  String get modelListAddressFailure => '按供应商说明核对接口地址，并确认这个地址支持获取模型列表。';
+
+  @override
+  String get modelListRateFailure => '供应商暂时限制了请求。等一会儿再重试。';
+
+  @override
+  String get modelListServerFailure => '供应商服务器返回了错误。稍等一会儿再重试。';
+
+  @override
+  String get modelListNetworkFailure => '连接中断了。换个网络，或检查 VPN 和代理设置，再重试。';
+
+  @override
+  String get modelListGenericFailure => '检查供应商设置后再试一次。';
+
+  @override
+  String get modelListRetry => '重试';
+
+  @override
+  String get modelListEmpty => '这个供应商没有返回任何模型。';
+
+  @override
+  String get modelListNoMatch => '没找到符合搜索条件的模型。';
+
+  @override
+  String get providerPresetsQuickFill => '快速填入接口';
+
+  @override
+  String get providerPresetBailian => '阿里云百炼';
+
+  @override
+  String get providerPresetOllamaHint => 'Ollama 如果装在电脑上，请把接口地址换成那台电脑的局域网地址。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -56039,4 +56165,67 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get featureHelpImageContext => '選擇回答時模型還能看到這段聊天裡的哪些圖片。';
+
+  @override
+  String get chatComposerModel => '模型';
+
+  @override
+  String get chatComposerMoreTools => '更多聊天工具';
+
+  @override
+  String get chatComposerAttachments => '附件';
+
+  @override
+  String get chatComposerAddAttachment => '新增附件';
+
+  @override
+  String get chatComposerImage => '畫圖';
+
+  @override
+  String get chatComposerSend => '傳送';
+
+  @override
+  String get settingsConnectAi => '連接 AI 服務';
+
+  @override
+  String get settingsConnectAiHint => '選一家供應商，再新增模型，就能開始聊天。';
+
+  @override
+  String get modelListLoadFailed => '模型清單載入失敗';
+
+  @override
+  String get modelListAuthFailure => '檢查 API Key 或登入狀態，確認這個帳號有權取得模型清單。';
+
+  @override
+  String get modelListAddressFailure => '按供應商說明核對介面位址，並確認這個位址支援取得模型清單。';
+
+  @override
+  String get modelListRateFailure => '供應商暫時限制了請求。等一下再重試。';
+
+  @override
+  String get modelListServerFailure => '供應商伺服器傳回了錯誤。稍等一下再重試。';
+
+  @override
+  String get modelListNetworkFailure => '連線中斷了。換個網路，或檢查 VPN 和代理伺服器設定，再重試。';
+
+  @override
+  String get modelListGenericFailure => '檢查供應商設定後再試一次。';
+
+  @override
+  String get modelListRetry => '重試';
+
+  @override
+  String get modelListEmpty => '這個供應商沒有傳回任何模型。';
+
+  @override
+  String get modelListNoMatch => '找不到符合搜尋條件的模型。';
+
+  @override
+  String get providerPresetsQuickFill => '快速填入介面';
+
+  @override
+  String get providerPresetBailian => '阿里雲百煉';
+
+  @override
+  String get providerPresetOllamaHint => 'Ollama 如果裝在電腦上，請把介面位址換成那台電腦的區域網路位址。';
 }

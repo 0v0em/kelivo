@@ -1,8 +1,8 @@
-# Kelivo 0v0em Android 发布与回退
+# vio Android 发布与回退
 
 ## 安装和升级
 
-从 GitHub Releases 下载 `Kelivo-Android-<版本号>.apk`，在手机上打开安装。它在桌面显示为 **Kelivo 0v0em**，可和原版 Kelivo 同时安装。两者各有自己的数据。要把原版的数据带到 0v0em 版，可以先导出备份，再在 0v0em 版里导入。[GitHub Releases](https://github.com/0v0em/kelivo/releases)
+从 GitHub Releases 下载 `vio-Android-<版本号>.apk`，在手机上打开安装。它在桌面显示为 **vio**，可和原版 Kelivo 同时安装。两者各有自己的数据。已安装 **Kelivo 0v0em** 的用户可直接覆盖升级到 **vio**。要把原版的数据带到 vio，可以先导出备份，再在 vio 里导入。[GitHub Releases](https://github.com/0v0em/kelivo/releases)
 
 后续版本使用同一 Android 包名和签名。升级时普通覆盖安装即可，聊天记录和设置继续保存在应用内。应用的更新设置也会打开这个仓库的发布页。
 

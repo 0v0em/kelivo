@@ -1794,6 +1794,7 @@ class _HomePageState extends State<HomePage>
       settings,
       conversation: conversation,
       assistant: assistants.currentAssistant,
+      allowImageModels: true,
     );
     final owner = assistants.resolveConversationAssistant(
       conversation?.assistantId,
@@ -1808,6 +1809,7 @@ class _HomePageState extends State<HomePage>
           settings,
           conversation: conversation,
           assistant: owner,
+          allowImageModels: true,
         ),
         listen: true,
       ),
@@ -2190,6 +2192,7 @@ class _HomePageState extends State<HomePage>
         context.read<SettingsProvider>(),
         conversation: _controller.currentConversation,
         assistant: context.read<AssistantProvider>().currentAssistant,
+        allowImageModels: true,
       );
 
   void _openSearchSettings() {

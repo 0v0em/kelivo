@@ -8,12 +8,14 @@ import 'package:path/path.dart' as p;
 import '../../../utils/app_directories.dart';
 import '../../../utils/kelivo_file_uri.dart';
 import '../../../utils/mcp_structured_image.dart';
+import '../../../utils/sandbox_path_resolver.dart';
 import '../../database/app_database.dart';
 import '../../models/image_context.dart';
 import '../../models/media_creation.dart';
 import '../../models/message_part.dart';
 import '../../providers/settings_provider.dart';
 import '../api/request_image_context.dart';
+import '../api/stream/stream_chunk.dart';
 import '../api/tool_call_cancellation.dart';
 import '../chat/chat_service.dart';
 import '../storage/attachment_file_lock.dart';
@@ -34,6 +36,104 @@ class ChatImageGenerationService {
   final MediaGenerationRunner runner;
   final ChatService chat;
   final SettingsProvider settings;
+
+  Stream<StreamChunk> runDirect({
+    required MediaModelChoice model,
+    required String conversationId,
+    required String messageId,
+    required String prompt,
+    required List<String> imagePaths,
+    required RequestImageContext? context,
+    required ToolCallCancellation cancellation,
+    required void Function() onEnqueued,
+  }) async* {
+    final version = runner.repository.replacementVersion;
+    bool available() =>
+        !cancellation.isCancelled() &&
+        runner.repository.replacementVersion == version &&
+        chat.getConversation(conversationId) != null &&
+        !chat.isTemporaryConversation(conversationId);
+    if (!available()) {
+      throw const MediaFailure(
+        MediaFailureKind.unavailable,
+        'Image generation requires a saved conversation.',
+      );
+    }
+
+    final limits = model.capabilities.referenceLimits(const {});
+    final paths = imagePaths.toSet();
+    if (paths.length > limits.max || paths.length < limits.min) {
+      throw MediaFailure(
+        MediaFailureKind.parameters,
+        limits.max == 0
+            ? 'This model can draw new pictures only. Remove the reference image or select an image-editing model.'
+            : 'This model accepts ${limits.min}–${limits.max} reference images.',
+      );
+    }
+    final references = <MediaReference>[];
+    for (final path in paths) {
+      cancellation.throwIfCancelled();
+      final handle = RequestImageContext.referenceHandle(path);
+      final resolved = handle == null
+          ? SandboxPathResolver.resolveForIo(path)
+          : await context?.attachmentPath(handle);
+      if (resolved == null || !await File(resolved).exists()) {
+        throw const MediaFailure(
+          MediaFailureKind.parameters,
+          'This reference image is unavailable. Attach it again and retry.',
+        );
+      }
+      references.add(MediaReference(resolved));
+    }
+
+    final ratios = model.capabilities.aspectRatios;
+    final ticket = await runner.enqueue(
+      provider: model.provider,
+      request: MediaRequest(
+        modelId: model.spec.id,
+        mode: MediaMode.image,
+        prompt: prompt.trim(),
+        aspectRatio: ratios.contains('auto') ? 'auto' : ratios.first,
+        references: references,
+      ),
+      source: GenerationSource.chat,
+      conversationId: conversationId,
+      messageId: messageId,
+      canEnqueue: available,
+    );
+    final unregister = cancellation.onCancel(
+      () => unawaited(runner.cancel(ticket.batchId)),
+    );
+    try {
+      onEnqueued();
+      final status = await ticket.completed;
+      cancellation.throwIfCancelled();
+      if (!available() ||
+          (status != GenerationStatus.succeeded &&
+              status != GenerationStatus.partial)) {
+        throw MediaFailure(MediaFailureKind.rejected, _failureMessage(status));
+      }
+      final parts = await _resultParts(ticket.batchId);
+      if (parts.isEmpty) {
+        throw const MediaFailure(
+          MediaFailureKind.invalidResponse,
+          'The provider did not return an image.',
+        );
+      }
+      for (final part in parts) {
+        cancellation.throwIfCancelled();
+        yield GeneratedFile(
+          uri: part.uri,
+          name: p.basename(part.uri),
+          mime: part.mime,
+          generationItemId: part.generationItemId,
+        );
+      }
+      yield const Finish(finishReason: 'stop');
+    } finally {
+      unregister();
+    }
+  }
 
   static ClientToolResult error(String message, {String? batchId}) =>
       ClientToolResult(

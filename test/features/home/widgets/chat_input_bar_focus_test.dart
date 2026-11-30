@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:re_editor/re_editor.dart';
 
 import 'package:Kelivo/core/models/chat_input_data.dart';
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/features/home/widgets/chat_input_bar.dart';
@@ -47,6 +48,8 @@ void main() {
     FocusNode focusNode, {
     FocusNode? otherFocusNode,
     double? backgroundOpacity,
+    VoidCallback? onMore,
+    VoidCallback? onToggleImageGeneration,
   }) async {
     final settings = (await tester.runAsync(() async {
       final provider = SettingsProvider(createBusinessTestPreferences());
@@ -78,6 +81,8 @@ void main() {
                     child: ChatInputBar(
                       controller: controller,
                       focusNode: focusNode,
+                      onMore: onMore,
+                      onToggleImageGeneration: onToggleImageGeneration,
                       inputBackgroundOpacityLight:
                           backgroundOpacity ??
                           SettingsProvider
@@ -95,6 +100,38 @@ void main() {
     await tester.pumpAndSettle();
     return settings;
   }
+
+  testWidgets(
+    'a narrow phone labels attachment, image, model and send actions',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      var attachments = 0;
+      var images = 0;
+
+      await pumpBar(
+        tester,
+        controller,
+        focusNode,
+        onMore: () => attachments++,
+        onToggleImageGeneration: () => images++,
+      );
+      expect(find.text('Model'), findsOneWidget);
+      expect(find.text('Send'), findsOneWidget);
+      await tester.tap(find.text('Attach'));
+      await tester.tap(find.text('Draw'));
+      expect((attachments, images), (1, 1));
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+    skip: !AppBrand.isVio,
+  );
 
   testWidgets('opaque composer shows focus without filtering the backdrop', (
     tester,

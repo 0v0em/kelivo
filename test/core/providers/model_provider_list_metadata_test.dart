@@ -204,7 +204,16 @@ void main() {
         expect(cfg.modelOverrides, isEmpty);
         rows.clear();
         status = 503;
-        expect(await ProviderManager.listModels(cfg), isEmpty);
+        await expectLater(
+          ProviderManager.listModels(cfg),
+          throwsA(
+            isA<HttpException>().having(
+              (error) => error.message,
+              'status',
+              contains('503'),
+            ),
+          ),
+        );
         expect(resolver.spec(cfg, model).contextWindow, 262144);
 
         status = 200;

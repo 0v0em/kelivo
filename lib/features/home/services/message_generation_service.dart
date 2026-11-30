@@ -1271,6 +1271,7 @@ class MessageGenerationService {
     settings,
     conversation: conversation,
     assistant: assistant,
+    allowImageModels: true,
   );
 
   /// Calculate version info for regeneration.
@@ -1454,6 +1455,17 @@ class MessageGenerationService {
       settings.getProviderConfig(providerKey),
       modelId,
     );
+
+    if (spec.type == ModelType.image) {
+      return [
+        for (final path in input?.imagePaths ?? lastUserImagePaths)
+          if (RequestImageContext.referenceHandle(path) != null ||
+              isImageMime(
+                inferMediaMimeFromSource(path, fallbackMime: 'image/png'),
+              ))
+            path,
+      ];
+    }
 
     if (input != null) {
       final currentMediaPaths = <String>[];

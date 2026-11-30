@@ -385,11 +385,12 @@ class ChatApiService {
     RequestHistoryContext? historyContext,
     Duration? requestTimeout,
     void Function()? onRequestDispatched,
+    Stream<StreamChunk> Function(ToolCallCancellation)? directImageStream,
     // Who the statistics charge this to. Requests are recorded either way.
     UsageAttribution? attribution,
   }) async* {
     final sessionToken = CancelToken();
-    final meter = UsageRecorder.instance.isAttached
+    final meter = directImageStream == null && UsageRecorder.instance.isAttached
         ? _usageMeter(
             config,
             modelId,
@@ -415,6 +416,10 @@ class ChatApiService {
     }
     final timeout = cancelOnRequestTimeout(sessionToken, requestTimeout);
     try {
+      if (directImageStream != null) {
+        yield* directImageStream(toolCancellation);
+        return;
+      }
       config = await Future.any<ProviderConfig>([
         ProviderOAuthService.instance.resolve(config),
         _whenCancelled(sessionToken).then(

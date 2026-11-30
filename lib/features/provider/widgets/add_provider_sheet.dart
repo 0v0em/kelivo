@@ -1,4 +1,6 @@
 import '../utils/provider_url_editor.dart';
+import '../../../core/app_brand.dart';
+import 'provider_quick_presets.dart';
 import 'provider_base_url_field.dart';
 import 'provider_input_row.dart';
 import 'oauth_login_panel.dart';
@@ -143,6 +145,7 @@ class _AddProviderSheetState extends State<_AddProviderSheet>
     text: '/chat/completions',
   );
   bool _openaiUseResponse = false;
+  bool _ollamaPresetSelected = false;
 
   // Google
   bool _googleEnabled = true;
@@ -210,6 +213,18 @@ class _AddProviderSheetState extends State<_AddProviderSheet>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (AppBrand.isVio)
+          ProviderQuickPresets(
+            showOllamaHint: _ollamaPresetSelected,
+            onSelect: (preset) => setState(() {
+              if (_openaiBase.text != preset.baseUrl) _openaiKey.clear();
+              _openaiName.text = preset.name;
+              _openaiBase.text = preset.baseUrl;
+              _openaiPath.text = '/chat/completions';
+              _openaiUseResponse = false;
+              _ollamaPresetSelected = preset.id == 'Ollama';
+            }),
+          ),
         SectionCard(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           dividers: true,
@@ -565,7 +580,12 @@ class _AddProviderSheetState extends State<_AddProviderSheet>
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: _SegTabBar(
                   controller: _tab,
-                  tabs: ['OpenAI', 'Google', 'Claude', l10n.oauthAccountsTab],
+                  tabs: [
+                    'OpenAI',
+                    AppBrand.isVio ? 'Gemini' : 'Google',
+                    'Claude',
+                    l10n.oauthAccountsTab,
+                  ],
                 ),
               ),
               const SizedBox(height: 12),

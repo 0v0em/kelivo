@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:provider/provider.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:ui' as ui;
 
 import '../../../l10n/app_localizations.dart';
@@ -138,6 +139,7 @@ class HomeMobileScaffold extends StatelessWidget {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context, ColorScheme cs) {
+    final l10n = AppLocalizations.of(context)!;
     final isDesktopPlatform =
         defaultTargetPlatform == TargetPlatform.macOS ||
         defaultTargetPlatform == TargetPlatform.windows ||
@@ -152,7 +154,7 @@ class HomeMobileScaffold extends StatelessWidget {
         text: title,
         style: TextStyle(
           fontSize: isDesktopPlatform ? 14 : 16,
-          fontWeight: AppFontWeights.medium,
+          fontWeight: AppFontWeights.semibold,
         ),
       ),
     );
@@ -173,124 +175,127 @@ class HomeMobileScaffold extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      leading: Builder(
-        builder: (context) {
-          return IosIconButton(
+      leading: Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerHigh,
+            shape: BoxShape.circle,
+          ),
+          child: IosIconButton(
             size: 20,
-            padding: const EdgeInsets.all(8),
-            minSize: 40,
-            builder: (color) => SvgPicture.asset(
-              'assets/icons/list.svg',
-              width: 14,
-              height: 14,
-              colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-            ),
+            minSize: 44,
+            shape: BoxShape.circle,
+            icon: LucideIcons.panelLeft600,
+            tooltip: l10n.sideDrawerHistory,
             onTap: () {
               onDismissKeyboard();
               onToggleDrawer();
             },
-          );
-        },
+          ),
+        ),
       ),
-      titleSpacing: 2,
-      title: useNewAssistantAvatarUx
-          ? Row(
+      titleSpacing: 6,
+      title: Row(
+        children: [
+          if (useNewAssistantAvatarUx) ...[
+            _buildAssistantTitleAvatar(context),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                _buildAssistantTitleAvatar(context),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      conversationTitle,
-                      if (providerName != null && modelDisplay != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(6),
-                            onTap: onSelectModel,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 0),
+                conversationTitle,
+                Tooltip(
+                  message: l10n.chatInputBarSelectModelTooltip,
+                  child: Semantics(
+                    button: true,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: onSelectModel,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
                               child: AnimatedTextSwap(
-                                text: '$modelDisplay ($providerName)',
+                                text: modelDisplay == null
+                                    ? l10n.chatInputBarSelectModelTooltip
+                                    : providerName == null
+                                    ? modelDisplay!
+                                    : '$modelDisplay ($providerName)',
                                 style: TextStyle(
-                                  fontSize: 11,
-                                  color: cs.onSurface.withValues(alpha: 0.6),
+                                  fontSize: 12,
+                                  color: modelDisplay == null
+                                      ? cs.primary
+                                      : cs.onSurfaceVariant,
                                   fontWeight: AppFontWeights.medium,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                conversationTitle,
-                if (providerName != null && modelDisplay != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(6),
-                      onTap: onSelectModel,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 0),
-                        child: AnimatedTextSwap(
-                          text: '$modelDisplay ($providerName)',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: cs.onSurface.withValues(alpha: 0.6),
-                            fontWeight: AppFontWeights.medium,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                            const SizedBox(width: 3),
+                            Icon(
+                              LucideIcons.chevronDown600,
+                              size: 13,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
+                ),
               ],
             ),
+          ),
+        ],
+      ),
       actions: [
         IosIconButton(
           size: 20,
           minSize: 44,
           onTap: onOpenMiniMap,
-          semanticLabel: AppLocalizations.of(context)!.miniMapTooltip,
-          icon: Lucide.Map,
+          tooltip: l10n.miniMapTooltip,
+          icon: LucideIcons.map600,
         ),
-        IosIconButton(
-          size: 22,
-          minSize: 44,
-          onTap: () async {
-            if (canToggleTemporaryConversation) {
-              await onToggleTemporaryConversation();
-            } else {
-              await onCreateNewConversation();
-            }
-          },
-          semanticLabel: canToggleTemporaryConversation
-              ? AppLocalizations.of(context)!.temporaryChatToggleTooltip
-              : AppLocalizations.of(context)!.titleForLocale,
-          icon: canToggleTemporaryConversation && !temporaryConversationEnabled
-              ? Lucide.MessageCircleDashed
-              : Lucide.MessageCirclePlus,
-          builder:
-              canToggleTemporaryConversation && temporaryConversationEnabled
-              ? (color) => SvgPicture.asset(
-                  'assets/icons/temporary_chat_checked.svg',
-                  width: 22,
-                  height: 22,
-                  colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-                )
-              : null,
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: cs.primaryContainer,
+            shape: BoxShape.circle,
+          ),
+          child: IosIconButton(
+            size: 22,
+            minSize: 44,
+            shape: BoxShape.circle,
+            color: cs.onPrimaryContainer,
+            onTap: () async {
+              if (canToggleTemporaryConversation) {
+                await onToggleTemporaryConversation();
+              } else {
+                await onCreateNewConversation();
+              }
+            },
+            tooltip: canToggleTemporaryConversation
+                ? l10n.temporaryChatToggleTooltip
+                : l10n.titleForLocale,
+            icon:
+                canToggleTemporaryConversation && !temporaryConversationEnabled
+                ? LucideIcons.messageCircleDashed600
+                : LucideIcons.messageCirclePlus600,
+            builder:
+                canToggleTemporaryConversation && temporaryConversationEnabled
+                ? (color) => SvgPicture.asset(
+                    'assets/icons/temporary_chat_checked.svg',
+                    width: 22,
+                    height: 22,
+                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                  )
+                : null,
+          ),
         ),
 
         const SizedBox(width: 4),
