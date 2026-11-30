@@ -62,6 +62,7 @@ class _CreationGalleryState extends State<CreationGallery> {
   final _selected = <String>{};
   bool _selecting = false;
   bool _deleting = false;
+  ({int pointer, Offset start})? _selectionSwipe;
   int? _rectangleAnchor;
   bool _rectangleAdds = true;
   Set<String> _beforeRectangle = const {};
@@ -98,45 +99,47 @@ class _CreationGalleryState extends State<CreationGallery> {
     if (_selecting == value) return;
     setState(() {
       _selecting = value;
-      if (!value) _selected.clear();
+      if (!value) {
+        _selected.clear();
+        _selectionSwipe = null;
+      }
     });
+  }
+
+  Widget _buildSelectAllButton(
+    AppLocalizations labels,
+    List<GenerationItemRow> items,
+    int selectedCount,
+  ) {
+    final all = selectedCount == items.length;
+    return IosIconButton(
+      icon: LucideIcons.listChecks400,
+      minSize: 44,
+      tooltip: all
+          ? labels.sideDrawerSelectionDeselectAll
+          : labels.sideDrawerSelectionSelectAll,
+      onTap: _deleting || items.isEmpty
+          ? null
+          : () => setState(() {
+              if (all) {
+                _selected.clear();
+              } else {
+                _selected.addAll(items.map((item) => item.id));
+              }
+            }),
+    );
   }
 
   Widget _buildSelectionActions(
     AppLocalizations labels,
     MediaCreationController media,
-    List<GenerationItemRow> items,
     List<GenerationItemRow> selected,
   ) {
-    final all = selected.length == items.length;
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              labels.sideDrawerSelectionTitle(selected.length),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          IosIconButton(
-            icon: LucideIcons.listChecks400,
-            minSize: 44,
-            tooltip: all
-                ? labels.sideDrawerSelectionDeselectAll
-                : labels.sideDrawerSelectionSelectAll,
-            onTap: _deleting
-                ? null
-                : () => setState(() {
-                    if (all) {
-                      _selected.clear();
-                    } else {
-                      _selected.addAll(items.map((item) => item.id));
-                    }
-                  }),
-          ),
           IosIconButton(
             icon: LucideIcons.share2400,
             minSize: 44,
@@ -145,6 +148,14 @@ class _CreationGalleryState extends State<CreationGallery> {
                 ? null
                 : () => shareCreationArtworks(context, selected),
           ),
+          Expanded(
+            child: Text(
+              labels.sideDrawerSelectionTitle(selected.length),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
           IosIconButton(
             icon: LucideIcons.trash2400,
             minSize: 44,
@@ -152,12 +163,6 @@ class _CreationGalleryState extends State<CreationGallery> {
             onTap: _deleting || selected.isEmpty
                 ? null
                 : () => _deleteSelection(media, selected),
-          ),
-          IosIconButton(
-            icon: LucideIcons.x400,
-            minSize: 44,
-            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-            onTap: _deleting ? null : () => _setSelecting(false),
           ),
         ],
       ),
@@ -262,6 +267,7 @@ class _CreationGalleryState extends State<CreationGallery> {
     Offset position,
   ) {
     if (_deleting || _reorderId != null || _touchPositions.length > 1) return;
+    _selectionSwipe = null;
     _beforeRectangle = Set.of(_selected);
     _rectangleAdds = !_selected.contains(items[index].id);
     _rectangleAnchor = index;
@@ -325,6 +331,7 @@ class _CreationGalleryState extends State<CreationGallery> {
     List<GenerationItemRow> items,
   ) {
     _updatePinch(event);
+    if (_selecting && !_deleting) _trackSelectionSwipe(event);
     final source = _reorderId;
     if (source == null) return;
     if (_touchPositions.length > 1 || event is PointerCancelEvent) {
@@ -361,6 +368,29 @@ class _CreationGalleryState extends State<CreationGallery> {
             }
           }),
         );
+      }
+    }
+  }
+
+  void _trackSelectionSwipe(PointerEvent event) {
+    if (event is PointerDownEvent) {
+      _selectionSwipe = _touchPositions.length == 1 && _rectangleAnchor == null
+          ? (pointer: event.pointer, start: event.position)
+          : null;
+      return;
+    }
+    final swipe = _selectionSwipe;
+    if (swipe == null || event.pointer != swipe.pointer) return;
+    final delta = event.position - swipe.start;
+    if (event is PointerCancelEvent ||
+        (event is PointerMoveEvent &&
+            delta.dy.abs() > 22 &&
+            delta.dy.abs() > delta.dx.abs())) {
+      _selectionSwipe = null;
+    } else if (event is PointerUpEvent) {
+      _selectionSwipe = null;
+      if (delta.dx < -64 && delta.dy.abs() < -delta.dx / 2) {
+        _setSelecting(false);
       }
     }
   }
@@ -453,6 +483,43 @@ class _CreationGalleryState extends State<CreationGallery> {
       hint: l10n.creationSearchGallery,
       onChanged: (_) => setState(() {}),
     );
+    Widget mobileFilter(
+      CreationGalleryFilter? filter,
+      IconData icon,
+      String label,
+    ) {
+      final selected = filter == null
+          ? _showArticles
+          : !_showArticles && _filter == filter;
+      return Semantics(
+        selected: selected,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            color: selected ? colors.secondaryContainer : Colors.transparent,
+          ),
+          child: IosIconButton(
+            icon: icon,
+            minSize: 44,
+            size: 20,
+            tooltip: label,
+            onTap: _deleting
+                ? null
+                : () {
+                    _finishGesture();
+                    _setSelecting(false);
+                    setState(() {
+                      _filter = selected
+                          ? CreationGalleryFilter.all
+                          : filter ?? CreationGalleryFilter.all;
+                      _showArticles = filter == null && !selected;
+                    });
+                  },
+          ),
+        ),
+      );
+    }
+
     final title = Text(
       l10n.creationGallery,
       maxLines: 1,
@@ -563,55 +630,19 @@ class _CreationGalleryState extends State<CreationGallery> {
                       LucideIcons.fileText400,
                       l10n.creationFilterArticles,
                     ),
-                    (
+                  ])
+                    Expanded(
+                      child: Center(child: mobileFilter(filter, icon, label)),
+                    ),
+                  const SizedBox(width: 8),
+                  if (_selecting)
+                    _buildSelectAllButton(l10n, items, selectedItems.length)
+                  else
+                    mobileFilter(
                       CreationGalleryFilter.favorites,
                       LucideIcons.heart400,
                       l10n.creationFilterFavorites,
                     ),
-                  ]) ...[
-                    if (filter == CreationGalleryFilter.favorites)
-                      const Spacer(),
-                    Semantics(
-                      selected: filter == null
-                          ? _showArticles
-                          : !_showArticles && _filter == filter,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          color:
-                              (filter == null
-                                  ? _showArticles
-                                  : !_showArticles && _filter == filter)
-                              ? colors.secondaryContainer
-                              : Colors.transparent,
-                        ),
-                        child: IosIconButton(
-                          icon: icon,
-                          minSize: 44,
-                          size: 20,
-                          tooltip: label,
-                          onTap: _deleting
-                              ? null
-                              : () {
-                                  _finishGesture();
-                                  _setSelecting(false);
-                                  setState(() {
-                                    if (filter == null) {
-                                      _showArticles = !_showArticles;
-                                      _filter = CreationGalleryFilter.all;
-                                    } else {
-                                      _filter =
-                                          !_showArticles && _filter == filter
-                                          ? CreationGalleryFilter.all
-                                          : filter;
-                                      _showArticles = false;
-                                    }
-                                  });
-                                },
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             )
@@ -855,6 +886,7 @@ class _CreationGalleryState extends State<CreationGallery> {
                           ? grid
                           : Listener(
                               key: _gridKey,
+                              behavior: HitTestBehavior.opaque,
                               onPointerDown: (event) =>
                                   _gridPointer(event, media, items),
                               onPointerMove: (event) =>
@@ -894,8 +926,7 @@ class _CreationGalleryState extends State<CreationGallery> {
                     },
                   ),
           ),
-          if (_selecting)
-            _buildSelectionActions(l10n, media, items, selectedItems),
+          if (_selecting) _buildSelectionActions(l10n, media, selectedItems),
         ],
       ),
     );

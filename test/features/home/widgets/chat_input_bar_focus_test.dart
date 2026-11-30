@@ -15,6 +15,7 @@ import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/features/home/widgets/chat_input_bar.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:Kelivo/shared/widgets/app_text_selection_toolbar.dart';
+import 'package:Kelivo/shared/widgets/ios_tactile.dart';
 import 'package:Kelivo/shared/widgets/long_message_editor.dart';
 import 'package:Kelivo/theme/design_tokens.dart';
 
@@ -136,6 +137,12 @@ void main() {
         isNull,
       );
       expect(find.text('Send'), findsNothing);
+      final send = find.byWidgetPredicate(
+        (widget) => widget is IosIconButton && widget.tooltip == 'Send',
+      );
+      expect(tester.widget<IosIconButton>(send).enabled, isFalse);
+      final sendX = tester.getCenter(send).dx;
+      expect(320 - tester.getRect(send).right, inInclusiveRange(10, 24));
       await tester.tap(find.byTooltip('Add an attachment'));
       expect(attachments, 1);
       expect(find.byTooltip('Select Model'), findsNothing);
@@ -159,10 +166,20 @@ void main() {
       expect(focusNode.hasFocus, isTrue);
       expect(find.text('Send'), findsNothing);
       expect(find.byTooltip('Send'), findsOneWidget);
+      expect(tester.widget<IosIconButton>(send).enabled, isTrue);
+      expect(tester.getCenter(send).dx, closeTo(sendX, 1));
       expect(find.byTooltip('Select Model'), findsNothing);
       expect(find.byIcon(LucideIcons.globe400), findsNothing);
-      expect(tester.getCenter(create).dx, createX);
-      expect(tester.getCenter(upload).dx, uploadX);
+      expect(tester.getCenter(create).dx, closeTo(createX, 1));
+      expect(tester.getCenter(upload).dx, closeTo(uploadX, 1));
+      expect(
+        tester.getBottomLeft(create).dy,
+        lessThan(tester.getTopLeft(editor).dy),
+      );
+      expect(
+        tester.getBottomLeft(upload).dy,
+        lessThan(tester.getTopLeft(editor).dy),
+      );
       await tester.tap(find.byTooltip('Add an attachment'));
       expect(attachments, 2);
       expect(modelPicks, 0);
@@ -174,6 +191,8 @@ void main() {
         isNull,
       );
       expect(find.text('Send'), findsNothing);
+      expect(tester.widget<IosIconButton>(send).enabled, isFalse);
+      expect(tester.getCenter(send).dx, closeTo(sendX, 1));
       expect(tester.takeException(), isNull);
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),
@@ -224,7 +243,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(attachments, 1);
       expect(controller.text, isEmpty);
-      expect(find.byIcon(LucideIcons.video400), findsOneWidget);
+      final create = find.byIcon(LucideIcons.sparkles400);
+      final selection = find.ancestor(
+        of: create,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Semantics && widget.properties.selected == true,
+        ),
+      );
+      expect(create, findsOneWidget);
+      expect(selection, findsOneWidget);
       controller.text = 'Ocean at sunset';
       await tester.pump();
       await tester.tap(find.byTooltip('Create'));
@@ -232,12 +259,14 @@ void main() {
       await tester.tap(find.text('Image'));
       await tester.pumpAndSettle();
       expect(controller.text, 'Ocean at sunset');
-      expect(find.byIcon(LucideIcons.imagePlus400), findsOneWidget);
+      expect(create, findsOneWidget);
+      expect(selection, findsOneWidget);
       await tester.tap(find.byTooltip('Create'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Image'));
       await tester.pumpAndSettle();
-      expect(find.byIcon(LucideIcons.sparkles400), findsOneWidget);
+      expect(create, findsOneWidget);
+      expect(selection, findsNothing);
       expect(controller.text, 'Ocean at sunset');
       await tester.tap(find.byTooltip('Send'));
       await tester.pumpAndSettle();

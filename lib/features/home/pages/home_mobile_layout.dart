@@ -211,7 +211,9 @@ class HomeMobileScaffold extends StatelessWidget {
             icon: AppBrand.isVio
                 ? LucideIcons.menu400
                 : LucideIcons.panelLeft600,
-            tooltip: l10n.sideDrawerHistory,
+            tooltip: AppBrand.isVio
+                ? l10n.ryanDrawerChats
+                : l10n.sideDrawerHistory,
             onTap: () {
               onDismissKeyboard();
               onToggleDrawer();
@@ -288,7 +290,9 @@ class HomeMobileScaffold extends StatelessWidget {
                 ? l10n.temporaryChatToggleTooltip
                 : l10n.titleForLocale,
             icon: AppBrand.isVio
-                ? LucideIcons.plus400
+                ? (canToggleTemporaryConversation
+                      ? Lucide.HatGlasses
+                      : LucideIcons.plus400)
                 : canToggleTemporaryConversation &&
                       !temporaryConversationEnabled
                 ? LucideIcons.messageCircleDashed600

@@ -15,6 +15,27 @@ import '../../../support/business_test_harness.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('direct navigation only matches explicit app commands', () {
+    expect(
+      appAssistantNavigationCommand('帮我打开个新对话框'),
+      AppAssistantDestination.newChat,
+    );
+    expect(
+      appAssistantNavigationCommand('Please start a new conversation.'),
+      AppAssistantDestination.newChat,
+    );
+    expect(
+      appAssistantNavigationCommand('打开创作台'),
+      AppAssistantDestination.creation,
+    );
+    expect(
+      appAssistantNavigationCommand('打开聊天搜索'),
+      AppAssistantDestination.search,
+    );
+    expect(appAssistantNavigationCommand('怎么打开新对话？'), isNull);
+    expect(appAssistantNavigationCommand('别打开新对话'), isNull);
+  });
+
   test(
     'application actions require a review and delete only one matching chat',
     () async {
@@ -65,6 +86,19 @@ void main() {
       expect(settings.themeMode, isNot(ThemeMode.dark));
       await theme.proposal!.apply!();
       expect(settings.themeMode, ThemeMode.dark);
+
+      expect(
+        propose({'action': 'open', 'target': 'new_chat'}).proposal?.destination,
+        AppAssistantDestination.newChat,
+      );
+      expect(
+        propose({'action': 'open', 'target': 'creation'}).proposal?.destination,
+        AppAssistantDestination.creation,
+      );
+      expect(
+        propose({'action': 'open', 'target': 'search'}).proposal?.destination,
+        AppAssistantDestination.search,
+      );
 
       expect(
         propose({'action': 'delete_chat', 'target': 'Trip'}).proposal,

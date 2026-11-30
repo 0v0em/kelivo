@@ -1319,6 +1319,7 @@ void main() {
               .dx,
       ];
       expect(centers, orderedEquals([...centers]..sort()));
+      expect(centers[2] - centers[1], closeTo(centers[1] - centers[0], 1));
       int columns() =>
           (tester.widget<GridView>(grid).gridDelegate
                   as SliverGridDelegateWithFixedCrossAxisCount)
@@ -1536,7 +1537,7 @@ void main() {
   }, skip: !AppBrand.isVio);
 
   testWidgets(
-    'Ryan works long press selects a rectangle and double tap reorders',
+    'Ryan works rectangle selection supports left swipe to exit and double tap to reorder',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
@@ -1570,12 +1571,32 @@ void main() {
       await tester.pump();
       await hold.up();
       await tester.pumpAndSettle();
-      expect(find.text(labels.sideDrawerSelectionTitle(4)), findsOneWidget);
-      await tester.tap(find.byTooltip(labels.sideDrawerSelectionSelectAll));
+      final count = find.text(labels.sideDrawerSelectionTitle(4));
+      final selectAll = find.byTooltip(labels.sideDrawerSelectionSelectAll);
+      final share = find.byTooltip(labels.creationShare);
+      final delete = find.byTooltip(labels.chatHistoryPageDelete);
+      expect(count, findsOneWidget);
+      expect(tester.getCenter(selectAll).dy, lessThan(firstCenter.dy));
+      expect(tester.getCenter(share).dx, lessThan(tester.getCenter(count).dx));
+      expect(
+        tester.getCenter(delete).dx,
+        greaterThan(tester.getCenter(count).dx),
+      );
+      expect(find.byTooltip('Close'), findsNothing);
+      await tester.tap(selectAll);
       await tester.pump();
       expect(find.text(labels.sideDrawerSelectionTitle(6)), findsOneWidget);
-      await tester.tap(find.byTooltip('Close'));
+      await tester.dragFrom(firstCenter, const Offset(100, 0));
+      expect(share, findsOneWidget);
+      await tester.dragFrom(
+        tester.getCenter(tiles.at(1)),
+        const Offset(-100, 0),
+      );
       await tester.pumpAndSettle();
+      expect(share, findsNothing);
+      expect(delete, findsNothing);
+      expect(find.text(labels.sideDrawerSelectionTitle(6)), findsNothing);
+      expect(media.galleryItems(CreationGalleryFilter.all, ''), hasLength(6));
 
       final order = media
           .galleryItems(CreationGalleryFilter.all, '')

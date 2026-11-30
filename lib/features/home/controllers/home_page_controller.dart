@@ -1219,7 +1219,7 @@ class HomePageController extends ChangeNotifier {
           unawaited(showModelSelectSheet(ctx, controller: this));
           break;
         case ChatAction.openSearch:
-          if (_readHomeRoute()?.isCurrent != false) unawaited(_openSearch());
+          if (_readHomeRoute()?.isCurrent != false) unawaited(openSearch());
           break;
       }
     });
@@ -1433,7 +1433,7 @@ class HomePageController extends ChangeNotifier {
     _handleNotificationConversationTap(conversationId);
   }
 
-  Future<void> _openSearch() async {
+  Future<void> openSearch() async {
     final target = await showConversationSearch(_context);
     if (target == null || _composerDisposed) return;
     closeCompactSidebar();

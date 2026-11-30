@@ -1,4 +1,5 @@
 import 'app_assistant_page.dart';
+import '../services/app_assistant_actions.dart';
 import '../../../core/models/media_creation.dart';
 import '../services/chat_image_routing.dart';
 import '../../../core/app_brand.dart';
@@ -1180,6 +1181,30 @@ class _HomePageState extends State<HomePage>
     setState(() => _appAssistantExpanded = true);
   }
 
+  Future<void> _navigateFromAppAssistant(
+    AppAssistantDestination destination,
+  ) async {
+    _controller.dismissKeyboard();
+    switch (destination) {
+      case AppAssistantDestination.newChat:
+        _openChatSurface();
+        if (await _controller.createNewConversationAnimated() == null) {
+          throw StateError('Chat could not be created');
+        }
+      case AppAssistantDestination.creation:
+        if (context.read<MediaCreationController?>() == null) {
+          throw StateError('Creation is unavailable');
+        }
+        setState(() => _appAssistantExpanded = false);
+        _openCreation();
+      case AppAssistantDestination.search:
+        _openChatSurface();
+        await _controller.openSearch();
+      default:
+        throw ArgumentError.value(destination);
+    }
+  }
+
   Widget _buildMobileLayout(
     BuildContext context, {
     required ModelDisplayInfo modelInfo,
@@ -1246,7 +1271,7 @@ class _HomePageState extends State<HomePage>
         !_controller.isLoadingWindow &&
         _controller.messages.isEmpty;
     final creationAvailable = context.read<MediaCreationController?>() != null;
-    final showAssistant = !creation && !_find.opened && !_controller.selecting;
+    final showAssistant = !_find.opened && !_controller.selecting;
     return PopScope(
       canPop: !creation && !(showAssistant && _appAssistantExpanded == true),
       onPopInvokedWithResult: (didPop, _) {
@@ -1332,12 +1357,15 @@ class _HomePageState extends State<HomePage>
             : null,
         body: AppAssistantOverlay(
           topInset: _chatTopOverlayInset(context),
+          bottomInset: _controller.inputBarHeight,
           visible: showAssistant,
           conversationId: _controller.currentConversation?.id,
           expanded: _appAssistantExpanded,
           onToggle: () => setState(() {
             _appAssistantExpanded = _appAssistantExpanded != true;
           }),
+          onHide: () => setState(() => _appAssistantExpanded = null),
+          onNavigate: _navigateFromAppAssistant,
           onConversationDeleted: (id) async {
             if (mounted && _controller.currentConversation?.id == id) {
               await _controller.createNewConversationAnimated();

@@ -4730,6 +4730,9 @@ class _ChatInputBarState extends State<ChatInputBar>
 
   bool get _canAttachOnPhone => widget.showMoreButton && widget.onMore != null;
 
+  static const _phoneSendWidth = 56.0;
+  static const _phoneVoiceWidth = 44.0;
+
   Widget _buildPhoneLeadingActions() {
     final l10n = AppLocalizations.of(context)!;
     final mode =
@@ -4742,11 +4745,7 @@ class _ChatInputBarState extends State<ChatInputBar>
             child: SizedBox(
               width: _PhoneComposerButton.extent,
               child: _PhoneComposerButton(
-                icon: switch (mode) {
-                  ChatCreationMode.image => LucideIcons.imagePlus400,
-                  ChatCreationMode.video => LucideIcons.video400,
-                  _ => LucideIcons.sparkles400,
-                },
+                icon: LucideIcons.sparkles400,
                 tooltip: l10n.creationTitle,
                 active: mode?.mediaMode != null,
                 onTap: _composerLocked ? null : _chooseCreationMode,
@@ -4769,78 +4768,99 @@ class _ChatInputBarState extends State<ChatInputBar>
     );
   }
 
-  List<Widget> _welcomeComposerControls(bool showVoiceInput) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
-    return [
-      PositionedDirectional(
-        start: AppSpacing.xs,
-        top: 0,
-        bottom: 0,
-        child: Center(child: _buildPhoneLeadingActions()),
-      ),
-      if (showVoiceInput)
-        PositionedDirectional(
-          end: AppSpacing.xs,
-          top: 0,
-          bottom: 0,
-          child: Center(
-            child: CodeEditorTapRegion(
-              child: TextFieldTapRegion(
-                child: IosIconButton(
-                  icon: LucideIcons.mic400,
-                  color: colors.onSurface,
-                  minSize: 44,
-                  shape: BoxShape.circle,
-                  tooltip: l10n.chatInputBarVoiceInputTooltip,
-                  onTap: () => unawaited(_startVoiceInput()),
-                ),
-              ),
-            ),
-          ),
-        ),
-    ];
-  }
-
-  Widget _buildPhoneActions({
-    required BuildContext context,
+  List<Widget> _welcomeComposerControls({
+    required bool showLeadingActions,
+    required bool showVoiceInput,
     required bool sendEnabled,
     required bool stopVisible,
   }) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
+    return [
+      if (showLeadingActions)
+        PositionedDirectional(
+          start: AppSpacing.xs,
+          top: 0,
+          bottom: 0,
+          child: Center(child: _buildPhoneLeadingActions()),
+        ),
+      PositionedDirectional(
+        end: AppSpacing.xs,
+        top: 0,
+        bottom: 0,
+        child: Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (showVoiceInput)
+                CodeEditorTapRegion(
+                  child: TextFieldTapRegion(
+                    child: IosIconButton(
+                      icon: LucideIcons.mic400,
+                      color: colors.onSurface,
+                      minSize: _phoneVoiceWidth,
+                      shape: BoxShape.circle,
+                      tooltip: l10n.chatInputBarVoiceInputTooltip,
+                      onTap: () => unawaited(_startVoiceInput()),
+                    ),
+                  ),
+                ),
+              _buildPhoneSendButton(
+                sendEnabled: sendEnabled,
+                stopVisible: stopVisible,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Widget _buildPhoneActions({
+    required bool showLeadingActions,
+    required bool sendEnabled,
+    required bool stopVisible,
+  }) {
+    final colors = Theme.of(context).colorScheme;
     return Row(
       key: const ValueKey('actions'),
+      mainAxisAlignment: showLeadingActions
+          ? MainAxisAlignment.spaceBetween
+          : MainAxisAlignment.end,
       children: [
-        Flexible(
-          flex: 2,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(30),
-            ),
-            child: _buildPhoneLeadingActions(),
-          ),
-        ),
-        const Spacer(),
-        Flexible(
-          child: SizedBox(
-            width: 56,
-            child: _PhoneComposerButton(
-              icon: stopVisible
-                  ? LucideIcons.square400
-                  : LucideIcons.arrowUp400,
-              tooltip: stopVisible
-                  ? l10n.chatMessageWidgetStopTooltip
-                  : widget.sendButtonTooltip ?? l10n.chatComposerSend,
-              prominent: true,
-              onTap: stopVisible
-                  ? widget.onStop
-                  : (sendEnabled ? _handleSend : null),
+        if (showLeadingActions)
+          Flexible(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: _buildPhoneLeadingActions(),
             ),
           ),
+        _buildPhoneSendButton(
+          sendEnabled: sendEnabled,
+          stopVisible: stopVisible,
         ),
       ],
+    );
+  }
+
+  Widget _buildPhoneSendButton({
+    required bool sendEnabled,
+    required bool stopVisible,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    return SizedBox(
+      width: _phoneSendWidth,
+      child: _PhoneComposerButton(
+        icon: stopVisible ? LucideIcons.square400 : LucideIcons.arrowUp400,
+        tooltip: stopVisible
+            ? l10n.chatMessageWidgetStopTooltip
+            : widget.sendButtonTooltip ?? l10n.chatComposerSend,
+        prominent: true,
+        onTap: stopVisible ? widget.onStop : (sendEnabled ? _handleSend : null),
+      ),
     );
   }
 
@@ -4992,6 +5012,11 @@ class _ChatInputBarState extends State<ChatInputBar>
             theme.platform == TargetPlatform.iOS);
     final sendEnabled = hasInput && !_composerLocked && !_hasUnreadyAttachments;
     final stopVisible = widget.loading && (!hasInput || _composerLocked);
+    final toolsAboveComposer =
+        usePhoneActions &&
+        widget.sendButtonTooltip == null &&
+        _editorFocused &&
+        !_ownsVoiceSession;
     final showContextUsage =
         (isDesktop || !isMobileLayout) &&
         (widget.conversationId?.isNotEmpty ?? false);
@@ -5103,6 +5128,30 @@ class _ChatInputBarState extends State<ChatInputBar>
                 ),
                 const SizedBox(height: AppSpacing.xs),
               ],
+              if (toolsAboveComposer)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                  ),
+                  child: CodeEditorTapRegion(
+                    child: TextFieldTapRegion(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Flexible(child: _buildPhoneLeadingActions()),
+                          SizedBox(
+                            width: 42,
+                            child: _buildResponsiveLeftActions(
+                              context,
+                              phone: true,
+                              showVoiceInput: showVoiceInput,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               Flexible(
                 child: Stack(
                   clipBehavior: Clip.none,
@@ -5272,16 +5321,21 @@ class _ChatInputBarState extends State<ChatInputBar>
                                       _buildPaddedEditor(
                                         padding: compactWelcome
                                             ? EdgeInsetsDirectional.fromSTEB(
-                                                AppSpacing.sm +
-                                                    _PhoneComposerButton
-                                                            .extent *
-                                                        (_canAttachOnPhone
-                                                            ? 2
-                                                            : 1),
+                                                toolsAboveComposer
+                                                    ? AppSpacing.md
+                                                    : AppSpacing.sm +
+                                                          _PhoneComposerButton
+                                                                  .extent *
+                                                              (_canAttachOnPhone
+                                                                  ? 2
+                                                                  : 1),
                                                 14,
-                                                showVoiceInput
-                                                    ? 60
-                                                    : AppSpacing.sm,
+                                                AppSpacing.sm +
+                                                    _phoneSendWidth +
+                                                    (showVoiceInput &&
+                                                            !toolsAboveComposer
+                                                        ? _phoneVoiceWidth
+                                                        : 0),
                                                 14,
                                               )
                                             : EdgeInsetsDirectional.fromSTEB(
@@ -5294,6 +5348,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                                                               AppSpacing.xs
                                                         : AppSpacing.md) +
                                                     (usePhoneActions &&
+                                                            !toolsAboveComposer &&
                                                             widget.sendButtonTooltip ==
                                                                 null
                                                         ? 36
@@ -5466,9 +5521,16 @@ class _ChatInputBarState extends State<ChatInputBar>
                                       ),
                                       if (compactWelcome)
                                         ..._welcomeComposerControls(
-                                          showVoiceInput,
+                                          showLeadingActions:
+                                              !toolsAboveComposer,
+                                          showVoiceInput:
+                                              showVoiceInput &&
+                                              !toolsAboveComposer,
+                                          sendEnabled: sendEnabled,
+                                          stopVisible: stopVisible,
                                         )
                                       else if (usePhoneActions &&
+                                          !toolsAboveComposer &&
                                           widget.sendButtonTooltip == null)
                                         PositionedDirectional(
                                           top: 0,
@@ -5541,7 +5603,8 @@ class _ChatInputBarState extends State<ChatInputBar>
                                                   theme,
                                                 )
                                               : _buildPhoneActions(
-                                                  context: context,
+                                                  showLeadingActions:
+                                                      !toolsAboveComposer,
                                                   sendEnabled: sendEnabled,
                                                   stopVisible: stopVisible,
                                                 )

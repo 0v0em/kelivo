@@ -196,6 +196,7 @@ void main() {
     ValueNotifier<bool>? temporaryMode,
     VoidCallback? onSelectModel,
     VoidCallback? onOpenConversationNavigation,
+    Future<void> Function()? onCreateNewConversation,
     SettingsProvider? settingsProvider,
     FutureOr<void> Function(String id, {bool closeDrawer})?
     onSelectConversation,
@@ -245,7 +246,8 @@ void main() {
                   onNewConversation: () {},
                   onOpenConversationNavigation:
                       onOpenConversationNavigation ?? () {},
-                  onCreateNewConversation: () async {},
+                  onCreateNewConversation:
+                      onCreateNewConversation ?? () async {},
                   onToggleTemporaryConversation: () async {
                     if (temporaryMode != null) temporaryMode.value = !temporary;
                   },
@@ -357,6 +359,9 @@ void main() {
     'Ryan sidebar gives the workbench one direct entry',
     (tester) async {
       final service = createService();
+      await tester.runAsync(
+        () => service.createConversation(title: 'Saved chat'),
+      );
       final drawer = InteractiveDrawerController(initialValue: 1);
       addTearDown(drawer.dispose);
       var opened = 0;
@@ -390,6 +395,13 @@ void main() {
         find.descendant(
           of: find.byType(SideDrawer),
           matching: find.byTooltip(labels.sideDrawerHistory),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(SideDrawer),
+          matching: find.text('Saved chat'),
         ),
         findsOneWidget,
       );
@@ -901,7 +913,7 @@ void main() {
       final switchCenter = tester.getCenter(toggle);
       final switchIcon = find.descendant(
         of: toggle,
-        matching: find.byIcon(LucideIcons.plus400),
+        matching: find.byIcon(Lucide.HatGlasses),
       );
       expect(switchIcon, findsOneWidget);
 
@@ -924,6 +936,67 @@ void main() {
     },
     skip: !AppBrand.isVio,
   );
+
+  testWidgets('Ryan shows the new chat button in an existing conversation', (
+    tester,
+  ) async {
+    final service = createService();
+    await tester.runAsync(() => service.createConversation(title: 'Open chat'));
+    final drawer = InteractiveDrawerController();
+    addTearDown(drawer.dispose);
+    var newChats = 0;
+    await pumpDrawer(
+      tester,
+      service,
+      mobileDrawer: drawer,
+      onCreateNewConversation: () async => newChats++,
+    );
+
+    final appBar = find.byType(AppBar);
+    final l10n = AppLocalizations.of(tester.element(appBar))!;
+    expect(find.byTooltip(l10n.temporaryChatToggleTooltip), findsNothing);
+    final newChatIcon = find.descendant(
+      of: find.byTooltip(l10n.titleForLocale),
+      matching: find.byIcon(LucideIcons.plus400),
+    );
+    expect(newChatIcon, findsOneWidget);
+    await tester.tap(newChatIcon);
+    expect(newChats, 1);
+  }, skip: !AppBrand.isVio);
+
+  testWidgets('Ryan drawer actions sit just above the system navigation area', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(bottom: 24);
+    addTearDown(tester.view.resetPadding);
+    final drawer = InteractiveDrawerController(initialValue: 1);
+    addTearDown(drawer.dispose);
+    await pumpDrawer(
+      tester,
+      createService(),
+      mobileDrawer: drawer,
+      returnToChat: () {},
+    );
+
+    final sidebar = find.byType(SideDrawer);
+    final l10n = AppLocalizations.of(tester.element(sidebar))!;
+    final newChat = find.byTooltip(l10n.ryanDrawerNewChat);
+    expect(find.text(l10n.ryanDrawerNewChat), findsNothing);
+    expect(
+      find.descendant(
+        of: newChat,
+        matching: find.byIcon(LucideIcons.squarePen400),
+      ),
+      findsOneWidget,
+    );
+    final search = find.byTooltip(l10n.conversationSearchHint);
+    final settings = find.byTooltip(l10n.ryanAssistantSettings);
+    final footerY = tester.getCenter(newChat).dy;
+    expect(tester.getCenter(search).dy, footerY);
+    expect(tester.getCenter(settings).dy, footerY);
+    final gap = tester.getRect(sidebar).bottom - tester.getRect(search).bottom;
+    expect(gap, inInclusiveRange(24, 32));
+  }, skip: !AppBrand.isVio);
 
   testWidgets('the open chat header rebuilds only for its own title', (
     tester,

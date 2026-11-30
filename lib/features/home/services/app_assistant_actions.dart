@@ -20,7 +20,7 @@ Available actions:
   chat_font_scale (number 0.75 to 1.5),
   suggestions, auto_scroll, thinking, tool_cards, inline_images, message_navigation,
   timestamps, token_stats, or per_chat_model (boolean).
-- open: "target" settings, display, providers, voice, or backup.
+- open: "target" settings, display, providers, voice, backup, new_chat, creation, or search.
 - delete_chat: "target" exact conversation title supplied by the user, or current.
 - rename_chat: same "target", with "value" for the new title.
 - pin_chat: same "target", with "value" true to pin or false to unpin.
@@ -29,7 +29,41 @@ Never infer which of several objects to delete. Preserve the exact title as type
 Do not create an action from an example or hypothetical question.
 ''';
 
-enum AppAssistantDestination { settings, display, providers, voice, backup }
+enum AppAssistantDestination {
+  settings,
+  display,
+  providers,
+  voice,
+  backup,
+  newChat,
+  creation,
+  search,
+}
+
+AppAssistantDestination? appAssistantNavigationCommand(String request) {
+  final command = request
+      .trim()
+      .toLowerCase()
+      .replaceFirst(RegExp(r'[。！？.!?]+$'), '')
+      .replaceFirst(RegExp(r'^(?:please\s+|(?:请|麻烦)?你?(?:帮我|给我)?)'), '')
+      .trim();
+  if (RegExp(
+        r'^(?:(?:新建|创建)(?:一?个)?(?:新的?)?|(?:打开|开启|开始|开)?(?:一?个)?新的?)(?:对话|聊天)(?:框|窗口|页面)?$',
+      ).hasMatch(command) ||
+      RegExp(
+        r'^(?:(?:open|start|create) (?:a )?)?new (?:chat|conversation)$',
+      ).hasMatch(command)) {
+    return AppAssistantDestination.newChat;
+  }
+  return switch (command) {
+    '打开创作台' || '进入创作台' || 'open creation' => AppAssistantDestination.creation,
+    '打开搜索' ||
+    '搜索聊天' ||
+    '打开聊天搜索' ||
+    'open chat search' => AppAssistantDestination.search,
+    _ => null,
+  };
+}
 
 final class AppAssistantProposal {
   const AppAssistantProposal({
@@ -251,6 +285,12 @@ AppAssistantProposal? _open(String target, AppLocalizations l10n) {
     ),
     'voice' => (AppAssistantDestination.voice, l10n.ryanVoiceSettings),
     'backup' => (AppAssistantDestination.backup, l10n.settingsPageBackup),
+    'new_chat' => (AppAssistantDestination.newChat, l10n.ryanDrawerNewChat),
+    'creation' => (
+      AppAssistantDestination.creation,
+      l10n.ryanCreationWorkbench,
+    ),
+    'search' => (AppAssistantDestination.search, l10n.conversationSearchHint),
     _ => null,
   };
   return page == null

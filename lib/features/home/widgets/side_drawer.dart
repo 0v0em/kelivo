@@ -1724,8 +1724,10 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
         if (_selectionMode)
           Padding(padding: const EdgeInsets.all(12), child: selectionHeader)
         else
-          Flexible(
-            fit: FlexFit.loose,
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height / 4,
+            ),
             child: SingleChildScrollView(
               primary: false,
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
@@ -1798,33 +1800,28 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                         ? l10n.ryanReturnToChat
                         : l10n.ryanCreationWorkbench,
                   ),
-                IosIconButton(
-                  icon: LucideIcons.history400,
-                  minSize: 44,
-                  tooltip: l10n.sideDrawerHistory,
-                  onTap: () => _openMobileEntry(SidebarEntry.history),
-                ),
               ],
             ),
           ),
-        Expanded(flex: 3, child: chats),
+        Expanded(child: chats),
         SafeArea(
           top: false,
-          minimum: const EdgeInsets.only(bottom: 4),
+          minimum: const EdgeInsets.only(bottom: 8),
           child: _selectionMode
               ? selectionFooter
               : Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Row(
                     children: [
-                      FilledButton.tonalIcon(
-                        onPressed: widget.onNewConversation == null
+                      IosIconButton(
+                        icon: LucideIcons.squarePen400,
+                        minSize: 44,
+                        tooltip: l10n.ryanDrawerNewChat,
+                        onTap: widget.onNewConversation == null
                             ? null
                             : () => widget.onNewConversation?.call(
                                 closeDrawer: true,
                               ),
-                        icon: const Icon(LucideIcons.squarePen400, size: 19),
-                        label: Text(l10n.ryanDrawerNewChat),
                       ),
                       const Spacer(),
                       IosIconButton(
@@ -2070,6 +2067,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
   }
 
   Future<void> _openHistory({required bool desktop}) async {
+    if (AppBrand.isVio) return;
     final assistantId = context.read<AssistantProvider>().currentAssistantId;
     final selectedId = desktop
         ? await showChatHistoryDesktopDialog(context, assistantId: assistantId)

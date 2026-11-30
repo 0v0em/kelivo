@@ -24,56 +24,110 @@ import '../services/app_assistant_actions.dart';
 import '../utils/model_display_helper.dart';
 import '../widgets/assistant_entry_actions.dart';
 
-class AppAssistantOverlay extends StatelessWidget {
+class AppAssistantOverlay extends StatefulWidget {
   const AppAssistantOverlay({
     super.key,
     required this.topInset,
+    this.bottomInset = 0,
     required this.child,
     required this.visible,
     required this.conversationId,
     required this.expanded,
     required this.onToggle,
+    required this.onHide,
+    required this.onNavigate,
     required this.onConversationDeleted,
   });
 
   final double topInset;
+  final double bottomInset;
   final Widget child;
   final bool visible;
   final String? conversationId;
   final bool? expanded;
   final VoidCallback onToggle;
+  final VoidCallback onHide;
+  final Future<void> Function(AppAssistantDestination) onNavigate;
   final Future<void> Function(String id) onConversationDeleted;
+
+  @override
+  State<AppAssistantOverlay> createState() => _AppAssistantOverlayState();
+}
+
+class _AppAssistantOverlayState extends State<AppAssistantOverlay> {
+  static const _bubbleExtent = 48.0;
+  final _panelKey = GlobalKey();
+  late bool _opened = widget.expanded != null;
+  Alignment _position = Alignment.topRight;
+
+  @override
+  void didUpdateWidget(covariant AppAssistantOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.expanded != null) _opened = true;
+  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
-      final available = bounds.maxHeight - topInset - 14;
-      final showCard = visible && expanded == true && available >= 160;
-      final height = math.min(286.0, math.max(160.0, available * .44));
-      final width = math.max(0.0, math.min(336.0, bounds.maxWidth - 24));
+      final top = math.min(
+        widget.topInset + 6,
+        math.max(0.0, bounds.maxHeight - _bubbleExtent),
+      );
+      final visible = widget.visible && widget.expanded != null;
+      final available = bounds.maxHeight - top;
+      final showCard = visible && widget.expanded == true && available >= 150;
+      final height = (available * .31).clamp(136.0, 198.0);
+      final width = math.max(0.0, bounds.maxWidth - 24);
+      final bubbleBottom = (widget.bottomInset + 8)
+          .clamp(0.0, math.max(0.0, available - _bubbleExtent))
+          .toDouble();
       return Stack(
         fit: StackFit.expand,
         children: [
-          Padding(
-            padding: EdgeInsets.only(top: showCard ? height + 12 : 0),
-            child: child,
-          ),
-          if (expanded != null)
-            PositionedDirectional(
-              top: topInset + 6,
-              end: 12,
-              child: Offstage(
-                offstage: !visible,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: width),
-                  child: SizedBox(
-                    width: showCard ? width : null,
-                    height: showCard ? height : null,
+          widget.child,
+          if (_opened)
+            Positioned(
+              top: top,
+              bottom: showCard ? 0.0 : bubbleBottom,
+              left: 12,
+              right: 12,
+              child: Visibility(
+                visible: visible,
+                maintainState: true,
+                child: Align(
+                  alignment: showCard ? Alignment(_position.x, -1) : _position,
+                  child: ConstrainedBox(
+                    constraints: showCard
+                        ? BoxConstraints.tightFor(
+                            width: math.min(304.0, width),
+                            height: height,
+                          )
+                        : BoxConstraints(maxWidth: math.min(176.0, width)),
                     child: _AppAssistantPanel(
-                      conversationId: conversationId,
+                      key: _panelKey,
+                      conversationId: widget.conversationId,
                       expanded: showCard,
-                      onToggle: onToggle,
-                      onConversationDeleted: onConversationDeleted,
+                      onToggle: widget.onToggle,
+                      onHide: widget.onHide,
+                      onNavigate: widget.onNavigate,
+                      onDrag: (details) {
+                        final size = _panelKey.currentContext?.size;
+                        if (size == null) return;
+                        final dx = math.max(1.0, width - size.width) / 2;
+                        final dy =
+                            math.max(
+                              1.0,
+                              available - bubbleBottom - size.height,
+                            ) /
+                            2;
+                        setState(() {
+                          _position = Alignment(
+                            (_position.x + details.delta.dx / dx).clamp(-1, 1),
+                            (_position.y + details.delta.dy / dy).clamp(-1, 1),
+                          );
+                        });
+                      },
+                      onConversationDeleted: widget.onConversationDeleted,
                     ),
                   ),
                 ),
@@ -87,15 +141,22 @@ class AppAssistantOverlay extends StatelessWidget {
 
 class _AppAssistantPanel extends StatefulWidget {
   const _AppAssistantPanel({
+    super.key,
     required this.conversationId,
     required this.expanded,
     required this.onToggle,
+    required this.onHide,
+    required this.onNavigate,
+    required this.onDrag,
     required this.onConversationDeleted,
   });
 
   final String? conversationId;
   final bool expanded;
   final VoidCallback onToggle;
+  final VoidCallback onHide;
+  final Future<void> Function(AppAssistantDestination) onNavigate;
+  final GestureDragUpdateCallback onDrag;
   final Future<void> Function(String id) onConversationDeleted;
 
   @override
@@ -142,6 +203,19 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
   Future<void> _send() async {
     final request = _input.text.trim();
     if (_busy || request.isEmpty) return;
+    final destination = appAssistantNavigationCommand(request);
+    if (destination != null) {
+      setState(() {
+        _messages.add((text: request, user: true, sendToModel: false));
+        _input.clear();
+      });
+      _revealLatest();
+      await _performOperation(
+        () => widget.onNavigate(destination),
+        recordForModel: false,
+      );
+      return;
+    }
     final settings = context.read<SettingsProvider>();
     final chats = context.read<ChatService>();
     final conversationId = widget.conversationId;
@@ -239,6 +313,9 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
       AppAssistantDestination.providers => const ProvidersPage(),
       AppAssistantDestination.voice => const TtsServicesPage(),
       AppAssistantDestination.backup => const BackupPage(),
+      AppAssistantDestination.newChat ||
+      AppAssistantDestination.creation ||
+      AppAssistantDestination.search => null,
       null => null,
     };
     if (page != null) {
@@ -249,6 +326,18 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
       return;
     }
 
+    final destination = proposal.destination;
+    await _performOperation(
+      destination == null
+          ? proposal.apply!
+          : () => widget.onNavigate(destination),
+    );
+  }
+
+  Future<void> _performOperation(
+    Future<void> Function() operation, {
+    bool recordForModel = true,
+  }) async {
     setState(() {
       _busy = true;
       _applying = true;
@@ -259,7 +348,7 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
     );
     var succeeded = false;
     try {
-      await proposal.apply!.call();
+      await operation();
       succeeded = true;
     } catch (_) {
       // Report failure without exposing request details or provider credentials.
@@ -275,7 +364,7 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
             ? l10n.ryanAssistantApplied
             : l10n.ryanAssistantActionFailed,
         user: false,
-        sendToModel: true,
+        sendToModel: recordForModel,
       ));
     });
     _revealLatest();
@@ -317,52 +406,92 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
       ],
     );
     if (!widget.expanded) {
-      return Material(
-        color: colors.surface,
-        elevation: 3,
-        borderRadius: BorderRadius.circular(24),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: widget.onToggle,
-          child: Padding(
-            padding: const EdgeInsets.all(4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Tooltip(message: l10n.ryanAppAssistant, child: avatar),
-                if (status != null)
-                  Flexible(
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 0),
-                      child: Text(status, style: theme.textTheme.labelMedium),
-                    ),
-                  ),
-              ],
+      return GestureDetector(
+        onPanUpdate: widget.onDrag,
+        child: Material(
+          color: colors.surface,
+          elevation: 3,
+          borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
+          child: Tooltip(
+            message: l10n.ryanAppAssistant,
+            child: InkWell(
+              onTap: widget.onToggle,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    avatar,
+                    if (status != null)
+                      Flexible(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(
+                            status,
+                            style: theme.textTheme.labelMedium,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
       );
     }
+    final panelColors = ColorScheme.fromSeed(
+      seedColor: colors.primary,
+      brightness: Brightness.dark,
+    );
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: panelColors,
+        textTheme: theme.textTheme.apply(
+          bodyColor: panelColors.onSurface,
+          displayColor: panelColors.onSurface,
+        ),
+      ),
+      child: Builder(
+        builder: (context) =>
+            _buildExpandedPanel(context, status ?? assistantName, avatar),
+      ),
+    );
+  }
+
+  Widget _buildExpandedPanel(
+    BuildContext context,
+    String title,
+    Widget avatar,
+  ) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    final proposal = _proposal;
     return Material(
-      color: colors.surface,
-      elevation: 6,
+      color: const Color(0xD92D2D32),
+      surfaceTintColor: Colors.transparent,
+      elevation: 3,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: BorderSide(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outlineVariant.withValues(alpha: .65)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 6, 0),
+            padding: const EdgeInsets.fromLTRB(10, 4, 4, 0),
             child: Row(
-              spacing: 10,
               children: [
                 avatar,
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    status ?? assistantName,
-                    style: theme.textTheme.titleMedium,
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall,
                   ),
                 ),
                 IosIconButton(
@@ -374,26 +503,25 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
                     widget.onToggle();
                   },
                 ),
+                IosIconButton(
+                  icon: LucideIcons.x400,
+                  minSize: 44,
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  onTap: widget.onHide,
+                ),
               ],
             ),
           ),
           Expanded(
             child: ListView(
               controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              padding: const EdgeInsets.fromLTRB(12, 5, 12, 4),
               children: [
                 if (_messages.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 20, 12, 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 12,
-                      children: [
-                        Text(
-                          l10n.ryanAssistantIntro,
-                          style: theme.textTheme.titleMedium,
-                        ),
-                      ],
+                  Text(
+                    l10n.ryanAssistantIntro,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                 for (final message in _messages)
@@ -403,10 +531,10 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
                         : AlignmentDirectional.centerStart,
                     child: Container(
                       constraints: const BoxConstraints(maxWidth: 470),
-                      margin: const EdgeInsets.only(bottom: 10),
+                      margin: const EdgeInsets.only(bottom: 6),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 11,
+                        horizontal: 12,
+                        vertical: 7,
                       ),
                       decoration: BoxDecoration(
                         color: message.user
@@ -467,9 +595,20 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: SizedBox(
+              height: 1,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _AssistantInputDivider(
+                  colors.outlineVariant.withValues(alpha: .72),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
                   child: TextField(
@@ -480,11 +619,16 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
                     maxLines: 2,
                     maxLength: 1800,
                     decoration: InputDecoration(
+                      isDense: true,
                       counterText: '',
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
                       filled: true,
                       fillColor: colors.surfaceContainerHigh,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(14),
                         borderSide: BorderSide.none,
                       ),
                     ),
@@ -494,7 +638,7 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
                 ),
                 IosIconButton(
                   icon: LucideIcons.arrowUp400,
-                  minSize: 48,
+                  minSize: 44,
                   tooltip: l10n.chatComposerSend,
                   onTap: _busy ? null : () => unawaited(_send()),
                 ),
@@ -505,4 +649,27 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
       ),
     );
   }
+}
+
+class _AssistantInputDivider extends CustomPainter {
+  const _AssistantInputDivider(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final y = size.height / 2;
+    for (double x = 0; x < size.width; x += 8) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(math.min(x + 4, size.width), y),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_AssistantInputDivider oldDelegate) =>
+      oldDelegate.color != color;
 }
