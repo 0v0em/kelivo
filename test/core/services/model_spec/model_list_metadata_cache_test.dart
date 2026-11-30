@@ -13,6 +13,31 @@ void main() {
     cache = ModelListMetadataCache();
   });
 
+  test(
+    'image support and explicit text-only input survive a cache reload',
+    () async {
+      final cfg = _cfg('relay');
+      await (await cache.startRefresh(cfg))([
+        (
+          id: 'vision',
+          json: {
+            'modalities': {
+              'input': ['text', 'image'],
+            },
+          },
+        ),
+        (id: 'text-only', json: {'supports_image_in': false}),
+        (id: 'unknown', json: {'input_modalities': []}),
+      ]);
+      final reloaded = ModelListMetadataCache();
+      await reloaded.ensureLoaded();
+      expect(reloaded.lookup(cfg, 'vision')?.supportsImageInput, isTrue);
+      expect(reloaded.lookup(cfg, 'text-only')?.supportsImageInput, isFalse);
+      expect(reloaded.lookup(cfg, 'unknown')?.supportsImageInput, isNull);
+      expect(reloaded.lookup(_cfg('different'), 'vision'), isNull);
+    },
+  );
+
   test('reads the first valid limit and price on each side', () async {
     final cfg = _cfg('relay');
     final replace = await cache.startRefresh(cfg);
@@ -84,6 +109,7 @@ void main() {
     expect(cache.lookup(cfg, 'top-level'), (
       mediaProtocol: null,
       openRouterMedia: null,
+      supportsImageInput: null,
       contextWindow: 262144,
       maxOutput: 16384,
       pricing: const ModelPricing(input: 2.5, output: 5.5),
@@ -91,6 +117,7 @@ void main() {
     expect(cache.lookup(cfg, 'nested'), (
       mediaProtocol: null,
       openRouterMedia: null,
+      supportsImageInput: null,
       contextWindow: 128000,
       maxOutput: 16384,
       pricing: null,
@@ -98,6 +125,7 @@ void main() {
     expect(cache.lookup(cfg, 'lower-priority'), (
       mediaProtocol: null,
       openRouterMedia: null,
+      supportsImageInput: null,
       contextWindow: 256000,
       maxOutput: 8192,
       pricing: const ModelPricing(input: 0),
@@ -105,6 +133,7 @@ void main() {
     expect(cache.lookup(cfg, 'google'), (
       mediaProtocol: null,
       openRouterMedia: null,
+      supportsImageInput: null,
       contextWindow: 10000000,
       maxOutput: 1024,
       pricing: null,

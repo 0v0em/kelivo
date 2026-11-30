@@ -16,6 +16,7 @@ import '../utils/ocr_model_capability.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/services/haptics.dart';
 import '../../../theme/app_font_weights.dart';
+import '../../../utils/platform_utils.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 
 class DefaultModelPage extends StatelessWidget {
@@ -228,6 +229,24 @@ class DefaultModelPage extends StatelessWidget {
           }
         },
         configAction: () => showOcrPromptSheet(context),
+        footer:
+            AppBrand.isVio &&
+                PlatformUtils.isMobileTarget &&
+                settings.ocrModelProvider != null &&
+                settings.ocrModelId != null
+            ? Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(l10n.ryanAutomaticImageOcr)),
+                    IosSwitch(
+                      value: settings.ocrEnabled,
+                      onChanged: settings.setOcrEnabled,
+                    ),
+                  ],
+                ),
+              )
+            : null,
       ),
     ];
 

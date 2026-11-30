@@ -27,6 +27,8 @@ import 'package:Kelivo/features/media/providers/media_creation_controller.dart';
 import 'package:Kelivo/features/media/widgets/creation_composer.dart';
 import 'package:Kelivo/shared/widgets/configurable_avatar.dart';
 import 'package:Kelivo/features/media/widgets/creation_enhancement_panel.dart';
+import 'package:Kelivo/features/media/models/creation_waiting_games.dart';
+import 'package:Kelivo/features/media/widgets/creation_game_painter.dart';
 import 'package:Kelivo/features/media/widgets/creation_gallery.dart';
 import 'package:Kelivo/features/media/widgets/creation_lightbox.dart';
 import 'package:Kelivo/features/media/widgets/creation_timeline.dart';
@@ -43,6 +45,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image/image.dart' as image;
 import 'package:provider/provider.dart';
 import 'package:visibility_detector/visibility_detector.dart';
@@ -528,7 +531,10 @@ void main() {
         harness.preferences.getString(BusinessKeyRegistry.creationTopicViewKey),
         'covers',
       );
-      expect(controller.waitGame, CreationWaitGame.random);
+      expect(
+        controller.waitGame,
+        AppBrand.isVio ? CreationWaitGame.snake : CreationWaitGame.random,
+      );
       await controller.setWaitGame(CreationWaitGame.off);
       expect(controller.waitGame, CreationWaitGame.off);
       expect(
@@ -962,14 +968,40 @@ void main() {
       final media = await _pumpCreationGallery(
         tester,
         desktop: false,
-        seedTopic: false,
+        seedTopic: AppBrand.isVio,
       );
       await tester.pumpAndSettle();
       final menu = find.byTooltip('Display and waiting games');
       expect(menu.hitTestable(), findsOneWidget);
-      Future<void> choose(String label) async {
-        await tester.runAsync(() => tester.tap(menu));
+      Future<void> openMenu() async {
+        await tester.runAsync(() async {
+          if (AppBrand.isVio) {
+            await tester.longPress(menu);
+          } else {
+            await tester.tap(menu);
+          }
+        });
         await tester.pumpAndSettle();
+      }
+
+      if (AppBrand.isVio) {
+        await tester.runAsync(() async {
+          await tester.tap(menu);
+          await media.preferences.flushPendingWrites();
+        });
+        await tester.pumpAndSettle();
+        expect(media.topicView, CreationTopicView.covers);
+        expect(find.byType(AlertDialog), findsNothing);
+        await openMenu();
+        final dialog = find.byType(AlertDialog);
+        expect(dialog, findsOneWidget);
+        expect(tester.getCenter(dialog).dy, closeTo(422, 2));
+        await tester.drag(dialog, const Offset(-150, 0));
+        await tester.pumpAndSettle();
+        expect(dialog, findsNothing);
+      }
+      Future<void> choose(String label) async {
+        await openMenu();
         expect(find.text('Change in Settings…'), findsNothing);
         await tester.runAsync(() async {
           await tester.tap(find.text(label));
@@ -978,8 +1010,8 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await choose('Covers only');
-      expect(media.topicView, CreationTopicView.covers);
+      await choose('List');
+      expect(media.topicView, CreationTopicView.list);
       await choose('Name topics automatically');
       expect(media.autoTitle, isFalse);
       await choose('Off');
@@ -1024,6 +1056,10 @@ void main() {
         expect(find.text('1 / 1'), findsOneWidget);
         final thumbnail = find.bySemanticsLabel('Tab 1 of 1');
         expect(thumbnail, findsOneWidget);
+        if (AppBrand.isVio && !desktop) {
+          expect(find.byIcon(LucideIcons.heart400), findsOneWidget);
+          expect(find.text('Favorite'), findsNothing);
+        }
         if (desktop) {
           expect(find.byTooltip('Previous creation'), findsOneWidget);
           expect(find.byTooltip('Next creation'), findsOneWidget);
@@ -1903,6 +1939,92 @@ void main() {
     },
   );
 
+  for (final mode in MediaMode.values) {
+    testWidgets('Ryan shows a ${mode.name} placeholder only while generating', (
+      tester,
+    ) async {
+      final visibility = VisibilityDetectorController.instance;
+      final previousInterval = visibility.updateInterval;
+      visibility.updateInterval = Duration.zero;
+      addTearDown(() => visibility.updateInterval = previousInterval);
+      final media = await _pumpCreationGallery(
+        tester,
+        desktop: false,
+        seedTopic: false,
+        chatMessageId: 'active-chat',
+        chatMode: mode,
+      );
+      final repository = media.runner.repository;
+      await tester.runAsync(() async {
+        await repository.enqueue(
+          GenerationBatchRowsCompanion.insert(
+            id: 'active-batch',
+            messageId: const Value('active-chat'),
+            providerId: _provider.id,
+            modelId: _model,
+            mode: mode,
+            prompt: 'A running task',
+            paramsJson: '{}',
+            referencesJson: '[]',
+            status: GenerationStatus.running,
+            source: GenerationSource.chat,
+            createdAt: DateTime(2026),
+          ),
+        );
+        await repository.watchBatches().first;
+      });
+      await tester.pump();
+      final card = find.byKey(
+        const ValueKey('chat-generation-placeholder:active-batch'),
+      );
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.byTooltip('Cancel')),
+        findsOneWidget,
+      );
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      if (mode == MediaMode.image) {
+        final indicator = find.descendant(
+          of: card,
+          matching: find.byType(CircularProgressIndicator),
+        );
+        final game = find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint && widget.painter is CreationGamePainter,
+        );
+        expect(game, findsNothing);
+        await tester.longPress(indicator);
+        expect(game, findsNothing);
+        await tester.tap(indicator);
+        await tester.pump();
+        final painter =
+            tester.widget<CustomPaint>(game).painter! as CreationGamePainter;
+        expect(painter.game, isA<CreationSnakeGame>());
+        await tester.tap(game);
+        await tester.pump();
+        expect(game, findsNothing);
+      }
+      await tester.runAsync(() async {
+        await repository.updateBatch(
+          'active-batch',
+          const GenerationBatchRowsCompanion(
+            status: Value(GenerationStatus.cancelled),
+          ),
+        );
+        await repository.watchBatches().first;
+      });
+      await tester.pump();
+      expect(card, findsNothing);
+    }, skip: !AppBrand.isVio);
+  }
+
   for (final chat in [false, true]) {
     testWidgets(
       '${chat ? 'chat' : 'creation timeline'} preserves a playing card through result publication',
@@ -2321,6 +2443,7 @@ Future<MediaCreationController> _pumpCreationGallery(
   Locale locale = const Locale('en'),
   bool seedTopic = true,
   String? chatMessageId,
+  MediaMode chatMode = MediaMode.image,
   List<ImagePart> chatAttachments = const [],
   int laterBatches = 0,
   bool withReferences = false,
@@ -2472,11 +2595,16 @@ Future<MediaCreationController> _pumpCreationGallery(
         locale: locale,
         home: chatMessageId != null
             ? Scaffold(
-                body: ChatCreationImages(
-                  messageId: chatMessageId,
-                  attachments: chatAttachments,
-                  streaming: false,
-                ),
+                body: chatMode == MediaMode.video
+                    ? ChatCreationVideo(
+                        messageId: chatMessageId,
+                        streaming: false,
+                      )
+                    : ChatCreationImages(
+                        messageId: chatMessageId,
+                        attachments: chatAttachments,
+                        streaming: false,
+                      ),
               )
             : desktop
             ? const DesktopMediaCreationPage()

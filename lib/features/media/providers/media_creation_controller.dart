@@ -7,6 +7,7 @@ import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart' show StringCharacters;
 import 'package:uuid/uuid.dart';
 
+import '../../../core/app_brand.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/business_preferences.dart';
 import '../../../core/database/business_settings_router.dart';
@@ -234,12 +235,16 @@ class MediaCreationController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  static const defaultWaitGame = AppBrand.isVio
+      ? CreationWaitGame.snake
+      : CreationWaitGame.random;
+
   CreationWaitGame get waitGame {
     final key = preferences.getString(BusinessKeyRegistry.creationWaitGameKey);
     return CreationWaitGame.values
             .where((value) => value.name == key)
             .firstOrNull ??
-        CreationWaitGame.random;
+        defaultWaitGame;
   }
 
   Future<void> setWaitGame(CreationWaitGame game) async {

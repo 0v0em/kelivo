@@ -5863,5 +5863,14 @@
   "automaticToolsMode": "Автоматически",
   "automaticToolsSearch": "Поиск в интернете",
   "automaticToolsSelectedFiles": "Читать выбранные файлы",
-  "automaticToolsSelectedFilesHint": "Модель читает файлы, прикреплённые к этому сообщению, когда они нужны."
+  "automaticToolsSelectedFilesHint": "Модель читает файлы, прикреплённые к этому сообщению, когда они нужны.",
+  "ryanThinkingDepth": "Глубина рассуждения",
+  "ryanConversationSettings": "Настройки диалога",
+  "ryanConversationInstructions": "Инструкции для этого диалога",
+  "ryanInstructionTemplates": "Шаблоны инструкций",
+  "ryanExtractImageText": "Извлечь текст",
+  "ryanAutomaticImageOcr": "Автоматически распознавать текст на изображениях в чате",
+  "ryanBubbleChatLayout": "Чат с пузырями",
+  "ryanBubbleChatDescription": "Показывать аватары рядом с сообщениями.",
+  "ryanSkillUsed": "Использован навык: {name}"
 }

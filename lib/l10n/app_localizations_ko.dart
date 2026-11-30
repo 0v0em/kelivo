@@ -19654,4 +19654,33 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get automaticToolsSelectedFilesHint =>
       '모델이 필요할 때 이 메시지에 첨부한 파일을 읽습니다.';
+
+  @override
+  String get ryanThinkingDepth => '사고 깊이';
+
+  @override
+  String get ryanConversationSettings => '대화 설정';
+
+  @override
+  String get ryanConversationInstructions => '이 대화의 지침';
+
+  @override
+  String get ryanInstructionTemplates => '지침 템플릿';
+
+  @override
+  String get ryanExtractImageText => '텍스트 추출';
+
+  @override
+  String get ryanAutomaticImageOcr => '채팅 이미지의 텍스트 자동 인식';
+
+  @override
+  String get ryanBubbleChatLayout => '말풍선 채팅';
+
+  @override
+  String get ryanBubbleChatDescription => '메시지 말풍선 옆에 아바타를 표시합니다.';
+
+  @override
+  String ryanSkillUsed(String name) {
+    return '사용한 스킬: $name';
+  }
 }

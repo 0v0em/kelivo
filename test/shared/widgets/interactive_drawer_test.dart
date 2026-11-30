@@ -4,6 +4,61 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('a right swipe exits find without opening the sidebar', (
+    tester,
+  ) async {
+    final drawer = InteractiveDrawerController();
+    addTearDown(drawer.dispose);
+    var finding = true;
+    var exits = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => InteractiveDrawer(
+            controller: drawer,
+            onClosedSwipeRight: finding
+                ? () => setState(() {
+                    finding = false;
+                    exits++;
+                  })
+                : null,
+            drawer: const Text('Sidebar'),
+            child: Center(child: Text(finding ? 'Find' : 'Conversation')),
+          ),
+        ),
+      ),
+    );
+
+    final center = tester.getCenter(find.text('Find'));
+    for (final delta in [const Offset(-160, 0), const Offset(28, 0)]) {
+      await tester.timedDragFrom(
+        center,
+        delta,
+        const Duration(milliseconds: 350),
+      );
+      await tester.pumpAndSettle();
+      expect(exits, 0);
+      expect(drawer.isClosed, isTrue);
+    }
+    await tester.timedDragFrom(
+      center,
+      const Offset(175, 0),
+      const Duration(milliseconds: 350),
+    );
+    await tester.pumpAndSettle();
+    expect(exits, 1);
+    expect(find.text('Conversation'), findsOneWidget);
+    expect(drawer.isClosed, isTrue);
+
+    await tester.timedDragFrom(
+      const Offset(150, 200),
+      const Offset(420, 0),
+      const Duration(milliseconds: 350),
+    );
+    await tester.pumpAndSettle();
+    expect(drawer.isOpen, isTrue);
+  });
+
   testWidgets('disposing a replaced drawer does not detach its new owner', (
     tester,
   ) async {

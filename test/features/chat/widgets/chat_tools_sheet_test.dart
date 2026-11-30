@@ -703,18 +703,31 @@ void main() {
     expect(find.byKey(ChatToolsSheet.mcpGroupKey), findsNothing);
   });
 
-  testWidgets('MCP servers toggle the assistant selection', (tester) async {
+  testWidgets('MCP servers honor the assistant scope', (tester) async {
     final l10n = await pumpSheet(tester, servers: [_server('s1', 'Alpha')]);
 
     final header = find.byKey(ChatToolsSheet.mcpGroupKey);
     expect(header, findsOneWidget);
     expect(
-      find.descendant(of: header, matching: find.text('0/1')),
+      find.descendant(
+        of: header,
+        matching: find.text(
+          AppBrand.isVio ? '${l10n.mcpSelectionInherited} · 0/1' : '0/1',
+        ),
+      ),
       findsOneWidget,
     );
     final row = find.byKey(ChatToolsSheet.mcpServerKey('s1'));
     expect(row, findsOneWidget);
     expect(find.text('Alpha'), findsOneWidget);
+    if (AppBrand.isVio) {
+      final toggle = tester.widget<IosSwitch>(
+        find.descendant(of: row, matching: find.byType(IosSwitch)),
+      );
+      expect(toggle.onChanged, isNull);
+      expect(assistants.getById(assistantId)!.mcpServerIds, isEmpty);
+      return;
+    }
 
     await tester.tap(
       find.descendant(of: row, matching: find.byType(IosSwitch)),

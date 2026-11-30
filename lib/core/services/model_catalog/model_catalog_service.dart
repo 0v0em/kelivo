@@ -295,6 +295,28 @@ class ModelCatalogService extends ChangeNotifier {
         _lookupCleaned(index, candidates, trimmed);
   }
 
+  /// A capability hint for the exact model ID, including its namespace.
+  /// Require corroborating catalog entries since relay aliases can disagree.
+  bool hasConsistentImageInput(String modelId) {
+    if (_data == null ||
+        _catalogRouteNames.contains(_bareCatalogModelId(modelId))) {
+      return false;
+    }
+    final matches =
+        _ensureIndex().globalByNormalized[normalizeCatalogModelId(modelId)];
+    if (matches == null) return false;
+    var matchingProviders = 0;
+    final exactId = modelId.trim().toLowerCase();
+    for (final match in matches) {
+      if (match.model.id.toLowerCase() != exactId) continue;
+      final modalities = match.model.inputModalities;
+      if (modalities.isEmpty) continue;
+      if (!modalities.contains('image')) return false;
+      matchingProviders++;
+    }
+    return matchingProviders >= 2;
+  }
+
   CatalogMatch? _lookupProvider(
     _CatalogIndex index,
     List<String> candidates,

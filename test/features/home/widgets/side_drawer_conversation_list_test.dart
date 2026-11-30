@@ -818,7 +818,9 @@ void main() {
     tester,
   ) async {
     final service = createService();
-    await tester.runAsync(() => service.createConversation(title: 'Open chat'));
+    final conversation = (await tester.runAsync(
+      () => service.createDraftConversation(title: 'Open chat'),
+    ))!;
     final drawer = InteractiveDrawerController();
     var modelPicks = 0;
     var navigationOpened = 0;
@@ -854,6 +856,17 @@ void main() {
       expect(find.byTooltip(l10n.miniMapTooltip), findsNothing);
       await tester.tap(find.byTooltip(l10n.conversationFindOpenTooltip));
       expect(navigationOpened, 1);
+
+      await tester.tap(find.byTooltip(l10n.sideDrawerMenuRename));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        'Open chat',
+      );
+      await tester.enterText(find.byType(EditableText), '  My trip  ');
+      await tester.tap(find.widgetWithText(TextButton, l10n.sideDrawerOK));
+      await tester.pumpAndSettle();
+      expect(service.getConversation(conversation.id)?.title, 'My trip');
     }
     final select = find.text(
       AppBrand.isVio
@@ -869,6 +882,25 @@ void main() {
     );
     expect(imageName, findsOneWidget);
     if (AppBrand.isVio) {
+      final headerTitle = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('My trip'),
+      );
+      expect(headerTitle, findsOneWidget);
+      final modelLabel = tester.widget<Text>(imageName);
+      final provider = find.text('photo-id');
+      expect(
+        modelLabel.style!.fontSize,
+        lessThan(tester.widget<Text>(headerTitle).style!.fontSize!),
+      );
+      expect(
+        tester.getCenter(provider).dy,
+        closeTo(tester.getCenter(imageName).dy, 2),
+      );
+      expect(
+        tester.getCenter(provider).dx,
+        greaterThan(tester.getCenter(imageName).dx),
+      );
       expect(
         find.descendant(
           of: find.byType(AppBar),
@@ -944,7 +976,11 @@ void main() {
       expect(temporary.value, isTrue);
       expect(switchIcon, findsOneWidget);
       expect(tester.getCenter(toggle), switchCenter);
-      expect(tester.getCenter(find.text(l10n.temporaryChatTitle)), titleCenter);
+      final temporaryWelcomeTitle = find.descendant(
+        of: welcome,
+        matching: find.text(l10n.temporaryChatTitle),
+      );
+      expect(tester.getCenter(temporaryWelcomeTitle), titleCenter);
       final temporaryIcon = find.descendant(
         of: welcome,
         matching: find.byIcon(Lucide.HatGlasses),

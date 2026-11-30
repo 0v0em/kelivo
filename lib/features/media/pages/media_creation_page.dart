@@ -198,6 +198,15 @@ class _MediaCreationPageState extends State<MediaCreationPage> {
                               query: _query,
                               items: topics,
                               display: media.topicView,
+                              onCycleView: () {
+                                final modes = CreationTopicView.values;
+                                unawaited(
+                                  media.setTopicView(
+                                    modes[(media.topicView.index + 1) %
+                                        modes.length],
+                                  ),
+                                );
+                              },
                               onOpen: _openTopic,
                             ),
                     ),
@@ -214,12 +223,14 @@ class _MobileTopics extends StatelessWidget {
     required this.items,
     required this.query,
     required this.display,
+    required this.onCycleView,
     required this.onOpen,
   });
 
   final String query;
   final List<GenerationTopicRow> items;
   final CreationTopicView display;
+  final VoidCallback onCycleView;
   final ValueChanged<String> onOpen;
 
   @override
@@ -261,8 +272,14 @@ class _MobileTopics extends StatelessWidget {
                       size: 18,
                       minSize: 36,
                       tooltip: l10n.creationDisplayAndGames,
-                      onTap: () =>
-                          showCreationDisplayMenu(anchor, desktop: false),
+                      onTap: AppBrand.isVio
+                          ? onCycleView
+                          : () =>
+                                showCreationDisplayMenu(anchor, desktop: false),
+                      onLongPress: AppBrand.isVio
+                          ? () =>
+                                showCreationDisplayMenu(anchor, desktop: false)
+                          : null,
                     ),
                   ),
                 ],

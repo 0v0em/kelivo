@@ -119,6 +119,7 @@ class InteractiveDrawer extends StatefulWidget {
     this.enableDrawerTapToClose = false,
     this.tabletMode = false,
     this.onScrimTap,
+    this.onClosedSwipeRight,
   });
 
   /// The main content; it will translate horizontally with the drawer progress.
@@ -167,6 +168,10 @@ class InteractiveDrawer extends StatefulWidget {
   /// to dismiss the drawer (only when [barrierDismissible] and drawer is open).
   final VoidCallback? onScrimTap;
 
+  /// Handles a right swipe over the content while the drawer is closed.
+  /// When set, horizontal gestures on closed content leave the drawer in place.
+  final VoidCallback? onClosedSwipeRight;
+
   @override
   State<InteractiveDrawer> createState() => _InteractiveDrawerState();
 
@@ -199,6 +204,7 @@ class _InteractiveDrawerState extends State<InteractiveDrawer>
   late final AnimationController _anim;
   late InteractiveDrawerController _controllerProxy;
   double _drawerWidth = 0.0;
+  double _closedSwipeDistance = 0;
 
   bool get _isLeft => widget.side == DrawerSide.left;
 
@@ -284,14 +290,27 @@ class _InteractiveDrawerState extends State<InteractiveDrawer>
       0.0,
       1.0,
     );
+    final back = _anim.isDismissed ? widget.onClosedSwipeRight : null;
 
     return Transform.translate(
       offset: Offset(dx, 0),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onHorizontalDragStart: _onDragStart,
-        onHorizontalDragUpdate: _onDragUpdate,
-        onHorizontalDragEnd: _onDragEnd,
+        onHorizontalDragStart: back == null
+            ? _onDragStart
+            : (_) => _closedSwipeDistance = 0,
+        onHorizontalDragUpdate: back == null
+            ? _onDragUpdate
+            : (details) => _closedSwipeDistance += details.primaryDelta ?? 0,
+        onHorizontalDragEnd: back == null
+            ? _onDragEnd
+            : (details) {
+                final velocity = details.primaryVelocity ?? 0;
+                if (_closedSwipeDistance >= 64 ||
+                    (_closedSwipeDistance >= 20 && velocity >= 500)) {
+                  back();
+                }
+              },
         onTap: widget.barrierDismissible && _controllerProxy.isOpen
             ? () {
                 // Haptic or other side effects can be hooked by parent.

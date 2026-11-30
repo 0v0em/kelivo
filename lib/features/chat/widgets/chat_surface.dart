@@ -15,8 +15,14 @@ _chatSurfaceStyleSelection(BuildContext context, ChatBubbleStyleTarget target) {
       ({ChatMessageBackgroundStyle style, ChatBubbleStyleOverrides overrides})
     >(
       (s) => (
-        style: s.chatMessageBackgroundStyle,
-        overrides: s.chatBubbleStyleOverridesFor(target),
+        style:
+            s.ryanBubbleChat && target != ChatBubbleStyleTarget.thinkingToolCard
+            ? ChatMessageBackgroundStyle.solid
+            : s.chatMessageBackgroundStyle,
+        overrides:
+            s.ryanBubbleChat && target != ChatBubbleStyleTarget.thinkingToolCard
+            ? const ChatBubbleStyleOverrides()
+            : s.chatBubbleStyleOverridesFor(target),
       ),
     );
   } on ProviderNotFoundException {

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_brand.dart';
 import '../../../core/models/media_creation.dart';
 import '../../../desktop/desktop_context_menu.dart';
 import '../../../l10n/app_localizations.dart';
@@ -82,6 +83,7 @@ Future<void> showCreationDisplayMenu(
       context,
       title: l10n.creationDisplayAndGames,
       items: items,
+      centered: AppBrand.isVio,
     );
     return;
   }

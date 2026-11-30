@@ -87,6 +87,7 @@ class ChatInputSection extends StatelessWidget {
     this.onQuickPhrase,
     this.onLongPressQuickPhrase,
     this.onToggleOcr,
+    this.onExtractImageText,
     this.onOpenMiniMap,
     this.onPickCamera,
     this.onPickPhotos,
@@ -140,6 +141,7 @@ class ChatInputSection extends StatelessWidget {
   final VoidCallback? onQuickPhrase;
   final VoidCallback? onLongPressQuickPhrase;
   final VoidCallback? onToggleOcr;
+  final Future<String?> Function(String path)? onExtractImageText;
   final VoidCallback? onOpenMiniMap;
   final VoidCallback? onPickCamera;
   final VoidCallback? onPickPhotos;
@@ -208,6 +210,7 @@ class ChatInputSection extends StatelessWidget {
     }
 
     final isDesktop = _isDesktopPlatform(context);
+    final ryanPhone = AppBrand.isVio && !isTablet && !isDesktop;
     final hasWorldBooks =
         (isTablet || AppBrand.isVio) &&
         context.watch<WorldBookProvider>().books.isNotEmpty;
@@ -303,11 +306,13 @@ class ChatInputSection extends StatelessWidget {
       onLongPressQuickPhrase: onLongPressQuickPhrase,
       // OCR button: show on desktop for mobile layout, always check settings for tablet layout
       showOcrButton:
+          !ryanPhone &&
           (isTablet || isDesktop || AppBrand.isVio) &&
           settings.ocrModelProvider != null &&
           settings.ocrModelId != null,
       ocrActive: settings.ocrEnabled,
       onToggleOcr: onToggleOcr,
+      onExtractImageText: onExtractImageText,
       // Tablet-specific parameters
       showMiniMapButton: isTablet,
       onOpenMiniMap: isTablet ? onOpenMiniMap : null,

@@ -301,13 +301,14 @@ class _ChatCreationImagesState extends State<ChatCreationImages> {
         widget.slots ??
         _imageSlots(context, widget.messageId, widget.attachments);
     if (slots.isEmpty) return const SizedBox.shrink();
-    final (showInfo, showLink) = context
-        .select<SettingsProvider?, (bool, bool)>(
-          (settings) => (
-            settings?.showChatImageInfo ?? true,
-            settings?.showChatImageLink ?? true,
-          ),
-        );
+    final (showInfo, showLink) = AppBrand.isVio
+        ? (false, false)
+        : context.select<SettingsProvider?, (bool, bool)>(
+            (settings) => (
+              settings?.showChatImageInfo ?? true,
+              settings?.showChatImageLink ?? true,
+            ),
+          );
     final slot =
         slots.where((value) => value.id == _selected).firstOrNull ?? slots.last;
     final l10n = AppLocalizations.of(context)!;
@@ -353,7 +354,9 @@ class _ChatCreationImagesState extends State<ChatCreationImages> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 7,
                 children: [
-                  if ((active || held) && batch != null && media != null)
+                  if (((active && !AppBrand.isVio) || held) &&
+                      batch != null &&
+                      media != null)
                     Row(
                       children: [
                         Expanded(
@@ -813,16 +816,91 @@ class _ChatMediaProgress extends StatelessWidget {
   final MediaCreationController media;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: AnimatedBuilder(
-      animation: media.runner,
-      builder: (context, _) => LinearProgressIndicator(
-        value: media.runner.progressFor(batch.id)?.fraction,
-        borderRadius: BorderRadius.circular(8),
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    final video = batch.mode == MediaMode.video;
+    final label = video ? l10n.creationWaitingVideo : l10n.creationWaitingImage;
+    final indicator = Center(
+      child: SizedBox.square(
+        dimension: 52,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned.fill(
+              child: ListenableBuilder(
+                listenable: media.runner,
+                builder: (context, _) {
+                  final value = media.runner.progressFor(batch.id)?.fraction;
+                  final progress = value != null && value.isFinite && value > 0
+                      ? value.clamp(0.0, 1.0)
+                      : null;
+                  if (progress == null &&
+                      MediaQuery.disableAnimationsOf(context)) {
+                    return const SizedBox.shrink();
+                  }
+                  return CircularProgressIndicator(
+                    value: progress,
+                    strokeWidth: 2.5,
+                    backgroundColor: colors.outlineVariant,
+                    semanticsLabel: label,
+                  );
+                },
+              ),
+            ),
+            Icon(
+              video ? LucideIcons.video400 : Lucide.Image,
+              size: 23,
+              color: colors.primary,
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+    return DecoratedBox(
+      key: ValueKey('chat-generation-placeholder:${batch.id}'),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          AspectRatio(
+            aspectRatio: video ? 16 / 9 : 4 / 3,
+            child: CreationWaitingCard(
+              batch: batch,
+              showStatusLabel: false,
+              waitingPlaceholder: indicator,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: 12,
+              end: 4,
+              bottom: 4,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                IosIconButton(
+                  icon: Lucide.X,
+                  size: 18,
+                  tooltip: MaterialLocalizations.of(context).cancelButtonLabel,
+                  onTap: () => media.runner.cancel(batch.id),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ChatMediaFailure extends StatelessWidget {
@@ -991,7 +1069,6 @@ class _ChatCreationVideoState extends State<ChatCreationVideo> {
     if (media == null || batches.isEmpty) {
       return const SizedBox.shrink();
     }
-    final l10n = AppLocalizations.of(context)!;
     return Align(
       alignment: AlignmentDirectional.centerStart,
       child: ConstrainedBox(
@@ -1001,21 +1078,9 @@ class _ChatCreationVideoState extends State<ChatCreationVideo> {
           spacing: 8,
           children: [
             for (final batch in batches)
-              if (batch.status.isActive) ...[
-                Row(
-                  children: [
-                    Expanded(child: Text(l10n.creationWaitingVideo)),
-                    CreationAction(
-                      small: true,
-                      onPressed: () => media.runner.cancel(batch.id),
-                      child: Text(
-                        MaterialLocalizations.of(context).cancelButtonLabel,
-                      ),
-                    ),
-                  ],
-                ),
-                _ChatMediaProgress(batch: batch, media: media),
-              ] else if (batch.status != GenerationStatus.cancelled &&
+              if (batch.status.isActive)
+                _ChatMediaProgress(batch: batch, media: media)
+              else if (batch.status != GenerationStatus.cancelled &&
                   batch.status != GenerationStatus.succeeded &&
                   batch.status != GenerationStatus.partial)
                 _ChatMediaFailure(

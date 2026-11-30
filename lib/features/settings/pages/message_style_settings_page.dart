@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:syncfusion_flutter_core/theme.dart';
 import 'package:syncfusion_flutter_sliders/sliders.dart';
 
+import '../../../core/app_brand.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../icons/reasoning_icons.dart';
@@ -17,6 +18,7 @@ import '../../../theme/chat_bubble_style.dart';
 import '../../../theme/custom_theme.dart';
 import '../../../theme/palettes.dart';
 import '../../../theme/theme_factory.dart';
+import '../../../utils/platform_utils.dart';
 import '../../chat/widgets/frosted/chat_frosted_backdrop.dart';
 import '../../chat/widgets/frosted/frosted_surface.dart';
 import '../../home/pages/home_mobile_layout.dart';
@@ -397,6 +399,19 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         child: Column(
           children: [
+            if (AppBrand.isVio && PlatformUtils.isMobileTarget) ...[
+              SectionCard(
+                children: [
+                  _SwitchRow(
+                    label: l10n.ryanBubbleChatLayout,
+                    subtitle: l10n.ryanBubbleChatDescription,
+                    value: settings.ryanBubbleChat,
+                    onChanged: settings.setRyanBubbleChat,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
             stylePicker,
             const SizedBox(height: 12),
             layoutCard,

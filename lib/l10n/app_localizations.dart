@@ -35317,6 +35317,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Let the model read the files attached to this message when it needs them.'**
   String get automaticToolsSelectedFilesHint;
+
+  /// Ryan phone chat menu label that opens the supported model reasoning levels.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking depth'**
+  String get ryanThinkingDepth;
+
+  /// Ryan phone conversation settings menu opened by tapping the conversation title.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation settings'**
+  String get ryanConversationSettings;
+
+  /// Conversation settings entry for instructions that apply to this chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation instructions'**
+  String get ryanConversationInstructions;
+
+  /// Ryan conversation settings action that opens the saved instruction template selector.
+  ///
+  /// In en, this message translates to:
+  /// **'Instruction templates'**
+  String get ryanInstructionTemplates;
+
+  /// Explicit action under a draft image attachment that recognizes and inserts its text using the chosen OCR model.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract text'**
+  String get ryanExtractImageText;
+
+  /// The existing automatic OCR preference in Ryan model settings, separate from the per-image Extract text action.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically recognize text in chat images'**
+  String get ryanAutomaticImageOcr;
+
+  /// Optional Ryan phone layout that renders both sides of the chat as bubbles with avatars.
+  ///
+  /// In en, this message translates to:
+  /// **'Bubble chat'**
+  String get ryanBubbleChatLayout;
+
+  /// Subtitle of the optional Ryan conversation layout with avatars next to messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Show avatars beside message bubbles.'**
+  String get ryanBubbleChatDescription;
+
+  /// Small text on a Ryan reply indicating that the assistant successfully opened the selected skill instructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Skill used: {name}'**
+  String ryanSkillUsed(String name);
 }
 
 class _AppLocalizationsDelegate

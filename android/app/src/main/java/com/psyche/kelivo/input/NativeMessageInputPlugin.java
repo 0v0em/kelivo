@@ -118,7 +118,7 @@ public final class NativeMessageInputPlugin implements MethodChannel.MethodCallH
     if(!java.util.Set.of("newline","send","controlSend").contains(enter))throw new IllegalArgumentException("Unknown Enter behavior");
     HashSet<String> commands=new HashSet<>();
     for(Object command:(List<?>)values.get("commands")) {
-      if(!java.util.Set.of("paste","escape","undo","redo","submit").contains(command))throw new IllegalArgumentException("Unknown owner command");
+      if(!java.util.Set.of("paste","escape","undo","redo","submit","removeAttachment").contains(command))throw new IllegalArgumentException("Unknown owner command");
       commands.add((String)command);
     }
     document.enterMode=enter;

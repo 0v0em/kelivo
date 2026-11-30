@@ -541,10 +541,12 @@ class _NativeComposerOwner extends ChangeNotifier {
   int pending = 0;
   ValueChanged<TextEditingValue>? submit;
   VoidCallback? escape;
+  ValueChanged<TextEditingValue>? removeAttachment;
 
   void detachView() {
     submit = null;
     escape = null;
+    removeAttachment = null;
   }
 
   Future<void> command(String command, TextEditingValue snapshot) async {
@@ -553,6 +555,8 @@ class _NativeComposerOwner extends ChangeNotifier {
         if (pending == 0) submit?.call(snapshot);
       case 'escape':
         if (snapshot.composing.isCollapsed) escape?.call();
+      case 'removeAttachment':
+        removeAttachment?.call(snapshot);
       case 'paste':
         final target = media.capture();
         final compression = config;
@@ -801,6 +805,7 @@ class ChatInputBar extends StatefulWidget {
     this.showOcrButton = false,
     this.ocrActive = false,
     this.onToggleOcr,
+    this.onExtractImageText,
     this.conversationId,
     this.sendButtonTooltip,
     this.backgroundImageActive = false,
@@ -875,6 +880,7 @@ class ChatInputBar extends StatefulWidget {
   final bool showOcrButton;
   final bool ocrActive;
   final VoidCallback? onToggleOcr;
+  final Future<String?> Function(String path)? onExtractImageText;
   final String? conversationId;
 
   /// The model this conversation sends with, already resolved through
@@ -960,6 +966,7 @@ class _ChatInputBarState extends State<ChatInputBar>
   int _voiceSessionSerial = 0;
   String? _lastReportedVoiceError;
   final List<_DraftImage> _images = <_DraftImage>[];
+  final _extractingImageIds = <int>{};
   final Queue<_ImageProcessingTask> _imageProcessingQueue =
       Queue<_ImageProcessingTask>();
   final Set<int> _processingImageIds = <int>{};
@@ -1091,6 +1098,7 @@ class _ChatInputBarState extends State<ChatInputBar>
         _setExpanded(false);
       }
     };
+    owner.removeAttachment = _removeLastAttachment;
     final wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.tablet;
     controller.configureOwner(
       onCommand: owner.command,
@@ -1100,7 +1108,14 @@ class _ChatInputBarState extends State<ChatInputBar>
                 ? 'controlSend'
                 : 'send')
           : 'newline',
-      commands: const ['undo', 'redo', 'paste', 'escape', 'submit'],
+      commands: const [
+        'undo',
+        'redo',
+        'paste',
+        'escape',
+        'submit',
+        if (AppBrand.isVio) 'removeAttachment',
+      ],
     );
   }
 
@@ -1629,6 +1644,31 @@ class _ChatInputBarState extends State<ChatInputBar>
       _docs.removeAt(index);
       _syncDocumentChecks();
     });
+  }
+
+  void _removeUiContext() {
+    setState(() => _uiContext = null);
+  }
+
+  bool _removeLastAttachment(TextEditingValue value) {
+    if (!mounted ||
+        _composerLocked ||
+        _isSubmitting ||
+        _ownsVoiceSession ||
+        value.text.isNotEmpty ||
+        !value.composing.isCollapsed) {
+      return false;
+    }
+    if (_docs.isNotEmpty) {
+      _removeDocumentAt(_docs.length - 1);
+    } else if (_images.isNotEmpty) {
+      _removeImageAt(_images.length - 1);
+    } else if (_uiContext != null) {
+      _removeUiContext();
+    } else {
+      return false;
+    }
+    return true;
   }
 
   @override
@@ -2827,6 +2867,12 @@ class _ChatInputBarState extends State<ChatInputBar>
     final imeComposing =
         _controller.value.composing.isValid &&
         !_controller.value.composing.isCollapsed;
+    if (AppBrand.isVio &&
+        isDown &&
+        key == LogicalKeyboardKey.backspace &&
+        _removeLastAttachment(_controller.value)) {
+      return KeyEventResult.handled;
+    }
     if (key == LogicalKeyboardKey.escape && _isExpanded && !imeComposing) {
       if (isDown) _setExpanded(false);
       return KeyEventResult.handled;
@@ -3419,7 +3465,6 @@ class _ChatInputBarState extends State<ChatInputBar>
   Widget _buildResponsiveLeftActions(
     BuildContext context, {
     bool phone = false,
-    bool showVoiceInput = false,
   }) {
     const double spacing = 8;
     const double normalButtonW = 32; // 20 + padding(6*2)
@@ -3578,7 +3623,9 @@ class _ChatInputBarState extends State<ChatInputBar>
           final reasoning = widget.supportsReasoning;
           final request = widget.reasoning ?? ReasoningRequest.auto;
           final tooltip = reasoning
-              ? l10n.chatInputBarReasoningStrengthTooltip
+              ? (phone
+                    ? l10n.ryanThinkingDepth
+                    : l10n.chatInputBarReasoningStrengthTooltip)
               : l10n.responseSpeedLabel;
           final compactLabel = reasoning && settings.showReasoningLevelBadge
               ? _reasoningCompactLabel(
@@ -3750,7 +3797,7 @@ class _ChatInputBarState extends State<ChatInputBar>
           );
         }
 
-        if (widget.onPickCamera != null) {
+        if ((!phone || !_canAttachOnPhone) && widget.onPickCamera != null) {
           actions.add(
             _OverflowAction(
               width: normalButtonW,
@@ -3768,7 +3815,7 @@ class _ChatInputBarState extends State<ChatInputBar>
           );
         }
 
-        if (widget.onPickPhotos != null) {
+        if ((!phone || !_canAttachOnPhone) && widget.onPickPhotos != null) {
           actions.add(
             _OverflowAction(
               width: normalButtonW,
@@ -3786,7 +3833,7 @@ class _ChatInputBarState extends State<ChatInputBar>
           );
         }
 
-        if (widget.onUploadFiles != null) {
+        if ((!phone || !_canAttachOnPhone) && widget.onUploadFiles != null) {
           actions.add(
             _OverflowAction(
               width: normalButtonW,
@@ -4008,26 +4055,13 @@ class _ChatInputBarState extends State<ChatInputBar>
 
         if (phone) {
           final menuItems = [
-            for (final action in actions.skip(1)) action.menu,
-            if (widget.onClearContext != null)
+            if (widget.supportsReasoning && reasoningActionIndex != null)
+              actions[reasoningActionIndex].menu,
+            if (widget.onOpenTools != null)
               DesktopContextMenuItem(
-                icon: Lucide.Eraser,
-                label: l10n.contextManagement,
-                onTap: lockTap(widget.onClearContext),
-              ),
-            if (showVoiceInput)
-              DesktopContextMenuItem(
-                icon: Lucide.Mic,
-                label: l10n.chatInputBarVoiceInputTooltip,
-                onTap: lockTap(
-                  widget.loading ? null : () => unawaited(_startVoiceInput()),
-                ),
-              ),
-            if (widget.showToolsButton && widget.onLongPressTools != null)
-              DesktopContextMenuItem(
-                icon: Lucide.Settings,
-                label: l10n.chatInputBarMcpServersTooltip,
-                onTap: lockTap(widget.onLongPressTools),
+                icon: Lucide.ToolCase,
+                label: l10n.chatInputBarToolsTooltip,
+                onTap: lockTap(widget.onOpenTools),
               ),
           ];
           return SizedBox(
@@ -4684,6 +4718,8 @@ class _ChatInputBarState extends State<ChatInputBar>
   }
 
   Widget _buildInlineAttachmentPreviews(BuildContext context, bool isDark) {
+    final extract = widget.onExtractImageText;
+    final imageActions = extract != null && _images.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sm,
@@ -4692,18 +4728,67 @@ class _ChatInputBarState extends State<ChatInputBar>
         AppSpacing.xxs,
       ),
       child: SizedBox(
-        height: ComposerAttachmentCard.heightFor(context),
+        height: math.max(
+          ComposerAttachmentCard.heightFor(context),
+          imageActions ? 120.0 : 0.0,
+        ),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: _images.length + _docs.length,
           separatorBuilder: (_, __) => const SizedBox(width: 8),
           itemBuilder: (context, index) {
             if (index < _images.length) {
+              final image = _images[index];
+              final preview = _buildImageAttachmentPreview(
+                context,
+                index,
+                isDark,
+              );
               return KeyedSubtree(
                 key: index == 0
                     ? const ValueKey('chat-input-image-previews')
                     : ValueKey(_images[index].id),
-                child: _buildImageAttachmentPreview(context, index, isDark),
+                child: extract == null
+                    ? preview
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          preview,
+                          IosCardPress(
+                            key: ValueKey(
+                              'chat-input-extract-text:${image.id}',
+                            ),
+                            baseColor: Colors.transparent,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 5,
+                            ),
+                            onTap:
+                                _composerLocked ||
+                                    _isSubmitting ||
+                                    _processingImageIds.contains(image.id) ||
+                                    _failedImageIds.contains(image.id) ||
+                                    _extractingImageIds.contains(image.id)
+                                ? null
+                                : () => _extractDraftImageText(image, extract),
+                            child: _extractingImageIds.contains(image.id)
+                                ? const SizedBox.square(
+                                    dimension: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.ryanExtractImageText,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.labelSmall,
+                                  ),
+                          ),
+                        ],
+                      ),
               );
             }
             final docIndex = index - _images.length;
@@ -4726,17 +4811,53 @@ class _ChatInputBarState extends State<ChatInputBar>
     );
   }
 
+  Future<void> _extractDraftImageText(
+    _DraftImage image,
+    Future<String?> Function(String path) extract,
+  ) async {
+    final revision = _draftReplacementRevision;
+    final controller = _controller;
+    final path = image.path;
+    bool isCurrent() =>
+        mounted &&
+        identical(controller, _controller) &&
+        path == image.path &&
+        _sameImageSession(revision, [image]);
+    super.setState(() => _extractingImageIds.add(image.id));
+    try {
+      final text = (await extract(path))?.trim();
+      if (text == null || text.isEmpty || !isCurrent()) return;
+      final current = await controller.flushMessageInput();
+      if (!isCurrent() || _composerLocked || _isSubmitting) return;
+      final result = current.text.isEmpty ? text : '${current.text}\n\n$text';
+      controller.value = current.copyWith(
+        text: result,
+        selection: TextSelection.collapsed(offset: result.length),
+        composing: TextRange.empty,
+      );
+      _onTextChanged(result);
+    } finally {
+      if (mounted) super.setState(() => _extractingImageIds.remove(image.id));
+    }
+  }
+
   bool get _canAttachOnPhone => widget.showMoreButton && widget.onMore != null;
 
   static const _phoneSendWidth = 56.0;
   static const _phoneVoiceWidth = 44.0;
 
+  static IconData _creationModeIcon(ChatCreationMode mode) => switch (mode) {
+    ChatCreationMode.image => LucideIcons.imagePlus400,
+    ChatCreationMode.video => LucideIcons.video400,
+    ChatCreationMode.text ||
+    ChatCreationMode.defaultModel => LucideIcons.messageCircle400,
+  };
+
   Widget _buildPhoneLeadingActions() {
     final l10n = AppLocalizations.of(context)!;
     final mode =
         _selectedCreationMode ?? parseChatCreation(_controller.text).mode;
-    final active = mode?.mediaMode != null;
-    final colors = Theme.of(context).colorScheme;
+    final active = mode != null && mode.mediaMode != null;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -4754,69 +4875,34 @@ class _ChatInputBarState extends State<ChatInputBar>
           ),
         if (widget.sendButtonTooltip == null)
           Flexible(
-            child: active
-                ? DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.secondaryContainer,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: IosIconButton(
-                            tooltip: l10n.creationTitle,
-                            onTap: _composerLocked ? null : _chooseCreationMode,
-                            minSize: 44,
-                            builder: (_) => Text(
-                              mode!.label(l10n),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.labelLarge,
-                            ),
-                          ),
-                        ),
-                        IosIconButton(
-                          icon: LucideIcons.x400,
-                          size: 17,
-                          minSize: 44,
-                          tooltip: l10n.modelDetailSheetTextMode,
-                          onTap: _composerLocked
-                              ? null
-                              : () => _applyCreationMode(ChatCreationMode.text),
-                        ),
-                      ],
-                    ),
-                  )
-                : SizedBox(
-                    width: _PhoneComposerButton.extent,
-                    child: _PhoneComposerButton(
-                      icon: LucideIcons.sparkles400,
-                      tooltip: l10n.creationTitle,
-                      onTap: _composerLocked ? null : _chooseCreationMode,
-                    ),
-                  ),
+            child: SizedBox(
+              width: _PhoneComposerButton.extent,
+              child: _PhoneComposerButton(
+                icon: active
+                    ? _creationModeIcon(mode)
+                    : LucideIcons.sparkles400,
+                tooltip: active ? mode.label(l10n) : l10n.creationTitle,
+                active: active,
+                onTap: _composerLocked ? null : _chooseCreationMode,
+              ),
+            ),
           ),
       ],
     );
   }
 
   List<Widget> _compactComposerControls({
-    required bool showLeadingActions,
     required bool showVoiceInput,
     required bool sendEnabled,
     required bool stopVisible,
   }) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
     return [
-      if (showLeadingActions)
-        PositionedDirectional(
-          start: AppSpacing.xs,
-          top: 0,
-          bottom: 0,
-          child: Center(child: _buildPhoneLeadingActions()),
-        ),
+      PositionedDirectional(
+        start: AppSpacing.xs,
+        top: 0,
+        bottom: 0,
+        child: Center(child: _buildPhoneLeadingActions()),
+      ),
       PositionedDirectional(
         end: AppSpacing.xs,
         top: 0,
@@ -4825,19 +4911,7 @@ class _ChatInputBarState extends State<ChatInputBar>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (showVoiceInput)
-                CodeEditorTapRegion(
-                  child: TextFieldTapRegion(
-                    child: IosIconButton(
-                      icon: LucideIcons.mic400,
-                      color: colors.onSurface,
-                      minSize: _phoneVoiceWidth,
-                      shape: BoxShape.circle,
-                      tooltip: l10n.chatInputBarVoiceInputTooltip,
-                      onTap: () => unawaited(_startVoiceInput()),
-                    ),
-                  ),
-                ),
+              if (showVoiceInput) _buildPhoneVoiceButton(),
               _buildPhoneSendButton(
                 sendEnabled: sendEnabled,
                 stopVisible: stopVisible,
@@ -4850,34 +4924,52 @@ class _ChatInputBarState extends State<ChatInputBar>
   }
 
   Widget _buildPhoneActions({
-    required bool showLeadingActions,
+    required bool showVoiceInput,
     required bool sendEnabled,
     required bool stopVisible,
   }) {
     final colors = Theme.of(context).colorScheme;
     return Row(
       key: const ValueKey('actions'),
-      mainAxisAlignment: showLeadingActions
-          ? MainAxisAlignment.spaceBetween
-          : MainAxisAlignment.end,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        if (showLeadingActions)
-          Flexible(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(30),
-              ),
-              child: _buildPhoneLeadingActions(),
+        Flexible(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(30),
             ),
+            child: _buildPhoneLeadingActions(),
           ),
-        _buildPhoneSendButton(
-          sendEnabled: sendEnabled,
-          stopVisible: stopVisible,
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showVoiceInput) _buildPhoneVoiceButton(),
+            _buildPhoneSendButton(
+              sendEnabled: sendEnabled,
+              stopVisible: stopVisible,
+            ),
+          ],
         ),
       ],
     );
   }
+
+  Widget _buildPhoneVoiceButton() => CodeEditorTapRegion(
+    child: TextFieldTapRegion(
+      child: IosIconButton(
+        icon: LucideIcons.mic400,
+        color: Theme.of(context).colorScheme.onSurface,
+        minSize: _phoneVoiceWidth,
+        shape: BoxShape.circle,
+        tooltip: AppLocalizations.of(context)!.chatInputBarVoiceInputTooltip,
+        onTap: _composerLocked || widget.loading
+            ? null
+            : () => unawaited(_startVoiceInput()),
+      ),
+    ),
+  );
 
   Widget _buildPhoneSendButton({
     required bool sendEnabled,
@@ -4919,26 +5011,22 @@ class _ChatInputBarState extends State<ChatInputBar>
           top: false,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              spacing: 12,
-              children: [
-                Text(
-                  l10n.creationTitle,
-                  style: Theme.of(sheetContext).textTheme.titleLarge,
-                ),
-                Row(
-                  spacing: 10,
-                  children: [
-                    for (final mode in [
-                      ChatCreationMode.text,
-                      ChatCreationMode.image,
-                      ChatCreationMode.video,
-                    ])
-                      Expanded(
-                        child: Semantics(
-                          selected: mode == selected,
+            child: Semantics(
+              label: l10n.creationTitle,
+              container: true,
+              child: Row(
+                spacing: 10,
+                children: [
+                  for (final mode in [
+                    ChatCreationMode.text,
+                    ChatCreationMode.image,
+                    ChatCreationMode.video,
+                  ])
+                    Expanded(
+                      child: Semantics(
+                        selected: mode == selected,
+                        child: Tooltip(
+                          message: mode.label(l10n),
                           child: IosCardPress(
                             borderRadius: BorderRadius.circular(18),
                             baseColor: mode == selected
@@ -4949,35 +5037,15 @@ class _ChatInputBarState extends State<ChatInputBar>
                               vertical: 18,
                             ),
                             onTap: () => Navigator.of(sheetContext).pop(mode),
-                            child: Column(
-                              spacing: 8,
-                              children: [
-                                Icon(switch (mode) {
-                                  ChatCreationMode.image =>
-                                    LucideIcons.imagePlus400,
-                                  ChatCreationMode.video =>
-                                    LucideIcons.video400,
-                                  ChatCreationMode.text ||
-                                  ChatCreationMode.defaultModel =>
-                                    LucideIcons.messageCircle400,
-                                }, size: 22),
-                                Text(
-                                  mode.label(l10n),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontWeight: AppFontWeights.semibold,
-                                  ),
-                                ),
-                              ],
+                            child: Center(
+                              child: Icon(_creationModeIcon(mode), size: 24),
                             ),
                           ),
                         ),
                       ),
-                  ],
-                ),
-              ],
+                    ),
+                ],
+              ),
             ),
           ),
         );
@@ -5056,33 +5124,32 @@ class _ChatInputBarState extends State<ChatInputBar>
             theme.platform == TargetPlatform.iOS);
     final sendEnabled = hasInput && !_composerLocked && !_hasUnreadyAttachments;
     final stopVisible = widget.loading && (!hasInput || _composerLocked);
-    final toolsAboveComposer =
-        usePhoneActions &&
-        widget.sendButtonTooltip == null &&
-        _editorFocused &&
-        !_ownsVoiceSession;
+    final editingMessage = widget.sendButtonTooltip != null;
     final showContextUsage =
         (isDesktop || !isMobileLayout) &&
         (widget.conversationId?.isNotEmpty ?? false);
     final editorFontSize = isDesktop ? 14 * settings.chatFontScale : 15.0;
     final expandedLayout = _expandedLayout;
-    final compactComposer =
-        usePhoneActions &&
-        (toolsAboveComposer ||
-            (_selectedCreationMode ?? parseChatCreation(_controller.text).mode)
-                    ?.mediaMode ==
-                null) &&
-        widget.sendButtonTooltip == null &&
-        !expandedLayout &&
-        !_canExpand &&
-        (!hasText || toolsAboveComposer) &&
+    final compactDraft =
+        (_selectedCreationMode ?? parseChatCreation(_controller.text).mode)
+                ?.mediaMode ==
+            null &&
+        !_editorFocused &&
+        !hasText &&
         !hasImages &&
         !hasDocs &&
-        _uiContext == null &&
+        _uiContext == null;
+    final compactComposer =
+        usePhoneActions &&
+        (editingMessage || compactDraft) &&
+        !expandedLayout &&
+        !_canExpand &&
         !_composerLocked &&
         !widget.loading &&
         !_ownsVoiceSession &&
         !_isImportingFiles;
+    final leadingButtonCount =
+        (_canAttachOnPhone ? 1 : 0) + (editingMessage ? 0 : 1);
     final composerRadius = compactComposer
         ? const BorderRadius.all(Radius.circular(32))
         : _composerRadius;
@@ -5176,30 +5243,6 @@ class _ChatInputBarState extends State<ChatInputBar>
                 ),
                 const SizedBox(height: AppSpacing.xs),
               ],
-              if (toolsAboveComposer)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xs,
-                  ),
-                  child: CodeEditorTapRegion(
-                    child: TextFieldTapRegion(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(child: _buildPhoneLeadingActions()),
-                          SizedBox(
-                            width: 42,
-                            child: _buildResponsiveLeftActions(
-                              context,
-                              phone: true,
-                              showVoiceInput: showVoiceInput,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
               Flexible(
                 child: Stack(
                   clipBehavior: Clip.none,
@@ -5339,13 +5382,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                                       attachment: attachment,
                                       onRemove: _composerLocked || _isSubmitting
                                           ? null
-                                          : () {
-                                              setState(() => _uiContext = null);
-                                              widget
-                                                  .mediaController
-                                                  ?.onDraftChanged
-                                                  ?.call();
-                                            },
+                                          : _removeUiContext,
                                     ),
                                   ),
                                 if (hasDocs || hasImages)
@@ -5369,19 +5406,16 @@ class _ChatInputBarState extends State<ChatInputBar>
                                       _buildPaddedEditor(
                                         padding: compactComposer
                                             ? EdgeInsetsDirectional.fromSTEB(
-                                                toolsAboveComposer
+                                                leadingButtonCount == 0
                                                     ? AppSpacing.md
                                                     : AppSpacing.sm +
                                                           _PhoneComposerButton
                                                                   .extent *
-                                                              (_canAttachOnPhone
-                                                                  ? 2
-                                                                  : 1),
+                                                              leadingButtonCount,
                                                 14,
                                                 AppSpacing.sm +
                                                     _phoneSendWidth +
-                                                    (showVoiceInput &&
-                                                            !toolsAboveComposer
+                                                    (showVoiceInput
                                                         ? _phoneVoiceWidth
                                                         : 0),
                                                 14,
@@ -5396,9 +5430,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                                                               AppSpacing.xs
                                                         : AppSpacing.md) +
                                                     (usePhoneActions &&
-                                                            !toolsAboveComposer &&
-                                                            widget.sendButtonTooltip ==
-                                                                null
+                                                            !editingMessage
                                                         ? 36
                                                         : 0),
                                                 isDesktop
@@ -5537,9 +5569,12 @@ class _ChatInputBarState extends State<ChatInputBar>
                                                   onKeyEvent: _handleKeyEvent,
                                                   autofocus: false,
                                                   decoration: InputDecoration(
-                                                    hintText: AppBrand.isVio
-                                                        ? null
-                                                        : _hint(context),
+                                                    hintText:
+                                                        !AppBrand.isVio ||
+                                                            hasImages ||
+                                                            hasDocs
+                                                        ? _hint(context)
+                                                        : null,
                                                     hintFadeDuration:
                                                         Duration.zero,
                                                     hintStyle: TextStyle(
@@ -5569,17 +5604,12 @@ class _ChatInputBarState extends State<ChatInputBar>
                                       ),
                                       if (compactComposer)
                                         ..._compactComposerControls(
-                                          showLeadingActions:
-                                              !toolsAboveComposer,
-                                          showVoiceInput:
-                                              showVoiceInput &&
-                                              !toolsAboveComposer,
+                                          showVoiceInput: showVoiceInput,
                                           sendEnabled: sendEnabled,
                                           stopVisible: stopVisible,
                                         )
                                       else if (usePhoneActions &&
-                                          !toolsAboveComposer &&
-                                          widget.sendButtonTooltip == null)
+                                          !editingMessage)
                                         PositionedDirectional(
                                           top: 0,
                                           end: expandedLayout || _canExpand
@@ -5592,8 +5622,6 @@ class _ChatInputBarState extends State<ChatInputBar>
                                                   _buildResponsiveLeftActions(
                                                     context,
                                                     phone: true,
-                                                    showVoiceInput:
-                                                        showVoiceInput,
                                                   ),
                                             ),
                                           ),
@@ -5651,8 +5679,8 @@ class _ChatInputBarState extends State<ChatInputBar>
                                                   theme,
                                                 )
                                               : _buildPhoneActions(
-                                                  showLeadingActions:
-                                                      !toolsAboveComposer,
+                                                  showVoiceInput:
+                                                      showVoiceInput,
                                                   sendEnabled: sendEnabled,
                                                   stopVisible: stopVisible,
                                                 )

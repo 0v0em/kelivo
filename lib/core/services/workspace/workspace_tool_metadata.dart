@@ -8,6 +8,30 @@ export 'workspace_tool_file.dart';
 /// Persisted on the tool part and shown in the UI. Never sent to the model.
 class WorkspaceToolMetadata {
   static const int previewMaxChars = 4096;
+  static final _skillPath = RegExp(
+    r'(?:^|/)skills/([^/]+)/(.+)$',
+    caseSensitive: false,
+  );
+
+  static String? skillIdFromRead(
+    Object? metadata, {
+    bool entrypointOnly = false,
+  }) {
+    if (metadata is! Map || metadata['workspace'] is! Map) return null;
+    final workspace = metadata['workspace'] as Map;
+    if (workspace['tool'] != 'read_file' || workspace['status'] != 'ok') {
+      return null;
+    }
+    final explicit = workspace['skillId'];
+    if (explicit is String && explicit.isNotEmpty) return explicit;
+    final path = workspace['path'];
+    if (path is! String) return null;
+    final match = _skillPath.firstMatch(path.replaceAll('\\', '/'));
+    if (entrypointOnly && match?.group(2)?.toLowerCase() != 'skill.md') {
+      return null;
+    }
+    return match?.group(1);
+  }
 
   const WorkspaceToolMetadata({
     required this.tool,

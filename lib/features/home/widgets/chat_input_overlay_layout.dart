@@ -9,12 +9,14 @@ class ChatInputOverlayLayout extends StatelessWidget {
     this.topBackground,
     this.foreground,
     this.backgroundImageActive = false,
+    this.reserveComposerSpace = false,
   });
 
   static const double _topOverlayTailHeight = 16;
   static const double _bottomOverlayFadeHeight = 180;
   // Leaves room for badges riding 12px above the composer's top edge.
   static const double _bottomOverlayTopGap = 12;
+  static const double _visibleHistoryHeight = 96;
 
   final double topInset;
   final Widget content;
@@ -22,6 +24,7 @@ class ChatInputOverlayLayout extends StatelessWidget {
   final Widget? topBackground;
   final Widget? foreground;
   final bool backgroundImageActive;
+  final bool reserveComposerSpace;
 
   @override
   Widget build(BuildContext context) {
@@ -45,88 +48,110 @@ class ChatInputOverlayLayout extends StatelessWidget {
         );
         final bottomHeight = _bottomOverlayFadeHeight.clamp(0.0, size.height);
 
+        final timeline = Stack(
+          children: [
+            Positioned.fill(child: content),
+            if (backgroundImageActive && topBackground != null)
+              _BackgroundOverlay(
+                overlayKey: const Key('chat-input-overlay-top-background'),
+                rect: Rect.fromLTWH(0, 0, size.width, topHeight),
+                backgroundSize: backgroundSize,
+                shaderRect: Rect.fromLTWH(
+                  0,
+                  0,
+                  size.width,
+                  topInset + _topOverlayTailHeight,
+                ),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [0.0, 0.48, 0.78, 1.0],
+                  colors: [
+                    Colors.white,
+                    Colors.white,
+                    Color.fromRGBO(255, 255, 255, 0.9),
+                    Color.fromRGBO(255, 255, 255, 0),
+                  ],
+                ),
+                child: topBackground!,
+              )
+            else if (!backgroundImageActive)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: topInset + _topOverlayTailHeight,
+                child: const _TopOverlayFade(),
+              ),
+            if (!reserveComposerSpace &&
+                backgroundImageActive &&
+                topBackground != null)
+              _BackgroundOverlay(
+                overlayKey: const Key('chat-input-overlay-bottom-background'),
+                rect: Rect.fromLTWH(
+                  0,
+                  size.height - bottomHeight,
+                  size.width,
+                  bottomHeight,
+                ),
+                backgroundSize: backgroundSize,
+                shaderRect: Rect.fromLTWH(
+                  0,
+                  bottomHeight - _bottomOverlayFadeHeight,
+                  size.width,
+                  _bottomOverlayFadeHeight,
+                ),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0.0, 0.48, 1.0],
+                  colors: [
+                    const Color.fromRGBO(255, 255, 255, 0),
+                    Colors.white.withValues(alpha: isDark ? 0.74 : 0.82),
+                    Colors.white.withValues(alpha: isDark ? 0.92 : 0.98),
+                  ],
+                ),
+                child: topBackground!,
+              )
+            else if (!reserveComposerSpace && !backgroundImageActive)
+              const Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: _bottomOverlayFadeHeight,
+                child: _BottomOverlayFade(),
+              ),
+            if (foreground != null) Positioned.fill(child: foreground!),
+          ],
+        );
+
+        if (reserveComposerSpace) {
+          final availableBelowToolbar = (size.height - topHeight).clamp(
+            0.0,
+            size.height,
+          );
+          final visibleHistory = (availableBelowToolbar * 0.25).clamp(
+            0.0,
+            _visibleHistoryHeight,
+          );
+          return Column(
+            children: [
+              Expanded(
+                child: SizedBox(width: size.width, child: timeline),
+              ),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: availableBelowToolbar - visibleHistory,
+                ),
+                child: bottomOverlay,
+              ),
+            ],
+          );
+        }
+
         return Stack(
           children: [
-            Positioned.fill(
-              child: Stack(
-                children: [
-                  Positioned.fill(child: content),
-                  if (backgroundImageActive && topBackground != null)
-                    _BackgroundOverlay(
-                      overlayKey: const Key(
-                        'chat-input-overlay-top-background',
-                      ),
-                      rect: Rect.fromLTWH(0, 0, size.width, topHeight),
-                      backgroundSize: backgroundSize,
-                      shaderRect: Rect.fromLTWH(
-                        0,
-                        0,
-                        size.width,
-                        topInset + _topOverlayTailHeight,
-                      ),
-                      gradient: const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        stops: [0.0, 0.48, 0.78, 1.0],
-                        colors: [
-                          Colors.white,
-                          Colors.white,
-                          Color.fromRGBO(255, 255, 255, 0.9),
-                          Color.fromRGBO(255, 255, 255, 0),
-                        ],
-                      ),
-                      child: topBackground!,
-                    )
-                  else if (!backgroundImageActive)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      height: topInset + _topOverlayTailHeight,
-                      child: const _TopOverlayFade(),
-                    ),
-                  if (backgroundImageActive && topBackground != null)
-                    _BackgroundOverlay(
-                      overlayKey: const Key(
-                        'chat-input-overlay-bottom-background',
-                      ),
-                      rect: Rect.fromLTWH(
-                        0,
-                        size.height - bottomHeight,
-                        size.width,
-                        bottomHeight,
-                      ),
-                      backgroundSize: backgroundSize,
-                      shaderRect: Rect.fromLTWH(
-                        0,
-                        bottomHeight - _bottomOverlayFadeHeight,
-                        size.width,
-                        _bottomOverlayFadeHeight,
-                      ),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        stops: const [0.0, 0.48, 1.0],
-                        colors: [
-                          const Color.fromRGBO(255, 255, 255, 0),
-                          Colors.white.withValues(alpha: isDark ? 0.74 : 0.82),
-                          Colors.white.withValues(alpha: isDark ? 0.92 : 0.98),
-                        ],
-                      ),
-                      child: topBackground!,
-                    )
-                  else if (!backgroundImageActive)
-                    const Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: _bottomOverlayFadeHeight,
-                      child: _BottomOverlayFade(),
-                    ),
-                  if (foreground != null) Positioned.fill(child: foreground!),
-                ],
-              ),
-            ),
+            Positioned.fill(child: timeline),
             // The overlay may grow up to the top bar (an expanded composer does)
             // but never behind it.
             Positioned.fill(

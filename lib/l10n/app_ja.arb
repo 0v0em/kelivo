@@ -5863,5 +5863,14 @@
   "automaticToolsMode": "自動",
   "automaticToolsSearch": "ウェブ検索",
   "automaticToolsSelectedFiles": "選択したファイルを読む",
-  "automaticToolsSelectedFilesHint": "必要なときに、モデルがこのメッセージの添付ファイルを読み取ります。"
+  "automaticToolsSelectedFilesHint": "必要なときに、モデルがこのメッセージの添付ファイルを読み取ります。",
+  "ryanThinkingDepth": "思考の深さ",
+  "ryanConversationSettings": "会話設定",
+  "ryanConversationInstructions": "この会話の指示",
+  "ryanInstructionTemplates": "指示テンプレート",
+  "ryanExtractImageText": "文字を抽出",
+  "ryanAutomaticImageOcr": "チャット画像の文字を自動認識",
+  "ryanBubbleChatLayout": "吹き出しチャット",
+  "ryanBubbleChatDescription": "メッセージの吹き出しの横にアバターを表示します。",
+  "ryanSkillUsed": "使用したスキル：{name}"
 }

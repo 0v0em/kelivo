@@ -43,6 +43,145 @@ void main() {
   });
 
   group('ModelSpecResolver', () {
+    test(
+      'DeepSeek Flash 1017 image input follows the configured provider',
+      () async {
+        const id = 'deepseek-v4.1-flash-1017';
+        const textOnlyUrl = 'https://text-only.example/v1';
+        catalog.debugSetData(
+          ModelCatalogData(
+            schemaVersion: kModelCatalogSchemaVersion,
+            generatedAt: DateTime.utc(2026, 10, 17),
+            providers: {
+              'text-only': const CatalogProvider(
+                id: 'text-only',
+                name: 'Text only',
+                api: textOnlyUrl,
+                models: {
+                  id: CatalogModel(id: id, name: id, inputModalities: ['text']),
+                },
+              ),
+            },
+          ),
+        );
+
+        final relay = _cfg(
+          id: 'vio',
+          kind: ProviderKind.openai,
+          baseUrl: 'https://relay.example/v1',
+        );
+        final resolved = resolver.resolve(relay, id);
+        expect(resolved.spec.supportsImageInput, isTrue);
+        expect(resolved.spec.output, [Modality.text]);
+        expect(resolved.sources[ModelSpecField.input], SpecSource.guess);
+
+        final declaredTextOnly = relay.copyWith(baseUrl: textOnlyUrl);
+        expect(resolver.spec(declaredTextOnly, id).supportsImageInput, isFalse);
+
+        final manuallyTextOnly = relay.copyWith(
+          modelOverrides: {
+            id: {
+              'input': ['text'],
+            },
+          },
+        );
+        expect(resolver.spec(manuallyTextOnly, id).supportsImageInput, isFalse);
+
+        await (await modelLists.startRefresh(relay))([
+          (
+            id: id,
+            json: {
+              'input_modalities': ['text'],
+            },
+          ),
+        ]);
+        expect(resolver.spec(relay, id).supportsImageInput, isFalse);
+        expect(
+          resolver.resolve(relay, id).sources[ModelSpecField.input],
+          SpecSource.vendor,
+        );
+
+        await (await modelLists.startRefresh(declaredTextOnly))([
+          (
+            id: id,
+            json: {
+              'architecture': {
+                'input_modalities': ['text', 'image'],
+              },
+            },
+          ),
+        ]);
+        expect(resolver.spec(declaredTextOnly, id).supportsImageInput, isTrue);
+        expect(
+          resolver
+              .spec(
+                declaredTextOnly.copyWith(
+                  modelOverrides: manuallyTextOnly.modelOverrides,
+                ),
+                id,
+              )
+              .supportsImageInput,
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'qualified model aliases borrow only consistent image capabilities',
+      () {
+        const supported = 'mistralai/mistral-small-3.1-24b-instruct';
+        const disputed = 'mistralai/relay-chat';
+        const unrelated = 'mistralai/private-model';
+        CatalogProvider provider(String id, List<String> disputedInput) =>
+            CatalogProvider(
+              id: id,
+              name: id,
+              api: 'https://$id.example/v1',
+              models: {
+                supported: const CatalogModel(
+                  id: supported,
+                  name: supported,
+                  inputModalities: ['text', 'image'],
+                ),
+                disputed: CatalogModel(
+                  id: disputed,
+                  name: disputed,
+                  inputModalities: disputedInput,
+                ),
+                unrelated: const CatalogModel(
+                  id: unrelated,
+                  name: unrelated,
+                  inputModalities: ['text', 'image'],
+                ),
+              },
+            );
+        catalog.debugSetData(
+          ModelCatalogData(
+            schemaVersion: kModelCatalogSchemaVersion,
+            generatedAt: DateTime.utc(2026, 11, 30),
+            providers: {
+              'relay-one': provider('relay-one', ['text', 'image']),
+              'relay-two': provider('relay-two', ['text']),
+            },
+          ),
+        );
+        final cfg = _cfg(
+          id: 'relay',
+          kind: ProviderKind.openai,
+          baseUrl: 'https://unlisted.example/v1',
+        );
+        expect(catalog.lookup(cfg, supported), isNull);
+        expect(resolver.spec(cfg, supported).supportsImageInput, isTrue);
+        expect(resolver.spec(cfg, disputed).supportsImageInput, isFalse);
+        expect(
+          resolver.spec(cfg, 'google/private-model').supportsImageInput,
+          isFalse,
+        );
+        final textOnly = cfg.copyWith(baseUrl: 'https://relay-two.example/v1');
+        expect(resolver.spec(textOnly, disputed).supportsImageInput, isFalse);
+      },
+    );
+
     test('a model no provider catalog prices takes its list price', () {
       CatalogModel priced(String id, double input, {String? canonical}) =>
           CatalogModel(

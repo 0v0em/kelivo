@@ -5863,5 +5863,14 @@
   "automaticToolsMode": "Otomatik",
   "automaticToolsSearch": "Web araması",
   "automaticToolsSelectedFiles": "Seçili dosyaları oku",
-  "automaticToolsSelectedFilesHint": "Model, gerektiğinde bu mesaja eklenen dosyaları okur."
+  "automaticToolsSelectedFilesHint": "Model, gerektiğinde bu mesaja eklenen dosyaları okur.",
+  "ryanThinkingDepth": "Düşünme derinliği",
+  "ryanConversationSettings": "Sohbet ayarları",
+  "ryanConversationInstructions": "Bu sohbete özel talimatlar",
+  "ryanInstructionTemplates": "Talimat şablonları",
+  "ryanExtractImageText": "Metni çıkar",
+  "ryanAutomaticImageOcr": "Sohbetteki görsellerin metnini otomatik tanı",
+  "ryanBubbleChatLayout": "Baloncuklu sohbet",
+  "ryanBubbleChatDescription": "Mesaj baloncuklarının yanında avatarları göster.",
+  "ryanSkillUsed": "Kullanılan beceri: {name}"
 }

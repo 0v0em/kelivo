@@ -229,6 +229,8 @@ void main() {
       find.byIcon(LucideIcons.imagePlus400),
       find.byIcon(LucideIcons.camera400),
     ];
+    final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
+    expect(find.text(l10n.chatInputBarToolsTooltip), findsNothing);
     for (final icon in icons) {
       await tester.tap(icon);
       await tester.pump();

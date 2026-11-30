@@ -257,12 +257,38 @@ class ModelSpecResolver {
       match: match,
       sources: sources,
     );
-    final input = _resolveModalities(
+    var input = _resolveModalities(
       catalogValues: match?.model.inputModalities,
       guessValues: guess.input,
       field: ModelSpecField.input,
       sources: sources,
     );
+    final advertisedImageInput =
+        upstreamMetadata?.supportsImageInput ?? keyMetadata?.supportsImageInput;
+    if (advertisedImageInput != null) {
+      input = [
+        for (final mode in input)
+          if (mode != Modality.image) mode,
+        if (advertisedImageInput) Modality.image,
+      ];
+      sources[ModelSpecField.input] = SpecSource.vendor;
+    } else if (type == ModelType.chat &&
+        !input.contains(Modality.image) &&
+        (match == null || match.inferred)) {
+      final verifiedInput = ModelDefaultsGuesser.hasVerifiedImageInput(
+        upstreamId,
+      );
+      if ((verifiedInput || _catalog.hasConsistentImageInput(upstreamId)) &&
+          (match == null ||
+              !_catalog
+                  .catalogProviderIdsFor(cfg)
+                  .contains(match.provider.id))) {
+        input = [...input, Modality.image];
+        sources[ModelSpecField.input] = verifiedInput
+            ? SpecSource.guess
+            : SpecSource.catalog;
+      }
+    }
     final output = _resolveModalities(
       catalogValues: match?.model.outputModalities,
       guessValues: guess.output,

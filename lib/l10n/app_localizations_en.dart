@@ -20283,4 +20283,35 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get automaticToolsSelectedFilesHint =>
       'Let the model read the files attached to this message when it needs them.';
+
+  @override
+  String get ryanThinkingDepth => 'Thinking depth';
+
+  @override
+  String get ryanConversationSettings => 'Conversation settings';
+
+  @override
+  String get ryanConversationInstructions => 'Conversation instructions';
+
+  @override
+  String get ryanInstructionTemplates => 'Instruction templates';
+
+  @override
+  String get ryanExtractImageText => 'Extract text';
+
+  @override
+  String get ryanAutomaticImageOcr =>
+      'Automatically recognize text in chat images';
+
+  @override
+  String get ryanBubbleChatLayout => 'Bubble chat';
+
+  @override
+  String get ryanBubbleChatDescription =>
+      'Show avatars beside message bubbles.';
+
+  @override
+  String ryanSkillUsed(String name) {
+    return 'Skill used: $name';
+  }
 }

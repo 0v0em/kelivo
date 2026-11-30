@@ -357,102 +357,127 @@ Future<void> showCreationActions(
   String? title,
   required List<ActionSheetItem> items,
   bool darkSheet = false,
+  bool centered = false,
 }) async {
-  final selected = await showCreationPicker<ActionSheetItem>(
-    context,
-    desktop: false,
-    title: title ?? '',
-    darkSheet: darkSheet,
-    builder: (sheet) {
-      final cs = darkSheet
-          ? const ColorScheme.dark()
-          : Theme.of(sheet).colorScheme;
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final item in items) ...[
-            if (item.startsGroup) const SizedBox(height: 9),
-            if (item.groupLabel case final label?)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            Semantics(
-              selected: item.checked,
-              button: true,
-              child: IosCardPress(
-                key: item.key,
-                focusable: true,
-                onTap: () => Navigator.of(sheet).pop(item),
-                baseColor: Colors.transparent,
-                pressedBlendStrength: .055,
-                borderRadius: BorderRadius.circular(12),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 2,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 42),
-                  child: Row(
-                    children: [
-                      Icon(
-                        item.icon,
-                        size: 18,
-                        color: item.destructive
-                            ? cs.error
-                            : cs.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              item.label,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: item.checked
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: item.destructive
-                                    ? cs.error
-                                    : cs.onSurface,
-                              ),
-                            ),
-                            if (item.subtitle case final subtitle?) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                subtitle,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: cs.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (item.checked)
-                        Icon(Lucide.Check, size: 17, color: cs.primary),
-                    ],
-                  ),
+  Widget buildActions(BuildContext sheet) {
+    final cs = darkSheet
+        ? const ColorScheme.dark()
+        : Theme.of(sheet).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final item in items) ...[
+          if (item.startsGroup) const SizedBox(height: 9),
+          if (item.groupLabel case final label?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: cs.onSurfaceVariant,
                 ),
               ),
             ),
-            if (!identical(item, items.last)) const SizedBox(height: 3),
-          ],
+          Semantics(
+            selected: item.checked,
+            button: true,
+            child: IosCardPress(
+              key: item.key,
+              focusable: true,
+              onTap: () => Navigator.of(sheet).pop(item),
+              baseColor: Colors.transparent,
+              pressedBlendStrength: .055,
+              borderRadius: BorderRadius.circular(12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 42),
+                child: Row(
+                  children: [
+                    Icon(
+                      item.icon,
+                      size: 18,
+                      color: item.destructive ? cs.error : cs.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            item.label,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: item.checked
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: item.destructive ? cs.error : cs.onSurface,
+                            ),
+                          ),
+                          if (item.subtitle case final subtitle?) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              subtitle,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (item.checked)
+                      Icon(Lucide.Check, size: 17, color: cs.primary),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (!identical(item, items.last)) const SizedBox(height: 3),
         ],
-      );
-    },
-  );
+      ],
+    );
+  }
+
+  final selected = centered
+      ? await showDialog<ActionSheetItem>(
+          context: context,
+          builder: (dialog) {
+            var horizontalTravel = 0.0;
+            return GestureDetector(
+              onHorizontalDragStart: (_) => horizontalTravel = 0,
+              onHorizontalDragUpdate: (details) =>
+                  horizontalTravel += details.delta.dx,
+              onHorizontalDragEnd: (details) {
+                final velocity = details.primaryVelocity ?? 0;
+                if (horizontalTravel <= -60 ||
+                    (horizontalTravel <= -16 && velocity < -450)) {
+                  Navigator.of(dialog).pop();
+                }
+              },
+              child: AlertDialog(
+                title: title == null ? null : Text(title),
+                scrollable: true,
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 24,
+                ),
+                contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+                content: SizedBox(width: 320, child: buildActions(dialog)),
+              ),
+            );
+          },
+        )
+      : await showCreationPicker<ActionSheetItem>(
+          context,
+          desktop: false,
+          title: title ?? '',
+          darkSheet: darkSheet,
+          builder: buildActions,
+        );
   if (context.mounted) selected?.onTap();
 }

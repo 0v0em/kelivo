@@ -55,6 +55,7 @@ class WorkspaceToolsService {
     this.permissionChanges,
     this.touchLastUsed,
     this.onSkillRead,
+    this.isSkillAllowed,
     this.refreshSkills,
     this.isLinkedSkillEntrypoint,
     this.isToolEnabled,
@@ -101,6 +102,12 @@ class WorkspaceToolsService {
   readPermissionState;
   final Future<void> Function(String workspaceId)? touchLastUsed;
   final Future<void> Function(String skillId)? onSkillRead;
+  final bool Function(
+    String skillId,
+    String? conversationId,
+    String? assistantId,
+  )?
+  isSkillAllowed;
   final Future<void> Function()? refreshSkills;
   final bool Function(String resolvedHostPath)? isLinkedSkillEntrypoint;
   final bool Function(String workspaceId, String tool)? isToolEnabled;
@@ -480,6 +487,13 @@ class WorkspaceToolsService {
     final access = WorkspaceFileAccess(
       paths: ctx.paths,
       skillsOnly: ctx.skillsOnly,
+      canAccessSkill: isSkillAllowed == null
+          ? null
+          : (resolved) {
+              final skillId = _skillIdUnderSkillsRoot(ctx, resolved);
+              return skillId != null &&
+                  isSkillAllowed!(skillId, id, ctx.assistantId);
+            },
       arguments: args,
       permission: ToolCallPermission(
         toolName: name,
@@ -1125,13 +1139,17 @@ class WorkspaceToolsService {
       final content = result.nextOffset == null
           ? text
           : '$text(more lines: use offset=${result.nextOffset})';
-      await _maybeNoteSkillRead(ctx, resolved);
+      final usedSkill = await _maybeNoteSkillRead(ctx, resolved);
       await _markToolsUsed(
         ctx,
         conversationId: ctx.conversationId,
         status: 'ok',
       );
-      return ClientToolResult(content, metadata: meta.toJson());
+      final metadata = meta.toJson();
+      if (isSkillAllowed != null && usedSkill != null) {
+        (metadata['workspace'] as Map)['skillId'] = usedSkill;
+      }
+      return ClientToolResult(content, metadata: metadata);
     } on HostFileException catch (e) {
       return _errorResult(tool: tool, error: 'read_failed', message: e.message);
     } on PathResolutionException catch (e) {
@@ -1653,12 +1671,11 @@ class WorkspaceToolsService {
     }
   }
 
-  Future<void> _maybeNoteSkillRead(
+  Future<String?> _maybeNoteSkillRead(
     WorkspaceToolContext ctx,
     ResolvedPath resolved,
   ) async {
-    if (onSkillRead == null) return;
-    if (resolved.zone != WorkspaceZone.skills) return;
+    if (resolved.zone != WorkspaceZone.skills) return null;
     final base = p.basename(resolved.hostPath.replaceAll('\\', '/'));
     final modelBase = p.posix.basename(
       resolved.modelPath.replaceAll('\\', '/'),
@@ -1666,15 +1683,16 @@ class WorkspaceToolsService {
     // Windows path canonicalization lowercases SKILL.md along with its parents.
     if (base.toLowerCase() != 'skill.md' &&
         modelBase.toLowerCase() != 'skill.md') {
-      return;
+      return null;
     }
     final skillId = _skillIdUnderSkillsRoot(ctx, resolved);
-    if (skillId == null || skillId.isEmpty) return;
+    if (skillId == null || skillId.isEmpty) return null;
     try {
-      await onSkillRead!(skillId);
+      await onSkillRead?.call(skillId);
     } catch (e) {
       debugPrint('onSkillRead failed: $e');
     }
+    return skillId;
   }
 
   static String? _skillIdUnderSkillsRoot(

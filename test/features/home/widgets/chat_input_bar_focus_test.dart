@@ -1,4 +1,5 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:image/image.dart' as img;
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -52,6 +53,12 @@ void main() {
     double? backgroundOpacity,
     VoidCallback? onMore,
     VoidCallback? onSelectModel,
+    String? sendButtonTooltip,
+    ChatInputBarController? mediaController,
+    VoidCallback? onOpenTools,
+    VoidCallback? onConfigureReasoning,
+    bool supportsReasoning = false,
+    Future<String?> Function(String path)? onExtractImageText,
     Future<ChatInputSubmissionResult> Function(ChatInputData)? onSend,
   }) async {
     final settings = (await tester.runAsync(() async {
@@ -86,6 +93,12 @@ void main() {
                       focusNode: focusNode,
                       onMore: onMore,
                       onSelectModel: onSelectModel,
+                      sendButtonTooltip: sendButtonTooltip,
+                      mediaController: mediaController,
+                      onOpenTools: onOpenTools,
+                      onConfigureReasoning: onConfigureReasoning,
+                      supportsReasoning: supportsReasoning,
+                      onExtractImageText: onExtractImageText,
                       inputBackgroundOpacityLight:
                           backgroundOpacity ??
                           SettingsProvider
@@ -170,12 +183,12 @@ void main() {
       expect(tester.getCenter(create).dx, closeTo(createX, 1));
       expect(tester.getCenter(upload).dx, closeTo(uploadX, 1));
       expect(
-        tester.getBottomLeft(create).dy,
-        lessThan(tester.getTopLeft(editor).dy),
+        tester.getTopLeft(create).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(editor).dy),
       );
       expect(
-        tester.getBottomLeft(upload).dy,
-        lessThan(tester.getTopLeft(editor).dy),
+        tester.getTopLeft(upload).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(editor).dy),
       );
       await tester.tap(find.byTooltip('Add an attachment'));
       expect(attachments, 2);
@@ -226,39 +239,40 @@ void main() {
       await tester.tap(find.byTooltip('Add an attachment'));
       await tester.tap(find.byTooltip('Create'));
       await tester.pumpAndSettle();
+      Finder inSheet(Finder target) =>
+          find.descendant(of: find.byType(BottomSheet), matching: target);
+      final imageIcon = inSheet(find.byIcon(LucideIcons.imagePlus400));
+      final videoIcon = inSheet(find.byIcon(LucideIcons.video400));
       expect(find.text('Default Model'), findsNothing);
+      expect(find.text('Image'), findsNothing);
+      expect(find.text('Video'), findsNothing);
+      expect(find.text('Text'), findsNothing);
+      expect(tester.getCenter(imageIcon).dy, tester.getCenter(videoIcon).dy);
       expect(
-        tester.getCenter(find.text('Image')).dy,
-        tester.getCenter(find.text('Video')).dy,
-      );
-      expect(
-        tester.getCenter(find.text('Image')).dx,
-        lessThan(tester.getCenter(find.text('Video')).dx),
+        tester.getCenter(imageIcon).dx,
+        lessThan(tester.getCenter(videoIcon).dx),
       );
       expect(find.byIcon(LucideIcons.circleAlert), findsNothing);
-      await tester.tap(find.text('Video'));
+      await tester.tap(videoIcon);
       await tester.pumpAndSettle();
       expect(attachments, 1);
       expect(controller.text, isEmpty);
       expect(find.byIcon(LucideIcons.sparkles400), findsNothing);
-      expect(find.text('Video'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.video400), findsOneWidget);
       controller.text = 'Ocean at sunset';
       await tester.pump();
-      await tester.tap(find.byTooltip('Create'));
+      await tester.tap(find.byTooltip('Video'));
       await tester.pumpAndSettle();
-      expect(find.text('Text'), findsOneWidget);
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(BottomSheet),
-              matching: find.text('Image'),
-            )
-            .last,
-      );
+      expect(inSheet(find.byTooltip('Text')), findsOneWidget);
+      await tester.tap(imageIcon);
       await tester.pumpAndSettle();
       expect(controller.text, 'Ocean at sunset');
-      expect(find.text('Image'), findsOneWidget);
-      await tester.tap(find.byTooltip('Text'));
+      expect(find.byIcon(LucideIcons.imagePlus400), findsOneWidget);
+      expect(find.text('Image'), findsNothing);
+      expect(find.byIcon(LucideIcons.x400), findsNothing);
+      await tester.tap(find.byTooltip('Image'));
+      await tester.pumpAndSettle();
+      await tester.tap(inSheet(find.byTooltip('Text')));
       await tester.pumpAndSettle();
       expect(find.byIcon(LucideIcons.sparkles400), findsOneWidget);
       expect(find.byTooltip('Text'), findsNothing);
@@ -267,6 +281,158 @@ void main() {
       await tester.pumpAndSettle();
       expect(sentText, 'Text: Ocean at sunset');
       expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+    skip: !AppBrand.isVio,
+  );
+
+  testWidgets(
+    'Ryan puts short message edits between attachment and send',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final controller = TextEditingController(text: 'Before');
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      var attachments = 0;
+      String? sent;
+      await pumpBar(
+        tester,
+        controller,
+        focusNode,
+        onMore: () => attachments++,
+        sendButtonTooltip: 'Save and send',
+        onSend: (input) async {
+          sent = input.text;
+          return ChatInputSubmissionResult.sent;
+        },
+      );
+      final add = find.byTooltip('Add an attachment');
+      final editor = find.byType(LongMessageEditor);
+      final send = find.byTooltip('Save and send');
+      final editorCenter = tester.getCenter(editor);
+      expect(tester.getCenter(add).dx, lessThan(editorCenter.dx));
+      expect(tester.getCenter(send).dx, greaterThan(editorCenter.dx));
+      expect(tester.getCenter(add).dy, closeTo(editorCenter.dy, 2));
+      expect(tester.getCenter(send).dy, closeTo(editorCenter.dy, 2));
+      expect(find.byTooltip('Create'), findsNothing);
+
+      await tester.tap(add);
+      expect(attachments, 1);
+      await tester.enterText(find.byType(EditableText), 'After');
+      await tester.pumpAndSettle();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(sent, 'After');
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+    skip: !AppBrand.isVio,
+  );
+
+  testWidgets(
+    'Ryan backspace removes a draft attachment only when text is empty',
+    (tester) async {
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      final media = ChatInputBarController();
+      await pumpBar(tester, controller, focusNode, mediaController: media);
+      final file = File('${appData.path}/draft.txt')
+        ..writeAsStringSync('content');
+      media.addFiles([
+        DocumentAttachment(
+          path: file.path,
+          fileName: 'draft.txt',
+          mime: 'text/plain',
+        ),
+      ]);
+      await tester.tap(find.byType(LongMessageEditor));
+      await tester.enterText(find.byType(EditableText), 'a');
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pump();
+      expect(controller.text, isEmpty);
+      expect(media.snapshotDraft('').documents, hasLength(1));
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pumpAndSettle();
+      expect(media.snapshotDraft('').documents, isEmpty);
+      expect(file.existsSync(), isTrue);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+    skip: !AppBrand.isVio,
+  );
+
+  for (final reasoning in [false, true]) {
+    testWidgets(
+      'Ryan chat menu has tools and only supported thinking ($reasoning)',
+      (tester) async {
+        final controller = TextEditingController(text: 'draft');
+        final focus = FocusNode();
+        addTearDown(controller.dispose);
+        addTearDown(focus.dispose);
+        var opened = 0;
+        await pumpBar(
+          tester,
+          controller,
+          focus,
+          onOpenTools: () => opened++,
+          onConfigureReasoning: () {},
+          supportsReasoning: reasoning,
+        );
+        final l10n = AppLocalizations.of(
+          tester.element(find.byType(ChatInputBar)),
+        )!;
+        await tester.tap(find.byTooltip(l10n.chatComposerMoreTools));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(l10n.ryanThinkingDepth),
+          reasoning ? findsOneWidget : findsNothing,
+        );
+        expect(find.text(l10n.workspaceEntrySessionSkills), findsNothing);
+        expect(find.text(l10n.chatInputBarOcrTooltip), findsNothing);
+        expect(find.text(l10n.chatInputBarMcpServersTooltip), findsNothing);
+        expect(find.text(l10n.contextManagement), findsNothing);
+        await tester.tap(find.text(l10n.chatInputBarToolsTooltip));
+        await tester.pumpAndSettle();
+        expect(opened, 1);
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.android}),
+      skip: !AppBrand.isVio,
+    );
+  }
+
+  testWidgets(
+    'Ryan extracts text from only the selected image and keeps the draft',
+    (tester) async {
+      final controller = TextEditingController(text: 'Before');
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      final media = ChatInputBarController();
+      final paths = <String>[];
+      await pumpBar(
+        tester,
+        controller,
+        focus,
+        mediaController: media,
+        onExtractImageText: (path) async {
+          paths.add(path);
+          return 'Recognized';
+        },
+      );
+      final file = File('${appData.path}/ocr.png')
+        ..writeAsBytesSync(img.encodePng(img.Image(width: 1, height: 1)));
+      media.addImages([file.path]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Extract text'));
+      await tester.pumpAndSettle();
+      expect(paths, [file.path]);
+      expect(controller.text, 'Before\n\nRecognized');
+      expect(media.snapshotInput(controller.text).imagePaths, [file.path]);
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),
     skip: !AppBrand.isVio,

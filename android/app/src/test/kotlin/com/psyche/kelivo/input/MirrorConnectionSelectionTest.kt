@@ -4,6 +4,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.text.Selection
 import android.view.View
+import android.view.KeyEvent
 import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 import org.junit.Assert.*
@@ -19,6 +20,24 @@ class MirrorConnectionSelectionTest {
     private fun connection(text: String, cursor: Int) = MirrorConnection(
         View(RuntimeEnvironment.getApplication()), "selection", text, cursor, cursor,
     ) { }
+
+    @Test fun onlyBackspaceOnTheEmptyDocumentRequestsAttachmentRemoval() {
+        val document = connection("文", 1)
+        val commands = mutableListOf<Any?>()
+        document.ownerCommands.add("removeAttachment")
+        document.interactionSink = { commands.add(it["command"]) }
+
+        assertTrue(document.deleteSurroundingText(1, 0))
+        assertEquals("", document.editable.toString())
+        assertTrue(commands.isEmpty())
+        assertTrue(document.deleteSurroundingText(0, 1))
+        assertTrue(commands.isEmpty())
+
+        assertTrue(document.deleteSurroundingText(1, 0))
+        assertTrue(document.deleteSurroundingTextInCodePoints(1, 0))
+        assertTrue(document.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL)))
+        assertEquals(List(3) { "removeAttachment" }, commands)
+    }
 
     @Test fun extractionNeverPresentsAWindowAsTheFullDocument() {
         val request = ExtractedTextRequest().apply { hintMaxChars = 2048 }

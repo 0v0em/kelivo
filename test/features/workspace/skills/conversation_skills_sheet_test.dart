@@ -56,6 +56,7 @@ void main() {
     required FakeChatService chat,
     required AssistantProvider assistants,
     Assistant? assistant,
+    bool conversationOnly = false,
   }) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
@@ -80,6 +81,7 @@ void main() {
             body: ConversationSkillsPanel(
               conversationId: 'c1',
               assistant: assistant ?? Assistant(id: _assistantId, name: 'A'),
+              conversationOnly: conversationOnly,
             ),
           ),
         ),
@@ -170,6 +172,65 @@ void main() {
       isFalse,
     );
   });
+
+  testWidgets(
+    'Ryan skills keep old selections and allow new chat changes locally',
+    (tester) async {
+      final alpha = createTempSkill(
+        id: 'alpha',
+        name: 'Alpha',
+        description: 'First',
+        parent: tempDir,
+      );
+      final beta = createTempSkill(
+        id: 'beta',
+        name: 'Beta',
+        description: 'Second',
+        parent: tempDir,
+      );
+      final skills = FakeSkillsService(
+        skills: [alpha, beta],
+        skillsDirectory: tempDir,
+      );
+      final assistants = await loadAssistant(tester, skillIds: ['alpha']);
+      final old = FakeChatService(
+        conversation: Conversation(
+          id: 'c1',
+          title: 'Old',
+          extras: const SkillsBinding(skillIds: ['beta']).applyTo({}),
+        ),
+      );
+      await pumpPanel(
+        tester,
+        skills: skills,
+        chat: old,
+        assistants: assistants,
+        conversationOnly: true,
+      );
+      expect(old.getConversation('c1')!.extras[SkillsBinding.keyIds], ['beta']);
+      expect(old.lastExtras, isNull);
+
+      final fresh = FakeChatService(
+        conversation: Conversation(id: 'c1', title: 'New'),
+      );
+      await pumpPanel(
+        tester,
+        skills: skills,
+        chat: fresh,
+        assistants: assistants,
+        conversationOnly: true,
+      );
+      await tester.tap(find.byKey(ConversationSkillsPanel.skillKey('beta')));
+      await tester.pumpAndSettle();
+      expect(fresh.lastExtras![SkillsBinding.keyIds], ['alpha', 'beta']);
+      await tester.tap(find.byKey(ConversationSkillsPanel.skillKey('beta')));
+      await tester.pumpAndSettle();
+      expect(fresh.lastExtras![SkillsBinding.keyIds], ['alpha']);
+      expect(old.getConversation('c1')!.extras[SkillsBinding.keyIds], ['beta']);
+      expect(assistants.getById(_assistantId)!.skillIds, ['alpha']);
+      expect(skills.enabledCalls, isEmpty);
+    },
+  );
 
   testWidgets(
     'follow-assistant with an explicit list writes assistant.skillIds',

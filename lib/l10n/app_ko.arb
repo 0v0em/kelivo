@@ -5863,5 +5863,14 @@
   "automaticToolsMode": "자동",
   "automaticToolsSearch": "웹 검색",
   "automaticToolsSelectedFiles": "선택한 파일 읽기",
-  "automaticToolsSelectedFilesHint": "모델이 필요할 때 이 메시지에 첨부한 파일을 읽습니다."
+  "automaticToolsSelectedFilesHint": "모델이 필요할 때 이 메시지에 첨부한 파일을 읽습니다.",
+  "ryanThinkingDepth": "사고 깊이",
+  "ryanConversationSettings": "대화 설정",
+  "ryanConversationInstructions": "이 대화의 지침",
+  "ryanInstructionTemplates": "지침 템플릿",
+  "ryanExtractImageText": "텍스트 추출",
+  "ryanAutomaticImageOcr": "채팅 이미지의 텍스트 자동 인식",
+  "ryanBubbleChatLayout": "말풍선 채팅",
+  "ryanBubbleChatDescription": "메시지 말풍선 옆에 아바타를 표시합니다.",
+  "ryanSkillUsed": "사용한 스킬: {name}"
 }

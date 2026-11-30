@@ -13,6 +13,7 @@ import 'dart:ui' as ui;
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/interactive_drawer.dart';
 import '../widgets/side_drawer.dart';
+import '../widgets/conversation_rename_dialog.dart';
 import '../widgets/conversation_title_builder.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../core/providers/user_provider.dart';
@@ -55,6 +56,8 @@ class HomeMobileScaffold extends StatelessWidget {
     required this.temporaryConversationEnabled,
     required this.onOpenSearchResult,
     this.appBarOverride,
+    this.onClosedSwipeRight,
+    this.onOpenConversationSettings,
     this.onOpenCreation,
     this.onOpenAppAssistant,
     this.onReturnToChat,
@@ -89,6 +92,8 @@ class HomeMobileScaffold extends StatelessWidget {
   )
   onOpenSearchResult;
   final PreferredSizeWidget? appBarOverride;
+  final VoidCallback? onClosedSwipeRight;
+  final VoidCallback? onOpenConversationSettings;
   final VoidCallback? onOpenCreation;
   final VoidCallback? onOpenAppAssistant;
   final VoidCallback? onReturnToChat;
@@ -103,6 +108,7 @@ class HomeMobileScaffold extends StatelessWidget {
     return InteractiveDrawer(
       controller: drawerController,
       side: DrawerSide.left,
+      onClosedSwipeRight: onClosedSwipeRight,
       drawerWidth:
           MediaQuery.sizeOf(context).width * (AppBrand.isVio ? .86 : .75),
       scrimColor: cs.onSurface,
@@ -166,25 +172,42 @@ class HomeMobileScaffold extends StatelessWidget {
         .useNewAssistantAvatarUx;
     final temporarySelected =
         canToggleTemporaryConversation && temporaryConversationEnabled;
-    final conversationTitle = !AppBrand.isVio
-        ? ConversationTitleBuilder(
-            conversationId: conversationId,
-            isTemporary: temporaryConversationEnabled,
-            builder: (context, title) => AnimatedTextSwap(
-              text: title,
-              style: TextStyle(
-                fontSize: isDesktopPlatform ? 14 : 16,
-                fontWeight: AppFontWeights.semibold,
-              ),
-            ),
-          )
-        : null;
+    final conversationTitle = ConversationTitleBuilder(
+      conversationId: conversationId,
+      isTemporary: temporaryConversationEnabled,
+      builder: (context, title) {
+        final label = AnimatedTextSwap(
+          text: title,
+          maxLines: AppBrand.isVio ? 1 : null,
+          overflow: AppBrand.isVio ? TextOverflow.ellipsis : null,
+          style: TextStyle(
+            fontSize: isDesktopPlatform ? 14 : 16,
+            fontWeight: AppFontWeights.semibold,
+          ),
+        );
+        final id = conversationId;
+        if (!AppBrand.isVio || id == null) return label;
+        return Tooltip(
+          message: onOpenConversationSettings == null
+              ? l10n.sideDrawerMenuRename
+              : l10n.ryanConversationSettings,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap:
+                onOpenConversationSettings ??
+                () => showConversationRenameDialog(context, id),
+            child: label,
+          ),
+        );
+      },
+    );
     Widget modelTitle(ModelDisplayInfo? preview) => AppBrand.isVio
         ? MobileModelTitle(
             model: preview == null ? modelDisplay : preview.modelDisplay,
             providerId: preview == null
                 ? providerName
                 : preview.providerKey ?? preview.providerName,
+            asCaption: true,
             onTap: onSelectModel,
           )
         : _buildModelCaption(
@@ -244,7 +267,7 @@ class HomeMobileScaffold extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (conversationTitle != null) conversationTitle,
+                conversationTitle,
                 if (creationDraft case final draft?)
                   ValueListenableBuilder<ChatCreationDraft>(
                     valueListenable: draft,

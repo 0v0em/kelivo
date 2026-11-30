@@ -19077,6 +19077,35 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get automaticToolsSelectedFilesHint => '模型需要时才读取随本条消息发送的文件。';
+
+  @override
+  String get ryanThinkingDepth => '思考深度';
+
+  @override
+  String get ryanConversationSettings => '对话设置';
+
+  @override
+  String get ryanConversationInstructions => '本对话指令';
+
+  @override
+  String get ryanInstructionTemplates => '指令模板';
+
+  @override
+  String get ryanExtractImageText => '提取文字';
+
+  @override
+  String get ryanAutomaticImageOcr => '自动识别聊天图片中的文字';
+
+  @override
+  String get ryanBubbleChatLayout => '气泡聊天';
+
+  @override
+  String get ryanBubbleChatDescription => '在消息气泡旁显示头像。';
+
+  @override
+  String ryanSkillUsed(String name) {
+    return '已用技能：$name';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -38152,6 +38181,35 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get automaticToolsSelectedFilesHint => '模型需要时才读取随本条消息发送的文件。';
+
+  @override
+  String get ryanThinkingDepth => '思考深度';
+
+  @override
+  String get ryanConversationSettings => '对话设置';
+
+  @override
+  String get ryanConversationInstructions => '本对话指令';
+
+  @override
+  String get ryanInstructionTemplates => '指令模板';
+
+  @override
+  String get ryanExtractImageText => '提取文字';
+
+  @override
+  String get ryanAutomaticImageOcr => '自动识别聊天图片中的文字';
+
+  @override
+  String get ryanBubbleChatLayout => '气泡聊天';
+
+  @override
+  String get ryanBubbleChatDescription => '在消息气泡旁显示头像。';
+
+  @override
+  String ryanSkillUsed(String name) {
+    return '已用技能：$name';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -57295,4 +57353,33 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get automaticToolsSelectedFilesHint => '模型需要時才讀取隨這則訊息傳送的檔案。';
+
+  @override
+  String get ryanThinkingDepth => '思考深度';
+
+  @override
+  String get ryanConversationSettings => '對話設定';
+
+  @override
+  String get ryanConversationInstructions => '本對話指令';
+
+  @override
+  String get ryanInstructionTemplates => '指令範本';
+
+  @override
+  String get ryanExtractImageText => '擷取文字';
+
+  @override
+  String get ryanAutomaticImageOcr => '自動辨識聊天圖片中的文字';
+
+  @override
+  String get ryanBubbleChatLayout => '氣泡聊天';
+
+  @override
+  String get ryanBubbleChatDescription => '在訊息氣泡旁顯示頭像。';
+
+  @override
+  String ryanSkillUsed(String name) {
+    return '已用技能：$name';
+  }
 }

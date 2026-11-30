@@ -1278,7 +1278,8 @@
   "deepseek-ai/deepseek-v4.1-flash-1017-maas": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -1356,7 +1357,8 @@
   "deepseek-v4-1-flash-1017": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -1369,7 +1371,8 @@
   "deepseek-v4-1-flash-260910": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -1382,7 +1385,8 @@
   "deepseek-v4-1-flash-261017": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -1395,7 +1399,8 @@
   "deepseek-v4-1-flash-economy-261017": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -1660,7 +1665,8 @@
   "deepseek/deepseek-v4.1-flash": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -1673,7 +1679,8 @@
   "deepseek/deepseek-v4.1-flash-1017": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -2395,7 +2402,8 @@
   "gemma-4-26b-a4b-it": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -2407,7 +2415,8 @@
   "gemma-4-31b-it": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -3084,7 +3093,8 @@
   "google/gemma-3-12b-it": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -3094,7 +3104,8 @@
   "google/gemma-3-27b-it": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -3104,7 +3115,8 @@
   "google/gemma-3-4b-it": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -3114,7 +3126,8 @@
   "google/gemma-4-26b-a4b-it": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -3126,7 +3139,8 @@
   "google/gemma-4-26b-a4b-it-maas": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -3138,7 +3152,8 @@
   "google/gemma-4-26b-a4b-it:free": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -3162,7 +3177,8 @@
   "google/gemma-4-31b-it": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -3174,7 +3190,8 @@
   "google/gemma-4-31b-it:free": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -6761,7 +6778,8 @@
   "qwen/qwen2.5-vl-72b-instruct": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -6901,7 +6919,8 @@
   "qwen/qwen3-vl-235b-a22b-instruct": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -6914,7 +6933,8 @@
   "qwen/qwen3-vl-30b-a3b-instruct": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -6927,7 +6947,8 @@
   "qwen/qwen3-vl-8b-instruct": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -7312,7 +7333,8 @@
   "qwen3-vl-30b-a3b": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"
@@ -7325,7 +7347,8 @@
   "qwen3-vl-plus": {
     "type": "chat",
     "input": [
-      "text"
+      "text",
+      "image"
     ],
     "output": [
       "text"

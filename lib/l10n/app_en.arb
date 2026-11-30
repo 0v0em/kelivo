@@ -26251,5 +26251,46 @@
   "automaticToolsSelectedFilesHint": "Let the model read the files attached to this message when it needs them.",
   "@automaticToolsSelectedFilesHint": {
     "description": "Help under the global selected-files tool switch explaining on-demand reading of current message attachments."
+  },
+  "ryanThinkingDepth": "Thinking depth",
+  "@ryanThinkingDepth": {
+    "description": "Ryan phone chat menu label that opens the supported model reasoning levels."
+  },
+  "ryanConversationSettings": "Conversation settings",
+  "@ryanConversationSettings": {
+    "description": "Ryan phone conversation settings menu opened by tapping the conversation title."
+  },
+  "ryanConversationInstructions": "Conversation instructions",
+  "@ryanConversationInstructions": {
+    "description": "Conversation settings entry for instructions that apply to this chat."
+  },
+  "ryanInstructionTemplates": "Instruction templates",
+  "@ryanInstructionTemplates": {
+    "description": "Ryan conversation settings action that opens the saved instruction template selector."
+  },
+  "ryanExtractImageText": "Extract text",
+  "@ryanExtractImageText": {
+    "description": "Explicit action under a draft image attachment that recognizes and inserts its text using the chosen OCR model."
+  },
+  "ryanAutomaticImageOcr": "Automatically recognize text in chat images",
+  "@ryanAutomaticImageOcr": {
+    "description": "The existing automatic OCR preference in Ryan model settings, separate from the per-image Extract text action."
+  },
+  "ryanBubbleChatLayout": "Bubble chat",
+  "@ryanBubbleChatLayout": {
+    "description": "Optional Ryan phone layout that renders both sides of the chat as bubbles with avatars."
+  },
+  "ryanBubbleChatDescription": "Show avatars beside message bubbles.",
+  "@ryanBubbleChatDescription": {
+    "description": "Subtitle of the optional Ryan conversation layout with avatars next to messages."
+  },
+  "ryanSkillUsed": "Skill used: {name}",
+  "@ryanSkillUsed": {
+    "description": "Small text on a Ryan reply indicating that the assistant successfully opened the selected skill instructions.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

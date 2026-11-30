@@ -5863,5 +5863,14 @@
   "automaticToolsMode": "3584d7f8b0bac09082ce4c26a034d54060ed46cf11625c6e38b20cd19b6929a2",
   "automaticToolsSearch": "31cff791891a43b9f4336728bc2492137b560841eb4fcb254670d3e8da1d3efb",
   "automaticToolsSelectedFiles": "03506fbae5037b58e24ca21f540b7a8fde537bda0755c368ad40f447bdd5d650",
-  "automaticToolsSelectedFilesHint": "81ff42d0d9238a023671763ca3de63d2c25015afa4bf569121ccaa109004b72d"
+  "automaticToolsSelectedFilesHint": "81ff42d0d9238a023671763ca3de63d2c25015afa4bf569121ccaa109004b72d",
+  "ryanThinkingDepth": "282dd8b403d179c38a75b4d481c332af45cf38892c7f8838a2a0c60b8dc31299",
+  "ryanConversationSettings": "902d11dbd82cacd09d87f4bae938852e5ebb58e4053a4805f4511d8beabb218e",
+  "ryanConversationInstructions": "9b3c0c004b3a6110e45c379096a9d21757732f1eeece813b55ac3a7dfbd305d9",
+  "ryanInstructionTemplates": "0ea66c831f175ba0d6f0cbdcd9517fb0f3695ba1547bba6c2bd2c3d72ea42189",
+  "ryanExtractImageText": "194e6a65ff99844dd16748db9d83a4d0ad0aa95b6c584354dcc74d401a0381a4",
+  "ryanAutomaticImageOcr": "2d6e36188bf8f56afe0f32019fa3e098b35831ecdabaa95c0920cf3a8fcf7009",
+  "ryanBubbleChatLayout": "c24872043eb62e1c3c0bde2bae16dcc65a3fecdf6685a6534e8592e86900dade",
+  "ryanBubbleChatDescription": "38b59af1461f08aa0c8067d4c1c6aa63a00e82b9ac740c8ecf0ce86a25344f81",
+  "ryanSkillUsed": "f12fa2317d45b1f3a884c09b79666323a462f438192eab0c4ed0091bb47d9f32"
 }

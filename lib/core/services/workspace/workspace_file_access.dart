@@ -14,11 +14,13 @@ class WorkspaceFileAccess {
     required this.permission,
     required this.arguments,
     this.skillsOnly = false,
+    this.canAccessSkill,
   });
   final WorkspacePaths paths;
   final ToolCallPermission permission;
   final Map<String, dynamic> arguments;
   final bool skillsOnly;
+  final bool Function(ResolvedPath path)? canAccessSkill;
   final _targets = <String, String>{};
 
   Future<ResolvedPath> resolve(
@@ -91,6 +93,15 @@ class WorkspaceFileAccess {
   }
 
   void _checkZones(ResolvedPath lexical, ResolvedPath real, bool write) {
+    final canAccess = canAccessSkill;
+    if (canAccess != null &&
+        ((lexical.zone == WorkspaceZone.skills && !canAccess(lexical)) ||
+            (real.zone == WorkspaceZone.skills && !canAccess(real)))) {
+      throw const ToolPermissionException(
+        'skill_disabled',
+        'This skill is not enabled for the current conversation',
+      );
+    }
     if (skillsOnly && real.zone != WorkspaceZone.skills) {
       throw const ToolPermissionException(
         'path_outside_skills',

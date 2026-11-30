@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart'
     show ValueListenable, compute, Uint8List;
 import 'package:intl/intl.dart';
 
+import '../../../core/app_brand.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/models/media_creation.dart';
 import '../../../l10n/app_localizations.dart';
@@ -58,6 +59,7 @@ class CreationWaitingCard extends StatefulWidget {
     this.showStatusLabel = true,
     this.ordinal = 0,
     this.gameSeed,
+    this.waitingPlaceholder,
     this.result,
     this.onGameHoldingChanged,
   });
@@ -69,6 +71,7 @@ class CreationWaitingCard extends StatefulWidget {
   final bool showStatusLabel;
   final int ordinal;
   final String? gameSeed;
+  final Widget? waitingPlaceholder;
   final Widget? result;
   final ValueChanged<bool>? onGameHoldingChanged;
 
@@ -93,7 +96,7 @@ class _CreationWaitingCardState extends State<CreationWaitingCard>
   Timer? _banner;
   CreationGame? _game;
   _GamePhase _phase = _GamePhase.waiting;
-  CreationWaitGame _gamePreference = CreationWaitGame.random;
+  CreationWaitGame _gamePreference = MediaCreationController.defaultWaitGame;
   Size _boardSize = Size.zero;
   Offset? _dragAnchor;
   bool _draggingPaddle = false;
@@ -297,6 +300,15 @@ class _CreationWaitingCardState extends State<CreationWaitingCard>
     _syncTicker();
   }
 
+  void _toggleGame() {
+    if (AppBrand.isVio && _game != null) {
+      _reset();
+      _focus.unfocus();
+    } else {
+      _activate();
+    }
+  }
+
   void _pause({bool rebuild = true, bool releaseFocus = false}) {
     if (releaseFocus && _focus.hasFocus) _focus.unfocus();
     if (_phase != _GamePhase.playing) return;
@@ -413,7 +425,7 @@ class _CreationWaitingCardState extends State<CreationWaitingCard>
           !HardwareKeyboard.instance.isControlPressed &&
           !HardwareKeyboard.instance.isMetaPressed &&
           !HardwareKeyboard.instance.isAltPressed &&
-          (_canStart ||
+          (!AppBrand.isVio && _canStart ||
               _phase == _GamePhase.paused ||
               _phase == _GamePhase.playing)) {
         _phase == _GamePhase.playing ? _pause() : _activate();
@@ -521,7 +533,8 @@ class _CreationWaitingCardState extends State<CreationWaitingCard>
     }
     _gamePreference = context
         .select<MediaCreationController?, CreationWaitGame>(
-          (controller) => controller?.waitGame ?? CreationWaitGame.random,
+          (controller) =>
+              controller?.waitGame ?? MediaCreationController.defaultWaitGame,
         );
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
@@ -550,10 +563,12 @@ class _CreationWaitingCardState extends State<CreationWaitingCard>
       onVisibilityChanged: _visibilityChanged,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Color.alphaBlend(
-            cs.onSurface.withValues(alpha: .06),
-            context.appColors.surfaceCard,
-          ),
+          color: widget.waitingPlaceholder != null
+              ? Colors.transparent
+              : Color.alphaBlend(
+                  cs.onSurface.withValues(alpha: .06),
+                  context.appColors.surfaceCard,
+                ),
           borderRadius: radius,
         ),
         child: ClipRRect(
@@ -611,7 +626,8 @@ class _CreationWaitingCardState extends State<CreationWaitingCard>
                     );
                   },
                 ),
-              if (started != null &&
+              if (widget.waitingPlaceholder == null &&
+                  started != null &&
                   widget.batch.status != GenerationStatus.queued)
                 PositionedDirectional(
                   end: 12,
@@ -746,13 +762,15 @@ class _CreationWaitingCardState extends State<CreationWaitingCard>
                 duration: animated
                     ? const Duration(milliseconds: 500)
                     : Duration.zero,
-                child: CreationDotField(
-                  progress: percent,
-                  paused: !animated || showGame,
-                  color: _preview == null
-                      ? null
-                      : Colors.white.withValues(alpha: .92),
-                ),
+                child:
+                    widget.waitingPlaceholder ??
+                    CreationDotField(
+                      progress: percent,
+                      paused: !animated || showGame,
+                      color: _preview == null
+                          ? null
+                          : Colors.white.withValues(alpha: .92),
+                    ),
               ),
               AnimatedOpacity(
                 opacity: showGame ? 1 : 0,
@@ -802,10 +820,12 @@ class _CreationWaitingCardState extends State<CreationWaitingCard>
               cursor: SystemMouseCursors.click,
               child: Semantics(
                 label: label,
-                button: game == null,
+                button: AppBrand.isVio || game == null,
                 onTap:
-                    _phase == _GamePhase.waiting || _phase == _GamePhase.paused
-                    ? _activate
+                    AppBrand.isVio ||
+                        _phase == _GamePhase.waiting ||
+                        _phase == _GamePhase.paused
+                    ? _toggleGame
                     : null,
                 child: RawGestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -820,7 +840,7 @@ class _CreationWaitingCardState extends State<CreationWaitingCard>
                             ..gestureSettings = const DeviceGestureSettings(
                               touchSlop: 12,
                             )
-                            ..onTap = _activate,
+                            ..onTap = _toggleGame,
                         ),
                     LongPressGestureRecognizer:
                         GestureRecognizerFactoryWithHandlers<
@@ -833,11 +853,13 @@ class _CreationWaitingCardState extends State<CreationWaitingCard>
                             recognizer.gestureSettings =
                                 const DeviceGestureSettings(touchSlop: 12);
                             recognizer.onLongPressStart = (details) {
+                              if (AppBrand.isVio) return;
                               _activate();
                               _beginDrag(details.localPosition);
                             };
-                            recognizer.onLongPressMoveUpdate = (details) =>
-                                _moveDrag(details.localPosition);
+                            recognizer.onLongPressMoveUpdate = AppBrand.isVio
+                                ? null
+                                : (details) => _moveDrag(details.localPosition);
                           },
                         ),
                     if (_phase == _GamePhase.playing)
@@ -899,7 +921,8 @@ class _WaitingGameCards {
   static void hover(_CreationWaitingCardState card) => _hovered = card;
 
   static KeyEventResult _space(KeyEvent event) {
-    if (event is! KeyDownEvent ||
+    if (AppBrand.isVio ||
+        event is! KeyDownEvent ||
         event.logicalKey != LogicalKeyboardKey.space) {
       return KeyEventResult.ignored;
     }

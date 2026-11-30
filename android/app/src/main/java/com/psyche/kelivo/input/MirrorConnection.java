@@ -223,10 +223,19 @@ public final class MirrorConnection extends BaseInputConnection {
       && super.setSelection(start, end));
   }
   @Override public boolean deleteSurroundingText(int before, int after) {
-    return edit(() -> super.deleteSurroundingText(before, after));
+    return edit(() -> (before > 0 && after == 0 && removeAttachmentOnEmptyBackspace())
+      || super.deleteSurroundingText(before, after));
   }
   @Override public boolean deleteSurroundingTextInCodePoints(int before, int after) {
-    return edit(() -> super.deleteSurroundingTextInCodePoints(before, after));
+    return edit(() -> (before > 0 && after == 0 && removeAttachmentOnEmptyBackspace())
+      || super.deleteSurroundingTextInCodePoints(before, after));
+  }
+
+  private boolean removeAttachmentOnEmptyBackspace() {
+    if (text.length() != 0 || interactionSink == null
+        || !ownerCommands.contains("removeAttachment")) return false;
+    ownerCommand("removeAttachment", null);
+    return true;
   }
   void retireInputHandles() {
     for(SessionInputConnection handle:new ArrayList<>(inputHandles)) handle.closeConnection();
@@ -370,7 +379,9 @@ public final class MirrorConnection extends BaseInputConnection {
       && !KeyEvent.isModifierKey(code)) return false;
     if (code == KeyEvent.KEYCODE_DEL || code == KeyEvent.KEYCODE_FORWARD_DEL) {
       if (event.getAction() != KeyEvent.ACTION_DOWN) return true;
-      return edit(() -> TextKeyListener.getInstance().onKeyDown(view, text, code, event));
+      return edit(() -> (code == KeyEvent.KEYCODE_DEL && !modifier
+        && event.getRepeatCount() == 0 && removeAttachmentOnEmptyBackspace())
+        || TextKeyListener.getInstance().onKeyDown(view, text, code, event));
     }
     if(KeyEvent.isModifierKey(code)) {
       return edit(() -> event.getAction()==KeyEvent.ACTION_DOWN

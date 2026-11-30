@@ -130,6 +130,7 @@ class _AutoFollowScrollPosition extends ScrollPositionWithSingleContext
   });
 
   final ChatAutoFollowScrollController controller;
+  bool _pinBottomForViewportShrink = false;
 
   bool get _bottomRequestActive =>
       controller._positionAtBottomDuringLayout &&
@@ -186,6 +187,20 @@ class _AutoFollowScrollPosition extends ScrollPositionWithSingleContext
   }
 
   @override
+  bool applyViewportDimension(double viewportDimension) {
+    if (hasViewportDimension && viewportDimension < this.viewportDimension) {
+      // Composer height can change without a window metrics event. Read the
+      // previous bottom before the shorter viewport computes its new extent.
+      _pinBottomForViewportShrink =
+          hasContentDimensions &&
+          extentAfter <= 1 &&
+          activity is IdleScrollActivity &&
+          userScrollDirection == ScrollDirection.idle;
+    }
+    return super.applyViewportDimension(viewportDimension);
+  }
+
+  @override
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
     final result = super.applyContentDimensions(
       minScrollExtent,
@@ -198,6 +213,7 @@ class _AutoFollowScrollPosition extends ScrollPositionWithSingleContext
     // "stuck / can't scroll up" feeling.
     final shouldPositionAtBottom =
         _bottomRequestActive ||
+        _pinBottomForViewportShrink ||
         (controller.shouldAutoFollow() &&
             userScrollDirection == ScrollDirection.idle);
     if (shouldPositionAtBottom) {
@@ -208,6 +224,7 @@ class _AutoFollowScrollPosition extends ScrollPositionWithSingleContext
         return false; // Force viewport re-layout with corrected position
       }
     }
+    _pinBottomForViewportShrink = false;
     if (controller._preserveDistanceFromEndDuringLayout &&
         userScrollDirection == ScrollDirection.idle) {
       clearScrollLayoutAnchor();
@@ -952,6 +969,7 @@ class ChatScrollController {
   Future<bool> jumpToPreviousQuestion({
     required List<dynamic> messages,
     required int Function(String id) indexOfId,
+    bool Function(int index)? isTurnAnchor,
   }) async {
     try {
       if (!_scrollController.hasClients || !_messageListController.isAttached) {
@@ -968,7 +986,10 @@ class ChatScrollController {
           ? cursorIndex
           : (_firstVisibleMessageBelowTopOverlay() ?? messages.length - 1);
 
-      final target = anchor - 1;
+      var target = anchor - 1;
+      while (target >= 0 && isTurnAnchor?.call(target) == false) {
+        target--;
+      }
       if (target < 0) {
         _lastJumpUserMessageId = null;
         return false;
@@ -986,6 +1007,7 @@ class ChatScrollController {
   Future<bool> jumpToNextQuestion({
     required List<dynamic> messages,
     required int Function(String id) indexOfId,
+    bool Function(int index)? isTurnAnchor,
   }) async {
     try {
       if (!_scrollController.hasClients || !_messageListController.isAttached) {
@@ -1002,7 +1024,10 @@ class ChatScrollController {
           ? cursorIndex
           : (_firstVisibleMessageBelowTopOverlay() ?? 0);
 
-      final target = anchor + 1;
+      var target = anchor + 1;
+      while (target < messages.length && isTurnAnchor?.call(target) == false) {
+        target++;
+      }
       if (target >= messages.length) {
         _lastJumpUserMessageId = null;
         return false;

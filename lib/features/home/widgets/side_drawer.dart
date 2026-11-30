@@ -7,10 +7,12 @@ import '../../../core/services/backup/backup_folder_access.dart';
 import '../../../core/services/backup/backup_secure_password_store.dart';
 import '../../backup/backup_restore_error_message.dart';
 import 'package:Kelivo/features/chat/widgets/tool_permission_widgets.dart';
+
+import 'conversation_rename_dialog.dart';
+import 'user_avatar_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform, listEquals;
-import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import '../../../icons/lucide_adapter.dart';
 import 'package:provider/provider.dart';
@@ -28,9 +30,7 @@ import '../../update/widgets/update_card.dart';
 import '../../../core/models/assistant.dart';
 import '../../chat/pages/chat_history_page.dart';
 import '../../../desktop/chat_history_dialog.dart';
-import 'package:flutter/services.dart';
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:intl/intl.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/snackbar.dart';
@@ -859,39 +859,8 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
     }
   }
 
-  Future<void> _renameChat(BuildContext context, ChatItem chat) async {
-    final controller = TextEditingController(text: chat.title);
-    final l10n = AppLocalizations.of(context)!;
-    final chatService = context.read<ChatService>();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text(l10n.sideDrawerMenuRename),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: InputDecoration(hintText: l10n.sideDrawerRenameHint),
-            onSubmitted: (_) => Navigator.of(ctx).pop(true),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(l10n.sideDrawerCancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(l10n.sideDrawerOK),
-            ),
-          ],
-        );
-      },
-    );
-    if (ok == true) {
-      if (!context.mounted) return;
-      await chatService.renameConversation(chat.id, controller.text.trim());
-    }
-  }
+  Future<void> _renameChat(BuildContext context, ChatItem chat) =>
+      showConversationRenameDialog(context, chat.id);
 
   Future<void> _regenerateTitle(
     BuildContext context,
@@ -2798,44 +2767,8 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
   }
 
   Future<void> _pickLocalImage(BuildContext context) async {
-    if (kIsWeb) {
+    if (!await pickUserAvatarImage(context) && context.mounted) {
       await _inputAvatarUrl(context);
-      return;
-    }
-    final userProvider = context.read<UserProvider>();
-    try {
-      final picker = ImagePicker();
-      final XFile? file = await picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1024,
-        imageQuality: 90,
-      );
-      if (!context.mounted) return;
-      if (file != null) {
-        await userProvider.setAvatarFilePath(file.path);
-        return;
-      }
-    } on PlatformException {
-      // Gracefully degrade when plugin channel isn't available or permission denied.
-      if (!context.mounted) return;
-      final l10n = AppLocalizations.of(context)!;
-      showAppSnackBar(
-        context,
-        message: l10n.sideDrawerGalleryOpenError,
-        type: NotificationType.error,
-      );
-      await _inputAvatarUrl(context);
-      return;
-    } catch (_) {
-      if (!context.mounted) return;
-      final l10n = AppLocalizations.of(context)!;
-      showAppSnackBar(
-        context,
-        message: l10n.sideDrawerGeneralImageError,
-        type: NotificationType.error,
-      );
-      await _inputAvatarUrl(context);
-      return;
     }
   }
 

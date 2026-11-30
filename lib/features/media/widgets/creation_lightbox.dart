@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
@@ -19,6 +20,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:super_clipboard/super_clipboard.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart' as drag;
 
+import '../../../core/app_brand.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/services/native_file_save.dart';
 import '../../../core/models/media_creation.dart';
@@ -360,15 +362,18 @@ class _CreationLightboxState extends State<_CreationLightbox> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _mobileAction(
-                          item.favorite
-                              ? LucideIcons.starOff
-                              : LucideIcons.star,
-                          item.favorite
-                              ? l10n.creationUnfavorite
-                              : l10n.creationFavorite,
-                          favorite,
-                        ),
+                        if (AppBrand.isVio)
+                          _mobileFavorite(item, l10n, favorite)
+                        else
+                          _mobileAction(
+                            item.favorite
+                                ? LucideIcons.starOff
+                                : LucideIcons.star,
+                            item.favorite
+                                ? l10n.creationUnfavorite
+                                : l10n.creationFavorite,
+                            favorite,
+                          ),
                         _mobileAction(
                           Lucide.Download,
                           item.mode == MediaMode.image
@@ -1066,6 +1071,30 @@ class _CreationLightboxState extends State<_CreationLightbox> {
       ),
     );
   }
+
+  Widget _mobileFavorite(
+    GenerationItemRow item,
+    AppLocalizations l10n,
+    VoidCallback onTap,
+  ) => Semantics(
+    selected: item.favorite,
+    child: IosIconButton(
+      icon: LucideIcons.heart400,
+      size: 21,
+      minSize: 44,
+      color: item.favorite ? const Color(0xffff829b) : Colors.white,
+      builder: item.favorite
+          ? (color) => SvgPicture.string(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5Z"/></svg>',
+              width: 21,
+              height: 21,
+              colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+            )
+          : null,
+      tooltip: item.favorite ? l10n.creationUnfavorite : l10n.creationFavorite,
+      onTap: onTap,
+    ),
+  );
 
   Widget _mobileAction(IconData icon, String label, VoidCallback onTap) =>
       Flexible(

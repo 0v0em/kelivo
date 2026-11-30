@@ -299,13 +299,14 @@ class OcrService {
     String? revisionId,
     OcrPrepareSession? session,
     String? requestId,
+    bool manual = false,
   }) async {
     if (imagePaths.isEmpty) return null;
 
     // Test doubles inject ocrExecutor and skip SettingsProvider wiring.
     if (ocrExecutor == null) {
       final settings = context.read<SettingsProvider>();
-      if (!(settings.ocrEnabled &&
+      if (!((manual || settings.ocrEnabled) &&
           settings.ocrModelProvider != null &&
           settings.ocrModelId != null)) {
         return null;

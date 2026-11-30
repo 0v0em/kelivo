@@ -24,11 +24,13 @@ Future<void> showConversationSkillsSheet(
   BuildContext context, {
   required String conversationId,
   required Assistant? assistant,
+  bool conversationOnly = false,
 }) {
   final l10n = AppLocalizations.of(context)!;
   final panel = ConversationSkillsPanel(
     conversationId: conversationId,
     assistant: assistant,
+    conversationOnly: conversationOnly,
   );
   if (useDesktopWorkspaceLayout(context)) {
     return showAppDialog<void>(
@@ -65,12 +67,14 @@ class ConversationSkillsPanel extends StatelessWidget {
     required this.assistant,
     this.compact = false,
     this.footerAction,
+    this.conversationOnly = false,
   });
 
   final String conversationId;
   final Assistant? assistant;
   final bool compact;
   final Widget? footerAction;
+  final bool conversationOnly;
 
   Widget _group({required List<Widget> children}) => compact
       ? Column(mainAxisSize: MainAxisSize.min, children: children)
@@ -189,7 +193,7 @@ class ConversationSkillsPanel extends StatelessWidget {
     final live = _liveAssistant(context);
     final binding = _binding(chat);
     final inherit = binding.skillIds == null;
-    final followGlobal = inherit && live?.skillIds == null;
+    final followGlobal = !conversationOnly && inherit && live?.skillIds == null;
     final listed = followGlobal
         ? skillsService.skills
         : [
@@ -278,6 +282,30 @@ class ConversationSkillsPanel extends StatelessWidget {
                   },
                   onChanged: (checked) {
                     final skillId = listed[i].record.id;
+                    if (conversationOnly) {
+                      unawaited(
+                        chat.updateConversationExtras(conversationId, (extras) {
+                          final current = SkillsBinding.fromExtras(
+                            extras,
+                          ).skillIds;
+                          final ids = {
+                            ...(current ??
+                                skillsService
+                                    .resolveForAssistant(live)
+                                    .map((skill) => skill.record.id)),
+                          };
+                          if (checked) {
+                            ids.add(skillId);
+                          } else {
+                            ids.remove(skillId);
+                          }
+                          return SkillsBinding(
+                            skillIds: ids.toList(),
+                          ).applyTo(extras);
+                        }),
+                      );
+                      return;
+                    }
                     if (followGlobal) {
                       unawaited(_writeGlobal(context, skillId, checked));
                       return;

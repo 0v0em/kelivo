@@ -19,6 +19,7 @@ typedef ModelListMetadata = ({
   int? contextWindow,
   int? maxOutput,
   ModelPricing? pricing,
+  bool? supportsImageInput,
   TokenDanceMediaProtocol? mediaProtocol,
   OpenRouterMediaModel? openRouterMedia,
 });
@@ -196,6 +197,8 @@ class ModelListMetadataCache extends ChangeNotifier {
                       'max_output': output,
                     if (entry.value?.pricing case final pricing?)
                       'cost': pricing.toJson(),
+                    if (entry.value?.supportsImageInput case final images?)
+                      'supports_image_in': images,
                     if (entry.value?.mediaProtocol case final protocol?)
                       'media_protocol': protocol.name,
                     if (entry.value?.openRouterMedia case final media?)
@@ -275,6 +278,7 @@ ModelListMetadata? parseModelListMetadata(
   final limit = row['limit'];
   final pricing = row['pricing'];
   final cost = row['cost'];
+  final supportsImageInput = _reportedImageInput(row);
   final contextWindow =
       parseModelListTokenLimit(row['context_length']) ??
       parseModelListTokenLimit(row['context_window']) ??
@@ -314,6 +318,7 @@ ModelListMetadata? parseModelListMetadata(
       maxOutput == null &&
       inputPrice == null &&
       outputPrice == null &&
+      supportsImageInput == null &&
       advertisedProtocol == null &&
       openRouterMedia == null) {
     return null;
@@ -323,10 +328,29 @@ ModelListMetadata? parseModelListMetadata(
     openRouterMedia: openRouterMedia,
     contextWindow: contextWindow,
     maxOutput: maxOutput,
+    supportsImageInput: supportsImageInput,
     pricing: inputPrice != null || outputPrice != null
         ? ModelPricing(input: inputPrice, output: outputPrice)
         : null,
   );
+}
+
+bool? _reportedImageInput(Map row) {
+  final architecture = row['architecture'];
+  final modalities = row['modalities'];
+  final input =
+      row['input_modalities'] ??
+      (architecture is Map ? architecture['input_modalities'] : null) ??
+      (modalities is Map ? modalities['input'] : null);
+  if (input is List) {
+    final modes = input.whereType<String>().map((mode) => mode.toLowerCase());
+    if (modes.contains('image')) return true;
+    if (modes.any((mode) => Modality.values.asNameMap().containsKey(mode))) {
+      return false;
+    }
+  }
+  final explicit = row['supports_image_in'];
+  return explicit is bool ? explicit : null;
 }
 
 int? parseModelListTokenLimit(Object? value) {

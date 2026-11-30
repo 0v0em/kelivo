@@ -1906,9 +1906,10 @@ class HomeViewModel extends ChangeNotifier {
   }) async {
     final convo = _chatService.getConversation(conversationId);
     if (convo == null) return;
+    final startingTitle = convo.title;
     if (!force &&
-        convo.title.isNotEmpty &&
-        convo.title != getTitleForLocale(_contextProvider)) {
+        startingTitle.isNotEmpty &&
+        startingTitle != getTitleForLocale(_contextProvider)) {
       return;
     }
 
@@ -1956,6 +1957,10 @@ class HomeViewModel extends ChangeNotifier {
         skipImageParsing: true,
       )).trim();
       if (title.isNotEmpty) {
+        if (_chatService.getConversation(conversationId)?.title !=
+            startingTitle) {
+          return;
+        }
         await _chatService.renameConversation(convo.id, title);
         if (currentConversation?.id == convo.id) {
           _chatController.updateCurrentConversation(

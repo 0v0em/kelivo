@@ -20636,4 +20636,35 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get automaticToolsSelectedFilesHint =>
       'Модель читает файлы, прикреплённые к этому сообщению, когда они нужны.';
+
+  @override
+  String get ryanThinkingDepth => 'Глубина рассуждения';
+
+  @override
+  String get ryanConversationSettings => 'Настройки диалога';
+
+  @override
+  String get ryanConversationInstructions => 'Инструкции для этого диалога';
+
+  @override
+  String get ryanInstructionTemplates => 'Шаблоны инструкций';
+
+  @override
+  String get ryanExtractImageText => 'Извлечь текст';
+
+  @override
+  String get ryanAutomaticImageOcr =>
+      'Автоматически распознавать текст на изображениях в чате';
+
+  @override
+  String get ryanBubbleChatLayout => 'Чат с пузырями';
+
+  @override
+  String get ryanBubbleChatDescription =>
+      'Показывать аватары рядом с сообщениями.';
+
+  @override
+  String ryanSkillUsed(String name) {
+    return 'Использован навык: $name';
+  }
 }

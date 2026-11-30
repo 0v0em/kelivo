@@ -111,4 +111,40 @@ body
     }, toolCallId: 'nolock');
     expect(extrasCalls, 0);
   });
+
+  test(
+    'disabling a skill blocks subsequent reads in an existing context',
+    () async {
+      final ctx = context();
+      var allowed = true;
+      final used = <String>[];
+      final service = WorkspaceToolsService(
+        isSkillAllowed: (skill, conversation, _) =>
+            allowed && conversation == 'conv-1' && skill == 'pdf-tools',
+        onSkillRead: (id) async => used.add(id),
+      );
+      const args = {'path': '/skills/pdf-tools/SKILL.md'};
+      final result = ClientToolResult.fromHandler(
+        await service.handle(ctx, 'read_file', args, toolCallId: 'first'),
+      );
+      expect(result.content, contains('body'));
+      expect(
+        WorkspaceToolMetadata.skillIdFromRead(
+          result.metadata,
+          entrypointOnly: true,
+        ),
+        'pdf-tools',
+      );
+      expect(used, ['pdf-tools']);
+
+      allowed = false;
+      final denied = ClientToolResult.fromHandler(
+        await service.handle(ctx, 'read_file', args, toolCallId: 'second'),
+      );
+      expect(jsonOf(denied)['error'], 'skill_disabled');
+      expect(denied.content, isNot(contains('body')));
+      expect(WorkspaceToolMetadata.skillIdFromRead(denied.metadata), isNull);
+      expect(used, ['pdf-tools']);
+    },
+  );
 }

@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/conversation.dart';
 import '../../../core/models/conversation_automatic_tools.dart';
+import '../../../core/models/skills_binding.dart';
 import '../../../core/models/reasoning_request.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/environment_provider.dart';
@@ -45,6 +46,7 @@ import '../../../core/services/workspace/tool_run_registry.dart';
 import '../../../core/services/workspace/workspace_runtime.dart';
 import '../../../core/services/workspace/workspace_tools_service.dart';
 import '../../../core/providers/workspace_provider.dart';
+import '../../../utils/platform_utils.dart';
 import 'ask_user_interaction_service.dart';
 import 'built_in_tool_names.dart';
 import 'local_tools_service.dart';
@@ -93,6 +95,33 @@ class ToolHandlerService {
       );
 
   WorkspaceToolsService _workspaceTools() {
+    final ryanMobile = AppBrand.isVio && PlatformUtils.isMobileTarget;
+    bool skillAllowed(
+      String skillId,
+      String? conversationId,
+      String? assistantId,
+    ) {
+      final chat = contextProvider.read<ChatService>();
+      final conversation = conversationId == null
+          ? null
+          : chat.getConversation(conversationId);
+      if (conversationId != null && conversation == null) return false;
+      final assistants = contextProvider.read<AssistantProvider>();
+      final skills = contextProvider.read<SkillsService?>();
+      final owner = conversation?.assistantId ?? assistantId;
+      final assistant = owner == null ? null : assistants.getById(owner);
+      if (owner != null && assistant == null) return false;
+      return skills
+              ?.resolveForAssistant(
+                assistant,
+                conversationOverride: conversation == null
+                    ? null
+                    : SkillsBinding.fromExtras(conversation.extras).skillIds,
+              )
+              .any((skill) => skill.record.id == skillId) ??
+          false;
+    }
+
     try {
       final chat = contextProvider.read<ChatService>();
       final workspaces = contextProvider.read<WorkspaceProvider>();
@@ -105,6 +134,7 @@ class ToolHandlerService {
         permissionChanges: chat,
         touchLastUsed: workspaces.touchLastUsed,
         onSkillRead: skills?.incrementUseCount,
+        isSkillAllowed: ryanMobile ? skillAllowed : null,
         refreshSkills: skills?.rescan,
         isLinkedSkillEntrypoint: skills?.isLinkedEntrypointTarget,
         loadEnvironment: contextProvider
@@ -114,7 +144,9 @@ class ToolHandlerService {
             workspaces.byId(id)?.isToolEnabled(name) ?? false,
       );
     } catch (_) {
-      return WorkspaceToolsService();
+      return WorkspaceToolsService(
+        isSkillAllowed: ryanMobile ? skillAllowed : null,
+      );
     }
   }
 

@@ -20395,4 +20395,35 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get automaticToolsSelectedFilesHint =>
       'Model, gerektiğinde bu mesaja eklenen dosyaları okur.';
+
+  @override
+  String get ryanThinkingDepth => 'Düşünme derinliği';
+
+  @override
+  String get ryanConversationSettings => 'Sohbet ayarları';
+
+  @override
+  String get ryanConversationInstructions => 'Bu sohbete özel talimatlar';
+
+  @override
+  String get ryanInstructionTemplates => 'Talimat şablonları';
+
+  @override
+  String get ryanExtractImageText => 'Metni çıkar';
+
+  @override
+  String get ryanAutomaticImageOcr =>
+      'Sohbetteki görsellerin metnini otomatik tanı';
+
+  @override
+  String get ryanBubbleChatLayout => 'Baloncuklu sohbet';
+
+  @override
+  String get ryanBubbleChatDescription =>
+      'Mesaj baloncuklarının yanında avatarları göster.';
+
+  @override
+  String ryanSkillUsed(String name) {
+    return 'Kullanılan beceri: $name';
+  }
 }

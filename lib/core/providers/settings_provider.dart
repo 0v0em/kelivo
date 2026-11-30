@@ -412,6 +412,7 @@ class SettingsProvider extends ChangeNotifier {
       'display_show_assistant_body_bubble_v1';
   static const String _displayAssistantBubbleFitContentKey =
       'display_assistant_bubble_fit_content_v1';
+  static const String _ryanBubbleChatKey = 'ryan_bubble_chat_v1';
   static const String _displayAssistantBubbleSplitParagraphsKey =
       'display_assistant_bubble_split_paragraphs_v1';
   static const String _displayChatMessageBackgroundStyleKey =
@@ -635,6 +636,8 @@ class SettingsProvider extends ChangeNotifier {
   bool _assistantBubbleFitContent = false;
   bool get assistantBubbleFitContent =>
       assistantBubbleLayoutEnabled && _assistantBubbleFitContent;
+  bool _ryanBubbleChat = false;
+  bool get ryanBubbleChat => AppBrand.isVio && _ryanBubbleChat;
 
   // When on, blank lines split assistant text into one bubble per paragraph.
   bool _assistantBubbleSplitParagraphs = false;
@@ -1370,6 +1373,7 @@ class SettingsProvider extends ChangeNotifier {
         prefs.getBool(_displayShowAssistantBodyBubbleKey) ?? true;
     _assistantBubbleFitContent =
         prefs.getBool(_displayAssistantBubbleFitContentKey) ?? false;
+    _ryanBubbleChat = prefs.getBool(_ryanBubbleChatKey) ?? false;
     _assistantBubbleSplitParagraphs =
         prefs.getBool(_displayAssistantBubbleSplitParagraphsKey) ?? false;
     // display: markdown/math rendering
@@ -3234,6 +3238,13 @@ class SettingsProvider extends ChangeNotifier {
     _assistantBubbleFitContent = v;
     notifyListeners();
     await _preferences.setBool(_displayAssistantBubbleFitContentKey, v);
+  }
+
+  Future<void> setRyanBubbleChat(bool value) async {
+    if (_ryanBubbleChat == value) return;
+    _ryanBubbleChat = value;
+    notifyListeners();
+    await _preferences.setBool(_ryanBubbleChatKey, value);
   }
 
   Future<void> setAssistantBubbleSplitParagraphs(bool v) async {
@@ -7100,6 +7111,7 @@ Requirements:
     copy._useLayeredSheetTiles = _useLayeredSheetTiles;
     copy._showAssistantBodyBubble = _showAssistantBodyBubble;
     copy._assistantBubbleFitContent = _assistantBubbleFitContent;
+    copy._ryanBubbleChat = _ryanBubbleChat;
     copy._assistantBubbleSplitParagraphs = _assistantBubbleSplitParagraphs;
     copy._chatMessageBackgroundStyle = _chatMessageBackgroundStyle;
     copy._chatBubbleStyleOverrides = _chatBubbleStyleOverrides;

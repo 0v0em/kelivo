@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:Kelivo/features/home/controllers/scroll_controller.dart';
 import 'package:Kelivo/features/home/widgets/chat_input_overlay_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -138,6 +139,82 @@ void main() {
     await tester.dragFrom(const Offset(2, 795), const Offset(0, -120));
     await tester.pumpAndSettle();
     expect(controller.offset, greaterThan(200));
+  }, variant: mobilePlatforms);
+
+  testWidgets('手机键盘和展开的输入框给消息列表留出独立空间', (tester) async {
+    configureView(tester);
+    final controller = ChatAutoFollowScrollController();
+    final composerHeight = ValueNotifier(56.0);
+    addTearDown(controller.dispose);
+    addTearDown(composerHeight.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChatInputOverlayLayout(
+            topInset: 100,
+            reserveComposerSpace: true,
+            content: SuperListView.builder(
+              controller: controller,
+              padding: const EdgeInsets.only(top: 108, bottom: 16),
+              itemCount: 40,
+              itemBuilder: (_, index) =>
+                  SizedBox(height: 80, child: Text('Message $index')),
+            ),
+            bottomOverlay: ValueListenableBuilder<double>(
+              valueListenable: composerHeight,
+              builder: (_, height, _) => SafeArea(
+                key: inputKey,
+                top: false,
+                child: SizedBox(width: 200, height: height),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final list = find.byType(SuperListView);
+    final input = find.byKey(inputKey);
+    void expectLatestAboveInput() {
+      expect(controller.position.extentAfter, lessThan(1));
+      expect(tester.getBottomLeft(list).dy, tester.getTopLeft(input).dy);
+      expect(
+        tester.getRect(find.text('Message 39')).bottom,
+        lessThan(tester.getTopLeft(input).dy),
+      );
+    }
+
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expectLatestAboveInput();
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    tester.view.padding = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(input).dy, 500);
+    expectLatestAboveInput();
+
+    final compactViewportHeight = tester.getSize(list).height;
+    composerHeight.value = 999;
+    await tester.pumpAndSettle();
+    expect(tester.getSize(list).height, lessThan(compactViewportHeight));
+    expect(tester.getSize(list).height, greaterThanOrEqualTo(196));
+    expectLatestAboveInput();
+
+    // Growing the composer leaves an older message at the same reading offset.
+    composerHeight.value = 56;
+    await tester.pumpAndSettle();
+    controller.jumpTo(1200);
+    await tester.pumpAndSettle();
+    final message = find.text('Message 15');
+    final position = tester.getTopLeft(message);
+    final readingOffset = controller.offset;
+    composerHeight.value = 180;
+    await tester.pumpAndSettle();
+    expect(controller.offset, readingOffset);
+    expect(tester.getTopLeft(message), position);
+    expect(tester.getBottomLeft(list).dy, tester.getTopLeft(input).dy);
   }, variant: mobilePlatforms);
 
   testWidgets('消息画布铺到系统状态栏后方，底部覆盖层贴住底部', (tester) async {

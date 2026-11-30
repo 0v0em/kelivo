@@ -10,6 +10,9 @@ import 'package:Kelivo/core/models/assistant.dart';
 import 'package:Kelivo/core/models/conversation.dart';
 import 'package:Kelivo/core/models/conversation_automatic_tools.dart';
 import 'package:Kelivo/core/models/conversation_mcp_settings.dart';
+import 'package:Kelivo/core/models/skills_binding.dart';
+import 'package:Kelivo/core/services/skills/skills_service.dart';
+import '../../../utils/platform_utils.dart';
 import '../utils/ensure_conversation.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/mcp_provider.dart';
@@ -25,6 +28,7 @@ import 'package:Kelivo/features/home/services/local_tools_service.dart';
 import 'package:Kelivo/features/home/services/tool_handler_service.dart';
 import 'package:Kelivo/features/home/utils/model_display_helper.dart';
 import 'package:Kelivo/features/workspace/widgets/workspace_section.dart';
+import 'package:Kelivo/features/workspace/widgets/skills/conversation_skills_sheet.dart';
 import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:Kelivo/shared/widgets/ios_switch.dart';
@@ -86,6 +90,7 @@ class ChatToolsSheet extends StatefulWidget {
 
   static const Key localGroupKey = ValueKey<String>('chat-tools-group-local');
   static const Key mcpGroupKey = ValueKey<String>('chat-tools-group-mcp');
+  static const Key skillsKey = ValueKey<String>('chat-tools-skills');
   static const Key workspaceGroupKey = ValueKey<String>(
     'chat-tools-group-workspace',
   );
@@ -117,6 +122,48 @@ class _ChatToolsSheetState extends State<ChatToolsSheet> {
   late final Set<_ToolsGroupId> _expanded = _readExpanded();
   String? _automaticConversationId;
   bool _savingAutomaticTools = false;
+
+  Widget _skills(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final id = _automaticConversationId ?? widget.conversationId;
+    final assistant = context.watch<AssistantProvider>().getById(
+      widget.assistantId,
+    );
+    final conversation = id == null
+        ? null
+        : context.watch<ChatService>().getConversation(id);
+    final active = context.watch<SkillsService?>()?.resolveForAssistant(
+      assistant,
+      conversationOverride: conversation == null
+          ? null
+          : SkillsBinding.fromExtras(conversation.extras).skillIds,
+    );
+    return ToolsSheetRow(
+      key: ChatToolsSheet.skillsKey,
+      icon: Lucide.WandSparkles,
+      label: l10n.workspaceEntrySessionSkills,
+      trailing: active != null && active.isNotEmpty
+          ? Text(active.length.toString())
+          : ToolsSheetRow.chevron(context),
+      onTap: () async {
+        final conversationId = await ensureConversationId(
+          context,
+          conversationId: id,
+          assistantId: widget.assistantId,
+        );
+        if (!context.mounted || conversationId == null) return;
+        if (_automaticConversationId == null && widget.conversationId == null) {
+          setState(() => _automaticConversationId = conversationId);
+        }
+        await showConversationSkillsSheet(
+          context,
+          conversationId: conversationId,
+          assistant: assistant,
+          conversationOnly: true,
+        );
+      },
+    );
+  }
 
   Future<void> _setToolPaused(AutomaticChatTool tool, bool paused) async {
     if (_savingAutomaticTools) return;
@@ -298,6 +345,8 @@ class _ChatToolsSheetState extends State<ChatToolsSheet> {
                         slivers: [
                           if (AppBrand.isVio)
                             SliverToBoxAdapter(child: _automaticTools(context)),
+                          if (AppBrand.isVio && PlatformUtils.isMobileTarget)
+                            SliverToBoxAdapter(child: _skills(context)),
                           SliverToBoxAdapter(
                             child: _LocalToolsGroup(
                               assistantId: widget.assistantId,
@@ -578,6 +627,8 @@ class _McpGroup extends StatelessWidget {
     if (assistant == null) return const SliverToBoxAdapter();
     final conversationScoped =
         assistant.allowConversationMcp && conversationId != null;
+    final canEdit =
+        conversationScoped || !AppBrand.isVio || !PlatformUtils.isMobileTarget;
     final conversation = conversationId != null
         ? context.select<ChatService?, Conversation?>(
             (chat) => chat?.getConversation(conversationId!),
@@ -640,6 +691,8 @@ class _McpGroup extends StatelessWidget {
             help: l10n.featureHelpMcp,
             summary: conversationScoped
                 ? '${inherited ? l10n.mcpSelectionInherited : l10n.mcpSelectionCustom} · $selectedCount/${servers.length}'
+                : !canEdit
+                ? '${l10n.mcpSelectionInherited} · $selectedCount/${servers.length}'
                 : '$selectedCount/${servers.length}',
             expanded: expanded,
             onToggle: onToggle,
@@ -753,14 +806,21 @@ class _McpGroup extends StatelessWidget {
                           : scope != null && status != McpStatus.connected
                           ? null
                           : '${tools.where((tool) => tool.enabled).length}/${tools.length}',
-                      onTap: () => unawaited(
-                        setSelected(server.id, !selected.contains(server.id)),
-                      ),
+                      onTap: !canEdit
+                          ? null
+                          : () => unawaited(
+                              setSelected(
+                                server.id,
+                                !selected.contains(server.id),
+                              ),
+                            ),
                       trailing: IosSwitch(
                         value: selected.contains(server.id),
                         semanticLabel: server.name,
-                        onChanged: (value) =>
-                            unawaited(setSelected(server.id, value)),
+                        onChanged: !canEdit
+                            ? null
+                            : (value) =>
+                                  unawaited(setSelected(server.id, value)),
                       ),
                     ),
                     McpToolConnectionStatus(serverId: server.id, scope: scope),

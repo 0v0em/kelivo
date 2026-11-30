@@ -23,10 +23,12 @@ class InstructionInjectionSheet extends StatelessWidget {
     super.key,
     required this.assistantId,
     this.conversationId,
+    this.title,
   });
 
   final String? assistantId;
   final String? conversationId;
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +71,7 @@ class InstructionInjectionSheet extends StatelessWidget {
           return Column(
             children: [
               _SheetTopBar(
-                title: l10n.instructionInjectionTitle,
+                title: title ?? l10n.instructionInjectionTitle,
                 onBack: () => Navigator.of(ctx).maybePop(),
               ),
               Expanded(
@@ -405,6 +407,7 @@ Future<void> showInstructionInjectionSheet(
   BuildContext context, {
   required String? assistantId,
   String? conversationId,
+  String? title,
 }) async {
   await showModalBottomSheet<void>(
     context: context,
@@ -417,6 +420,7 @@ Future<void> showInstructionInjectionSheet(
       return InstructionInjectionSheet(
         assistantId: assistantId,
         conversationId: conversationId,
+        title: title,
       );
     },
   );

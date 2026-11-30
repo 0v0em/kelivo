@@ -232,6 +232,15 @@ class ModelDefaultsGuesser {
   static bool isTextToImageRoute(String modelId) =>
       _matches(_normalizeGuesserId(modelId), r'(?:^|[/-])text-to-image$');
 
+  // These model families document image input, including the API aliases.
+  static bool hasVerifiedImageInput(String modelId) => _matches(
+    _normalizeGuesserId(modelId),
+    r'(^|[/_:@])(?:deepseek-v4[.-]1-flash|'
+    r'qwen-?(?:2(?:[.-]5)?|3)-vl|'
+    r'gemma-3-(?:4|12|27)b|gemma-4-(?:e[24]b|12b|26b|31b)|'
+    r'grok-4(?:[.-]7|(?:[.-]1)?-fast))(?:$|[/_:@.-])',
+  );
+
   static ModelGuess guess(String modelId, {ModelSpec? base}) {
     final spec = base ?? ModelSpec(id: modelId, displayName: modelId);
     final id = _normalizeGuesserId(modelId);
@@ -467,6 +476,7 @@ class ModelDefaultsGuesser {
             _isKimiCode(id) ||
             _isQwenVisionModel(id) ||
             _isGlmVisionModel(id) ||
+            hasVerifiedImageInput(id) ||
             _isDeepSeekVisionModel(id),
         apply: (draft) {
           if (!draft.input.contains(Modality.image)) {

@@ -42,6 +42,7 @@ import '../../../core/services/search/search_tool_service.dart';
 import '../../../core/services/skills/skills_service.dart';
 import '../../../core/services/workspace/workspace_runtime.dart';
 import '../../../core/services/workspace/workspace_tools_service.dart';
+import '../../../utils/platform_utils.dart';
 import '../../../core/providers/instruction_injection_provider.dart';
 import '../../../core/providers/world_book_provider.dart';
 import '../../../core/services/api/builtin_tools.dart';
@@ -2351,6 +2352,17 @@ class MessageBuilderService {
         assistant,
         conversationOverride: override,
       );
+      if (AppBrand.isVio && PlatformUtils.isMobileTarget) {
+        final enabled = {for (final skill in skills) skill.record.id};
+        for (final message in apiMessages) {
+          if (message['role'] != 'tool') continue;
+          final id = WorkspaceToolMetadata.skillIdFromRead(message['metadata']);
+          if (id != null && !enabled.contains(id)) {
+            message['content'] =
+                'This skill is disabled for the current conversation.';
+          }
+        }
+      }
       if (skills.isEmpty) return false;
       final skillsModelRoot =
           workspaceContext?.paths.modelSkillsDir ?? '/skills';

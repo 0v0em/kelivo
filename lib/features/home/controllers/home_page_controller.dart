@@ -895,6 +895,9 @@ class HomePageController extends ChangeNotifier {
     Haptics.light();
   }
 
+  Future<String?> extractImageText(String path) =>
+      _ocrService.getOcrTextForImages([path], _context, manual: true);
+
   void _initializeServices() {
     _ocrService = OcrService(
       resolveContentHashes: (paths) =>
@@ -4181,24 +4184,45 @@ class HomePageController extends ChangeNotifier {
   Future<void> jumpToPreviousQuestion() =>
       _jumpToAdjacentMessage(previous: true);
 
-  void scrollToSourceRect(Rect rect) =>
-      _scrollCtrl.scrollToSourceRect(rect, bottomInset: inputBarHeight);
+  void scrollToSourceRect(Rect rect, {bool composerOverlaysTimeline = true}) =>
+      _scrollCtrl.scrollToSourceRect(
+        rect,
+        bottomInset: composerOverlaysTimeline ? inputBarHeight : 0,
+      );
 
   Future<void> jumpToNextQuestion() => _jumpToAdjacentMessage(previous: false);
 
   Future<void> _jumpToAdjacentMessage({required bool previous}) async {
-    final moved = await (previous
-        ? _scrollCtrl.jumpToPreviousQuestion(
-            messages: _chatController.collapsedMessages,
-            indexOfId: (id) => _chatController.indexOfCollapsedMessageId(id),
-          )
-        : _scrollCtrl.jumpToNextQuestion(
-            messages: _chatController.collapsedMessages,
-            indexOfId: (id) => _chatController.indexOfCollapsedMessageId(id),
-          ));
+    final moved = await _jumpInVisibleWindow(previous: previous);
     if (!moved) {
       await _jumpToAdjacentMessageOutsideWindow(previous: previous);
     }
+  }
+
+  Future<bool> _jumpInVisibleWindow({required bool previous}) {
+    final messages = _chatController.collapsedMessages;
+    final ryanMobile = AppBrand.isVio && PlatformUtils.isMobileTarget;
+    final turnAnchors = <int>{};
+    if (ryanMobile) {
+      var hasReply = false;
+      for (final (index, message) in messages.indexed) {
+        if (message.role == 'user') {
+          turnAnchors.add(index);
+          hasReply = false;
+        } else if (message.role == 'assistant' && !hasReply) {
+          turnAnchors.add(index);
+          hasReply = true;
+        }
+      }
+    }
+    final jump = previous
+        ? _scrollCtrl.jumpToPreviousQuestion
+        : _scrollCtrl.jumpToNextQuestion;
+    return jump(
+      messages: messages,
+      indexOfId: _chatController.indexOfCollapsedMessageId,
+      isTurnAnchor: ryanMobile ? turnAnchors.contains : null,
+    );
   }
 
   Future<void> _jumpToAdjacentMessageOutsideWindow({
@@ -4227,15 +4251,7 @@ class HomePageController extends ChangeNotifier {
     final step = previous ? -1 : 1;
     final target = boundary + step;
     if (target >= 0 && target < updatedWindow.length) {
-      await (previous
-          ? _scrollCtrl.jumpToPreviousQuestion(
-              messages: updatedWindow,
-              indexOfId: (id) => _chatController.indexOfCollapsedMessageId(id),
-            )
-          : _scrollCtrl.jumpToNextQuestion(
-              messages: updatedWindow,
-              indexOfId: (id) => _chatController.indexOfCollapsedMessageId(id),
-            ));
+      await _jumpInVisibleWindow(previous: previous);
       return;
     }
     if (previous) {

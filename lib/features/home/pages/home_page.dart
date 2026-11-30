@@ -14,6 +14,7 @@ import '../../chat/services/conversation_find_service.dart';
 import '../../chat/services/conversation_find_worker.dart';
 import '../../chat/widgets/conversation_find_bar.dart';
 import '../../../shared/widgets/app_selection_area.dart';
+import '../../../shared/widgets/action_sheet.dart';
 import '../../../shared/widgets/source_rect_scroll.dart';
 import '../../../shared/markdown/kelivo_markdown_extensions.dart';
 import 'package:Kelivo/features/intelligent_ui/host/ui_search_navigation.dart';
@@ -64,6 +65,7 @@ import '../../../core/models/chat_input_data.dart';
 import '../../../core/models/compress_context_options.dart';
 import '../../../core/services/android_process_text.dart';
 import '../../../core/services/incoming_share_service.dart';
+import '../../../core/services/mobile_background.dart';
 import '../../../utils/platform_utils.dart';
 import '../../../desktop/search_provider_popover.dart';
 import '../../../desktop/reasoning_level_popover.dart';
@@ -85,6 +87,8 @@ import '../../search/widgets/search_settings_sheet.dart';
 import '../../chat/widgets/frosted/chat_frosted_backdrop.dart';
 import '../../chat/widgets/chat_assistant_background.dart';
 import '../../model/widgets/model_select_sheet.dart';
+import '../../model/pages/default_model_page.dart';
+import '../../model/utils/ocr_model_capability.dart';
 import '../../mcp/pages/mcp_page.dart';
 import '../../provider/pages/providers_page.dart';
 import '../../quick_phrase/pages/quick_phrases_page.dart';
@@ -100,6 +104,8 @@ import '../widgets/scroll_nav_buttons.dart';
 import '../widgets/message_list_view.dart';
 import '../widgets/chat_input_section.dart';
 import '../widgets/conversation_system_prompt_button.dart';
+import '../widgets/conversation_system_prompt_editor.dart';
+import '../widgets/conversation_rename_dialog.dart';
 import '../widgets/chat_input_overlay_layout.dart';
 import '../widgets/chat_selection_app_bar.dart';
 import '../widgets/chat_selection_action_bar.dart';
@@ -226,6 +232,8 @@ class _HomePageState extends State<HomePage>
   late final Future<void> _chatReady;
   bool _readingIncomingShares = false;
   bool _incomingShareChanged = false;
+  bool _batteryOptimizationPromptShown = false;
+  bool _checkingBatteryOptimization = false;
 
   // ============================================================================
   // Page Controller (manages all business logic and state)
@@ -358,7 +366,7 @@ class _HomePageState extends State<HomePage>
         }
         return scrollToSourceGeometry(
           locate: () => _quoteInteractions.findRect(hit),
-          scrollToRect: _controller.scrollToSourceRect,
+          scrollToRect: _scrollToSourceRect,
           isCurrent: isCurrent,
           waitForMount: waitForMount,
         );
@@ -427,6 +435,7 @@ class _HomePageState extends State<HomePage>
   }
 
   void _closeConversationFind() {
+    if (!_find.opened) return;
     _find.close();
     if (!PlatformUtils.isDesktop) setState(() {});
     _controller.uiSearchNavigation.clear();
@@ -542,7 +551,7 @@ class _HomePageState extends State<HomePage>
     if (!isCurrent()) return false;
     await _quoteInteractions.scrollToSource(
       quote,
-      scrollToRect: _controller.scrollToSourceRect,
+      scrollToRect: _scrollToSourceRect,
       isCurrent: isCurrent,
     );
     if (!mounted || !isCurrent()) return false;
@@ -611,6 +620,7 @@ class _HomePageState extends State<HomePage>
       _controller.measureInputBar();
       if (!mounted) return;
       context.read<WorldBookProvider>().initialize();
+      unawaited(_maybePromptBatteryOptimization());
     });
   }
 
@@ -625,7 +635,56 @@ class _HomePageState extends State<HomePage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _controller.onAppLifecycleStateChanged(state);
-    if (state == AppLifecycleState.resumed) _readIncomingShares();
+    if (state == AppLifecycleState.resumed) {
+      _readIncomingShares();
+      unawaited(_maybePromptBatteryOptimization());
+    }
+  }
+
+  Future<void> _maybePromptBatteryOptimization() async {
+    if (!AppBrand.isVio ||
+        kIsWeb ||
+        !Platform.isAndroid ||
+        _batteryOptimizationPromptShown ||
+        _checkingBatteryOptimization) {
+      return;
+    }
+    _checkingBatteryOptimization = true;
+    final background = MobileBackgroundCoordinator.instance;
+    try {
+      await background.refreshStatus();
+      if (!mounted ||
+          background.status.values['batteryExempt'] != false ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+
+      _batteryOptimizationPromptShown = true;
+      final l10n = AppLocalizations.of(context)!;
+      final openSettings = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.backgroundBatteryOptimization),
+          content: Text(l10n.backgroundBatteryOptimizationDetail),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.sideDrawerCancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.hotkeyOpenSettings),
+            ),
+          ],
+        ),
+      );
+      if (openSettings == true && mounted) {
+        await background.openSettings('battery');
+      }
+    } finally {
+      _checkingBatteryOptimization = false;
+    }
   }
 
   @override
@@ -646,6 +705,7 @@ class _HomePageState extends State<HomePage>
   @override
   void didPopNext() {
     _controller.onDidPopNext();
+    unawaited(_maybePromptBatteryOptimization());
   }
 
   @override
@@ -1162,8 +1222,7 @@ class _HomePageState extends State<HomePage>
     _controller.setCompactDesktopLayout(
       desktop && width < AppBreakpoints.tablet,
     );
-    if (desktop ||
-        _surface == HomeSurface.chat && width >= AppBreakpoints.tablet) {
+    if (_usesTabletChatLayout(context)) {
       return _buildTabletLayout(
         context,
         providerName: modelInfo.providerName,
@@ -1286,10 +1345,15 @@ class _HomePageState extends State<HomePage>
     final creationAvailable = context.read<MediaCreationController?>() != null;
     final showAssistant = !_find.opened && !_controller.selecting;
     return PopScope(
-      canPop: !creation && !(showAssistant && _appAssistantExpanded == true),
+      canPop:
+          !creation &&
+          !_find.opened &&
+          !(showAssistant && _appAssistantExpanded == true),
       onPopInvokedWithResult: (didPop, _) {
         if (didPop || !_drawerController.isClosed) return;
-        if (showAssistant && _appAssistantExpanded == true) {
+        if (_find.opened) {
+          _closeConversationFind();
+        } else if (showAssistant && _appAssistantExpanded == true) {
           setState(() => _appAssistantExpanded = false);
         } else if (creation) {
           _openChatSurface();
@@ -1299,6 +1363,12 @@ class _HomePageState extends State<HomePage>
         scaffoldKey: _scaffoldKey,
         creationSelected: creation,
         welcome: welcome,
+        onClosedSwipeRight: AppBrand.isVio && _find.opened
+            ? _closeConversationFind
+            : null,
+        onOpenConversationSettings: AppBrand.isVio
+            ? _openRyanConversationSettings
+            : null,
         onOpenCreation: creationAvailable ? _openCreation : null,
         onOpenAppAssistant: AppBrand.isVio ? _openAppAssistant : null,
         onReturnToChat: AppBrand.isVio
@@ -1403,12 +1473,12 @@ class _HomePageState extends State<HomePage>
   }
 
   Widget _buildMobileBody(BuildContext context, {required bool welcome}) {
-    final bottomContentPadding = _controller.inputBarHeight + 16;
     final topContentPadding = _chatTopOverlayInset(context) + 8;
     final backgroundImageActive = _assistantBackgroundActive(context);
 
     return ChatInputOverlayLayout(
       topInset: _chatTopOverlayInset(context),
+      reserveComposerSpace: AppBrand.isVio,
       // The full-window artwork already sits behind the Scaffold
       // (MobileBackgroundLayer); painting it again inside the body would only
       // duplicate it in a box that shrinks with the keyboard.
@@ -1425,7 +1495,9 @@ class _HomePageState extends State<HomePage>
             child: _buildMessageListView(
               context,
               topContentPadding: topContentPadding,
-              bottomContentPadding: bottomContentPadding,
+              bottomContentPadding: AppBrand.isVio
+                  ? 16
+                  : _controller.inputBarHeight + 16,
               mobileWelcome: welcome,
               dividerPadding: const EdgeInsets.symmetric(
                 vertical: 10,
@@ -1455,7 +1527,10 @@ class _HomePageState extends State<HomePage>
                 ),
               ),
             ),
-      foreground: _buildForegroundOverlay(context),
+      foreground: _buildForegroundOverlay(
+        context,
+        bottomInset: AppBrand.isVio ? 0 : _controller.inputBarHeight,
+      ),
     );
   }
 
@@ -1674,7 +1749,10 @@ class _HomePageState extends State<HomePage>
                 ),
               ),
             ),
-      foreground: _buildForegroundOverlay(context),
+      foreground: _buildForegroundOverlay(
+        context,
+        bottomInset: _controller.inputBarHeight,
+      ),
     );
   }
 
@@ -1696,6 +1774,16 @@ class _HomePageState extends State<HomePage>
   double _chatTopOverlayInset(BuildContext context) {
     return kToolbarHeight + MediaQuery.paddingOf(context).top;
   }
+
+  bool _usesTabletChatLayout(BuildContext context) =>
+      (!kIsWeb && _controller.isDesktopPlatform) ||
+      (_surface == HomeSurface.chat &&
+          MediaQuery.sizeOf(context).width >= AppBreakpoints.tablet);
+
+  void _scrollToSourceRect(Rect rect) => _controller.scrollToSourceRect(
+    rect,
+    composerOverlaysTimeline: !AppBrand.isVio || _usesTabletChatLayout(context),
+  );
 
   Widget _buildMessageListView(
     BuildContext context, {
@@ -1935,6 +2023,8 @@ class _HomePageState extends State<HomePage>
       _controller.currentConversation,
     );
     final settings = context.watch<SettingsProvider>();
+    final ryanPhone =
+        AppBrand.isVio && !isTablet && PlatformUtils.isMobileTarget;
     final assistants = context.watch<AssistantProvider>();
     // The toolbar edits the selected assistant's capabilities. During a switch
     // its model can differ briefly from the conversation that owns this draft.
@@ -2046,11 +2136,13 @@ class _HomePageState extends State<HomePage>
           _openMobileChatTools();
         }
       },
-      onLongPressTools: () {
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const McpPage()));
-      },
+      onLongPressTools: ryanPhone
+          ? null
+          : () {
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const McpPage()));
+            },
       onOpenSearch: _openSearchSettings,
       reasoningButtonKey: _reasoningButtonKey,
       onConfigureReasoning: () async {
@@ -2092,6 +2184,22 @@ class _HomePageState extends State<HomePage>
         final sp = context.read<SettingsProvider>();
         await sp.setOcrEnabled(!sp.ocrEnabled);
       },
+      onExtractImageText: ryanPhone
+          ? (path) async {
+              final provider = settings.ocrModelProvider;
+              final model = settings.ocrModelId;
+              if (provider == null ||
+                  model == null ||
+                  !modelSupportsOcrImageInput(settings, provider, model)) {
+                _controller.dismissKeyboard();
+                await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const DefaultModelPage()),
+                );
+                return null;
+              }
+              return _controller.extractImageText(path);
+            }
+          : null,
       onOpenMiniMap: _openMiniMap,
       onPickCamera: _controller.onPickCamera,
       onPickPhotos: _controller.onPickPhotos,
@@ -2113,7 +2221,7 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _buildScrollButtons() {
+  Widget _buildScrollButtons({required double bottomInset}) {
     return Builder(
       builder: (context) {
         final settings = context.watch<SettingsProvider>();
@@ -2164,7 +2272,7 @@ class _HomePageState extends State<HomePage>
                   setState(() => _scrollNavHovering = hovering);
                 }
               : null,
-          bottomOffset: _controller.inputBarHeight + 12,
+          bottomOffset: bottomInset + 12,
           onScrollToTop: () => _controller.scrollToTop(animate: false),
           onPreviousMessage: _controller.jumpToPreviousQuestion,
           onNextMessage: _controller.jumpToNextQuestion,
@@ -2174,12 +2282,15 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _buildForegroundOverlay(BuildContext context) {
+  Widget _buildForegroundOverlay(
+    BuildContext context, {
+    required double bottomInset,
+  }) {
     final editState = _controller.userMessageEditState;
     return Stack(
       fit: StackFit.expand,
       children: [
-        _buildScrollButtons(),
+        _buildScrollButtons(bottomInset: bottomInset),
         ListenableBuilder(
           listenable: _find,
           builder: (_, _) => UserMessageEditOverlay(
@@ -2188,7 +2299,7 @@ class _HomePageState extends State<HomePage>
                 editState != null && !_controller.selecting && !_find.opened,
             previewText: editState?.previewText ?? '',
             topInset: _chatTopOverlayInset(context),
-            bottomInset: _controller.inputBarHeight,
+            bottomInset: bottomInset,
             onCancel: _controller.cancelUserMessageEdit,
             onSaveOnly: () {
               unawaited(_controller.saveUserMessageEditOnly());
@@ -2418,14 +2529,65 @@ class _HomePageState extends State<HomePage>
     }
   }
 
-  Future<void> _openInstructionInjectionPopover() async {
+  Future<void> _openRyanConversationSettings() async {
+    final id = _controller.currentConversation?.id;
+    if (id == null) return;
+    _controller.dismissKeyboard();
+    final l10n = AppLocalizations.of(context)!;
+    await showMobileActionSheet(
+      context,
+      title: l10n.ryanConversationSettings,
+      items: [
+        ActionSheetItem(
+          icon: Lucide.Pencil,
+          label: l10n.sideDrawerMenuRename,
+          onTap: () => showConversationRenameDialog(context, id),
+        ),
+        ActionSheetItem(
+          icon: Lucide.Layers,
+          label: l10n.ryanConversationInstructions,
+          onTap: () => _openRyanConversationInstructions(id),
+        ),
+        ActionSheetItem(
+          icon: Lucide.Eraser,
+          label: l10n.contextManagement,
+          onTap: _showContextManagementSheet,
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openRyanConversationInstructions(String id) async {
+    final l10n = AppLocalizations.of(context)!;
+    await showMobileActionSheet(
+      context,
+      title: l10n.ryanConversationInstructions,
+      items: [
+        ActionSheetItem(
+          icon: Lucide.Pencil,
+          label: l10n.conversationSystemPromptTitle,
+          onTap: () =>
+              editConversationSystemPrompt(context, conversationId: id),
+        ),
+        ActionSheetItem(
+          icon: Lucide.Layers,
+          label: l10n.ryanInstructionTemplates,
+          onTap: () => _openInstructionInjectionPopover(
+            title: l10n.ryanInstructionTemplates,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openInstructionInjectionPopover({String? title}) async {
     final isDesktop = PlatformUtils.isDesktop;
     final assistantId = context.read<AssistantProvider>().currentAssistantId;
     final provider = context.read<InstructionInjectionProvider>();
     await provider.initialize();
     if (!mounted) return;
     final items = provider.items;
-    if (items.isEmpty) return;
+    if (items.isEmpty && title == null) return;
 
     final scoped =
         context
@@ -2454,6 +2616,7 @@ class _HomePageState extends State<HomePage>
         context,
         assistantId: assistantId,
         conversationId: scopeId,
+        title: title,
       );
     }
   }
@@ -2531,12 +2694,6 @@ class _HomePageState extends State<HomePage>
               top: false,
               child: BottomToolsSheet(
                 attachmentsOnly: AppBrand.isVio,
-                onTools: AppBrand.isVio
-                    ? () async {
-                        await Navigator.of(ctx).maybePop();
-                        if (mounted) await _openMobileChatTools();
-                      }
-                    : null,
                 onPhotos: () {
                   Navigator.of(ctx).maybePop();
                   _controller.onPickPhotos();

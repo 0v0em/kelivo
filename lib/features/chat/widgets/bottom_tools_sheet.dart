@@ -42,7 +42,6 @@ class BottomToolsSheet extends StatelessWidget {
     this.onPhotos,
     this.onUpload,
     this.onClear,
-    this.onTools,
     this.clearLabel,
     this.assistantId,
     this.conversationId,
@@ -54,7 +53,6 @@ class BottomToolsSheet extends StatelessWidget {
   final VoidCallback? onPhotos;
   final VoidCallback? onUpload;
   final VoidCallback? onClear;
-  final VoidCallback? onTools;
   final String? clearLabel;
   final String? assistantId;
   final String? conversationId;
@@ -155,15 +153,6 @@ class BottomToolsSheet extends StatelessWidget {
                       l10n: l10n,
                       roundedAction: roundedAction,
                     ),
-                    if (onTools != null) ...[
-                      const SizedBox(height: 8),
-                      ToolsSheetRow(
-                        icon: Lucide.ToolCase,
-                        label: l10n.chatInputBarToolsTooltip,
-                        onTap: onTools,
-                        trailing: ToolsSheetRow.chevron(context),
-                      ),
-                    ],
                     if (!attachmentsOnly) ...[
                       ToolsSheetRow(
                         key: const ValueKey('bottom-tools-browser'),

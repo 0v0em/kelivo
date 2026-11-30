@@ -19776,4 +19776,33 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get automaticToolsSelectedFilesHint =>
       '必要なときに、モデルがこのメッセージの添付ファイルを読み取ります。';
+
+  @override
+  String get ryanThinkingDepth => '思考の深さ';
+
+  @override
+  String get ryanConversationSettings => '会話設定';
+
+  @override
+  String get ryanConversationInstructions => 'この会話の指示';
+
+  @override
+  String get ryanInstructionTemplates => '指示テンプレート';
+
+  @override
+  String get ryanExtractImageText => '文字を抽出';
+
+  @override
+  String get ryanAutomaticImageOcr => 'チャット画像の文字を自動認識';
+
+  @override
+  String get ryanBubbleChatLayout => '吹き出しチャット';
+
+  @override
+  String get ryanBubbleChatDescription => 'メッセージの吹き出しの横にアバターを表示します。';
+
+  @override
+  String ryanSkillUsed(String name) {
+    return '使用したスキル：$name';
+  }
 }
