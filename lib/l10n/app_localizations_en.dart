@@ -19892,4 +19892,35 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get providerPresetOllamaHint =>
       'If Ollama runs on a computer, use that computer’s address on your local network.';
+
+  @override
+  String get chatCreationDefaultHint => 'Use the model for this conversation';
+
+  @override
+  String get chatCreationNoImageOnLine =>
+      'Enable an image model with this provider first.';
+
+  @override
+  String get chatCreationNoVideoOnLine =>
+      'Enable a video model with this provider first.';
+
+  @override
+  String get chatCreationReferenceMismatch =>
+      'This provider’s models need a different number of photos. Change the attachments and retry.';
+
+  @override
+  String get chatCreationPhotoAttachments =>
+      'Image and video creation accepts photos. Switch to a chat model to send documents.';
+
+  @override
+  String get chatCreationImageConnectionFailed => 'Image connection failed';
+
+  @override
+  String get chatCreationVideoConnectionFailed => 'Video connection failed';
+
+  @override
+  String get chatCreationViewDetails => 'View details';
+
+  @override
+  String get chatCreationVideoUnavailable => 'Video unavailable';
 }

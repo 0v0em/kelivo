@@ -4,7 +4,7 @@ abstract final class AppBrand {
     defaultValue: 'Kelivo',
   );
 
-  static const isVio = name == 'vio';
+  static const isVio = name == 'Ryan' || name == 'vio';
 
   static const iconAsset = isVio
       ? 'assets/vio_app_icon.png'

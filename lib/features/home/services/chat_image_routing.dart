@@ -1,4 +1,6 @@
 import '../../../core/models/media_creation.dart';
+import '../../../core/models/model_spec.dart';
+import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/media/media_models.dart';
 import '../../../l10n/app_localizations.dart';
@@ -28,8 +30,6 @@ final _editCommand = RegExp(
   caseSensitive: false,
 );
 
-String drawPromptPrefix(String drawLabel) => '$drawLabel: ';
-
 String? _explicitDrawPrefix(String text, String drawLabel) {
   for (final label in {
     drawLabel,
@@ -48,12 +48,6 @@ String? _explicitDrawPrefix(String text, String drawLabel) {
   return null;
 }
 
-String imagePromptWithoutLabel(String text, String drawLabel) {
-  final prompt = text.trim();
-  final prefix = _explicitDrawPrefix(prompt, drawLabel);
-  return prefix == null ? prompt : prompt.substring(prefix.length).trim();
-}
-
 ChatImageIntent? inferChatImageIntent(
   String text, {
   required String drawLabel,
@@ -69,49 +63,136 @@ ChatImageIntent? inferChatImageIntent(
   return null;
 }
 
-MediaModelChoice? chooseChatImageModel(
-  SettingsProvider settings, {
-  required int referenceCount,
-}) {
-  bool accepts(MediaModelChoice model) {
-    final limits = model.capabilities.referenceLimits(const {});
-    return referenceCount >= limits.min && referenceCount <= limits.max;
-  }
+final _videoCommand = RegExp(
+  r'^(?:(?:生成|制作|製作|创作|創作|做).{0,30}(?:视频|影片|短片|視訊|視頻)(?!脚本|腳本|文案|标题|標題|字幕|大纲|大綱)|'
+  r'(?:generate|create|make)\s+(?:me\s+)?(?:an?\s+)?(?:video|clip)\b(?!\s+(?:script|idea|caption|title|outline|summary)\b))',
+  caseSensitive: false,
+);
 
-  final preferred = resolveDefaultImageModel(settings);
-  if (preferred != null && accepts(preferred)) return preferred;
+enum ChatCreationMode {
+  image(MediaMode.image),
+  video(MediaMode.video),
+  defaultModel(null);
 
-  final providers = settings.providerConfigs;
-  for (final key in {...settings.providersOrder, ...providers.keys}) {
-    final provider = providers[key];
-    if (provider == null || !provider.enabled) continue;
-    for (final modelId in provider.enabledModels) {
-      final choice = resolveMediaModel(provider, modelId, MediaMode.image);
-      if (choice != null && accepts(choice)) return choice;
-    }
-  }
-  return null;
+  const ChatCreationMode(this.mediaMode);
+  final MediaMode? mediaMode;
+
+  String label(AppLocalizations labels) => switch (this) {
+    image => labels.creationImage,
+    video => labels.creationVideo,
+    defaultModel => labels.settingsPageDefaultModel,
+  };
 }
 
-({MediaModelChoice? model, String? error}) routeChatImageTurn(
+typedef ChatModelRoute = ({String? providerKey, String? modelId});
+typedef ChatMediaSelection = ({MediaModelChoice model, MediaMode mode});
+
+final _creationPrefixes = {
+  for (final mode in ChatCreationMode.values)
+    mode: {
+      for (final locale in AppLocalizations.supportedLocales)
+        mode.label(lookupAppLocalizations(locale)).toLowerCase(),
+    },
+};
+
+({ChatCreationMode? mode, String prompt}) parseChatCreation(String text) {
+  final prompt = text.trimLeft();
+  final separator = prompt.indexOf(RegExp('[:：]'));
+  if (separator < 0) return (mode: null, prompt: text);
+  final label = prompt.substring(0, separator).toLowerCase();
+  for (final entry in _creationPrefixes.entries) {
+    if (entry.value.contains(label)) {
+      return (
+        mode: entry.key,
+        prompt: prompt.substring(separator + 1).trimLeft(),
+      );
+    }
+  }
+  final draw = _explicitDrawPrefix(prompt, 'Draw');
+  return draw == null
+      ? (mode: null, prompt: text)
+      : (
+          mode: ChatCreationMode.image,
+          prompt: prompt.substring(draw.length).trimLeft(),
+        );
+}
+
+({ChatMediaSelection? selection, String? error}) routeChatCreation(
   SettingsProvider settings,
   AppLocalizations? labels,
-  String prompt,
+  ChatModelRoute current,
+  String text,
   int referenceCount,
 ) {
-  if (labels == null) return (model: null, error: null);
-  final intent = inferChatImageIntent(
-    prompt,
-    drawLabel: labels.chatComposerImage,
-    hasReference: referenceCount > 0,
-  );
-  if (intent == null) return (model: null, error: null);
-  if (intent == ChatImageIntent.edit && referenceCount == 0) {
-    return (model: null, error: labels.creationAddReference);
+  if (labels == null || current.providerKey == null) {
+    return (selection: null, error: null);
   }
-  final model = chooseChatImageModel(settings, referenceCount: referenceCount);
+  final (mode: choice, prompt: _) = parseChatCreation(text);
+  final intent = choice == null
+      ? inferChatImageIntent(
+          text,
+          drawLabel: labels.chatComposerImage,
+          hasReference: referenceCount > 0,
+        )
+      : null;
+  if (intent == ChatImageIntent.edit && referenceCount == 0) {
+    return (selection: null, error: labels.creationAddReference);
+  }
+  final mode = choice != null
+      ? choice.mediaMode
+      : (intent != null
+            ? MediaMode.image
+            : _videoCommand.hasMatch(
+                text.trim().replaceFirst(_politeImagePrefix, ''),
+              )
+            ? MediaMode.video
+            : null);
+  final provider = settings.getProviderConfig(current.providerKey!);
+  if (mode == null) {
+    final modelId = current.modelId;
+    if (modelId == null) return (selection: null, error: null);
+    final spec = ModelSpecResolver.instance.spec(provider, modelId);
+    if (spec.type != ModelType.image) return (selection: null, error: null);
+    final model = resolveMediaModel(
+      provider,
+      modelId,
+      MediaMode.image,
+      resolvedSpec: spec,
+    );
+    if (model == null) {
+      return (selection: null, error: labels.chatCreationNoImageOnLine);
+    }
+    return chatMediaAcceptsReferences(
+          model.capabilities,
+          MediaMode.image,
+          referenceCount,
+        )
+        ? (selection: (model: model, mode: MediaMode.image), error: null)
+        : (selection: null, error: labels.chatCreationReferenceMismatch);
+  }
+
+  final preferred = settings.creationModel(
+    mode == MediaMode.image ? CreationModelSlot.image : CreationModelSlot.video,
+  );
+  var hasMediaModel = false;
+  for (final id in {
+    ?current.modelId,
+    if (preferred?.providerKey == provider.id) preferred!.modelId,
+    ...provider.enabledModels,
+  }) {
+    final model = resolveMediaModel(provider, id, mode);
+    if (model == null) continue;
+    hasMediaModel = true;
+    if (chatMediaAcceptsReferences(model.capabilities, mode, referenceCount)) {
+      return (selection: (model: model, mode: mode), error: null);
+    }
+  }
   return (
-    model: model,
-    error: model == null ? labels.creationConfigureImageProvider : null,
+    selection: null,
+    error: hasMediaModel
+        ? labels.chatCreationReferenceMismatch
+        : mode == MediaMode.image
+        ? labels.chatCreationNoImageOnLine
+        : labels.chatCreationNoVideoOnLine,
   );
 }

@@ -5747,5 +5747,14 @@
   "modelListNoMatch": "Нет моделей, подходящих под запрос.",
   "providerPresetsQuickFill": "Заполнить по шаблону",
   "providerPresetBailian": "Alibaba Cloud Model Studio",
-  "providerPresetOllamaHint": "Если Ollama запущена на компьютере, укажите адрес этого компьютера в вашей локальной сети."
+  "providerPresetOllamaHint": "Если Ollama запущена на компьютере, укажите адрес этого компьютера в вашей локальной сети.",
+  "chatCreationDefaultHint": "Использовать модель этого чата",
+  "chatCreationNoImageOnLine": "Сначала включите модель для изображений у этого поставщика.",
+  "chatCreationNoVideoOnLine": "Сначала включите модель для видео у этого поставщика.",
+  "chatCreationReferenceMismatch": "Измените число прикреплённых фото и повторите попытку.",
+  "chatCreationPhotoAttachments": "К изображению или видео можно приложить фото. Для документов переключитесь на модель чата.",
+  "chatCreationImageConnectionFailed": "Не удалось подключиться для создания изображения",
+  "chatCreationVideoConnectionFailed": "Не удалось подключиться для создания видео",
+  "chatCreationViewDetails": "Подробнее",
+  "chatCreationVideoUnavailable": "Видео недоступно"
 }

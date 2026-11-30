@@ -181,24 +181,89 @@ void main() {
         modelId: 'dall-e-3',
       ));
 
-      expect(routeChatImageTurn(settings, l10n, '这张照片拍的是什么？', 1).model, isNull);
+      ChatModelRoute line(ProviderConfig config) =>
+          (providerKey: config.id, modelId: config.models.first);
+      await settings.setProviderConfig(
+        provider.id,
+        provider.copyWith(models: [...provider.models, 'gpt-4o']),
+      );
+      final current = (providerKey: provider.id, modelId: 'gpt-4o');
       expect(
-        routeChatImageTurn(settings, l10n, '生成一个图表说明这些数据', 0).model,
+        routeChatCreation(settings, l10n, current, '这张照片拍的是什么？', 1).selection,
         isNull,
       );
       expect(
-        routeChatImageTurn(settings, l10n, '帮我生成一张猫咪的图片', 0).model?.provider.id,
-        drawOnly.id,
+        routeChatCreation(settings, l10n, current, '生成一个图表说明这些数据', 0).selection,
+        isNull,
       );
       expect(
-        routeChatImageTurn(settings, l10n, '换个姿势', 1).model?.provider.id,
+        routeChatCreation(settings, l10n, current, '生成一个视频脚本', 0).selection,
+        isNull,
+      );
+      expect(
+        routeChatCreation(
+          settings,
+          l10n,
+          current,
+          'Make a video script',
+          0,
+        ).selection,
+        isNull,
+      );
+      expect(
+        routeChatCreation(
+          settings,
+          l10n,
+          current,
+          'Please make a video',
+          0,
+        ).error,
+        l10n.chatCreationNoVideoOnLine,
+      );
+      expect(
+        routeChatCreation(
+          settings,
+          l10n,
+          current,
+          '帮我生成一张猫咪的图片',
+          0,
+        ).selection?.model.provider.id,
         provider.id,
       );
       expect(
-        routeChatImageTurn(settings, l10n, '换个姿势', 0).error,
+        routeChatCreation(
+          settings,
+          l10n,
+          current,
+          '换个姿势',
+          1,
+        ).selection?.model.provider.id,
+        provider.id,
+      );
+      expect(
+        routeChatCreation(settings, l10n, current, '换个姿势', 0).error,
         l10n.creationAddReference,
       );
-      expect(imagePromptWithoutLabel('画图：一只猫', '画图'), '一只猫');
+      expect(
+        routeChatCreation(settings, l10n, line(drawOnly), '图片：换个姿势', 1).error,
+        l10n.chatCreationReferenceMismatch,
+      );
+      expect(
+        routeChatCreation(settings, l10n, current, '视频：小猫跑过草地', 0).error,
+        l10n.chatCreationNoVideoOnLine,
+      );
+      expect(
+        routeChatCreation(
+          settings,
+          l10n,
+          (providerKey: provider.id, modelId: 'dall-e-3'),
+          '默认模型：生成一张猫咪的图片',
+          0,
+        ).selection?.model.spec.id,
+        'dall-e-3',
+      );
+      expect(parseChatCreation('画图：一只猫').prompt, '一只猫');
+      expect(parseChatCreation('動画について聞きたい').mode, isNull);
     },
   );
 
@@ -234,7 +299,7 @@ void main() {
         messages: const [
           {'role': 'user', 'content': 'Draw a cat'},
         ],
-        directImageStream: (cancellation) => api.runDirect(
+        directMediaStream: (cancellation) => api.runDirect(
           model: model,
           conversationId: conversationId,
           messageId: messageId,
@@ -263,6 +328,81 @@ void main() {
     );
     expect(latin1.decode(requests.last.bodyBytes), contains('name="image[]"'));
   });
+
+  test(
+    'chat video calls the current relay and returns a downloadable file',
+    () async {
+      final l10n = AppLocalizationsZh();
+      final config = provider.copyWith(models: ['gpt-image-2', 'sora-2']);
+      await settings.setProviderConfig(config.id, config);
+      final route = routeChatCreation(
+        settings,
+        l10n,
+        (providerKey: config.id, modelId: 'gpt-image-2'),
+        '视频：A cat walking',
+        1,
+      );
+      expect(route.error, isNull);
+      final selected = route.selection!;
+      final requests = <http.Request>[];
+      final api = service(
+        runner(
+          (_, _) => MockClient((request) async {
+            requests.add(request);
+            if (request.method == 'POST') {
+              return http.Response('{"id":"job","status":"completed"}', 200);
+            }
+            return http.Response.bytes([
+              0,
+              0,
+              0,
+              12,
+              ...ascii.encode('ftypmp42'),
+            ], 200);
+          }),
+        ),
+      );
+      final reference = await File(
+        '${root.path}/first.png',
+      ).writeAsBytes(base64Decode(savedPng));
+      final result = await api
+          .runDirect(
+            model: selected.model,
+            mode: selected.mode,
+            conversationId: conversationId,
+            messageId: messageId,
+            prompt: 'A cat walking',
+            imagePaths: [reference.path],
+            context: context,
+            cancellation: ToolCallCancellation(
+              isCancelled: () => false,
+              cancelled: Completer<void>().future,
+            ),
+            onEnqueued: () {},
+          )
+          .toList();
+      expect(requests.map((request) => request.url.path), [
+        '/v1/videos',
+        '/v1/videos/job/content',
+      ]);
+      expect(
+        requests.every(
+          (request) => request.url.host == Uri.parse(config.baseUrl).host,
+        ),
+        isTrue,
+      );
+      expect(
+        latin1.decode(requests.first.bodyBytes),
+        contains('name="input_reference"'),
+      );
+      final handler = StreamChunkHandler();
+      result.forEach(handler.handle);
+      expect(handler.finished, isTrue);
+      final file = handler.parts.whereType<FilePart>().single;
+      expect(file.mime, 'video/mp4');
+      expect(file.uri, endsWith('.mp4'));
+    },
+  );
 
   test(
     'a generated handle can be viewed during its own turn with recall off',

@@ -1,3 +1,4 @@
+import '../../../core/app_brand.dart';
 import '../../../core/models/usage_event.dart';
 import '../../../utils/kelivo_file_uri.dart';
 import '../../../core/services/api/request_image_context.dart';
@@ -374,7 +375,10 @@ class ToolHandlerService {
             supportsTools &&
             (assistant?.localToolIds.contains(LocalToolNames.generateImage) ??
                 false)
-        ? resolveDefaultImageModel(settings)
+        ? resolveDefaultImageModel(
+            settings,
+            onlyProvider: AppBrand.isVio ? providerKey : null,
+          )
         : null;
     toolDefs.addAll(
       LocalToolsService.buildToolDefinitions(
@@ -529,6 +533,7 @@ class ToolHandlerService {
     ToolApprovalService? approvalService,
     AskUserInteractionService? askUserService,
     String? conversationId,
+    String? providerKey,
     McpToolRouteSnapshot? mcpRouteSnapshot,
     WorkspaceToolContext? workspaceContext,
   }) {
@@ -676,6 +681,7 @@ class ToolHandlerService {
               context: imageContext,
               enabled: enabled,
               toolCallId: toolCallId,
+              imageProviderKey: AppBrand.isVio ? providerKey : null,
             );
             final id = toolCallId;
             return id == null || id.isEmpty

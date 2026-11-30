@@ -34619,6 +34619,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'If Ollama runs on a computer, use that computer’s address on your local network.'**
   String get providerPresetOllamaHint;
+
+  /// Explains the Default model option in chat creation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the model for this conversation'**
+  String get chatCreationDefaultHint;
+
+  /// Shown when the selected provider has no compatible image model.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable an image model with this provider first.'**
+  String get chatCreationNoImageOnLine;
+
+  /// Shown when the selected provider has no compatible video model.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable a video model with this provider first.'**
+  String get chatCreationNoVideoOnLine;
+
+  /// The current provider has media models, but none can use the number of attached photos.
+  ///
+  /// In en, this message translates to:
+  /// **'This provider’s models need a different number of photos. Change the attachments and retry.'**
+  String get chatCreationReferenceMismatch;
+
+  /// Dedicated image and video creation APIs take photos rather than documents.
+  ///
+  /// In en, this message translates to:
+  /// **'Image and video creation accepts photos. Switch to a chat model to send documents.'**
+  String get chatCreationPhotoAttachments;
+
+  /// Short title for an image generation networking failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Image connection failed'**
+  String get chatCreationImageConnectionFailed;
+
+  /// Short title for a video generation networking failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Video connection failed'**
+  String get chatCreationVideoConnectionFailed;
+
+  /// Button opening diagnostic information for a failed creation request.
+  ///
+  /// In en, this message translates to:
+  /// **'View details'**
+  String get chatCreationViewDetails;
+
+  /// Short title for a failed video generation.
+  ///
+  /// In en, this message translates to:
+  /// **'Video unavailable'**
+  String get chatCreationVideoUnavailable;
 }
 
 class _AppLocalizationsDelegate

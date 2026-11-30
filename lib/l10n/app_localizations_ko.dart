@@ -19280,4 +19280,32 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get providerPresetOllamaHint =>
       'Ollama가 컴퓨터에서 실행 중이면 해당 컴퓨터의 로컬 네트워크 주소를 입력하세요.';
+
+  @override
+  String get chatCreationDefaultHint => '현재 대화의 모델 사용';
+
+  @override
+  String get chatCreationNoImageOnLine => '이 제공업체에서 이미지 모델을 먼저 켜세요.';
+
+  @override
+  String get chatCreationNoVideoOnLine => '이 제공업체에서 동영상 모델을 먼저 켜세요.';
+
+  @override
+  String get chatCreationReferenceMismatch => '첨부한 사진 수를 조정한 뒤 다시 시도하세요.';
+
+  @override
+  String get chatCreationPhotoAttachments =>
+      '이미지나 동영상 만들기에는 사진을 첨부할 수 있어요. 문서를 보내려면 채팅 모델로 전환하세요.';
+
+  @override
+  String get chatCreationImageConnectionFailed => '이미지 생성에 연결하지 못했어요';
+
+  @override
+  String get chatCreationVideoConnectionFailed => '동영상 생성에 연결하지 못했어요';
+
+  @override
+  String get chatCreationViewDetails => '자세히 보기';
+
+  @override
+  String get chatCreationVideoUnavailable => '동영상을 만들지 못했어요';
 }

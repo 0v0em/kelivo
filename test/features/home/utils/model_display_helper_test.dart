@@ -73,7 +73,7 @@ void main() {
           providerKey: 'DeepSeek',
           modelId: 'deepseek-chat',
         )),
-        (providerKey: 'Gemini', modelId: 'gemini-2.5-flash'),
+        (providerKey: 'DeepSeek', modelId: 'deepseek-chat'),
       );
     },
     skip: !AppBrand.isVio,

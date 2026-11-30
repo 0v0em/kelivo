@@ -39,6 +39,7 @@ class ChatImageGenerationService {
 
   Stream<StreamChunk> runDirect({
     required MediaModelChoice model,
+    MediaMode mode = MediaMode.image,
     required String conversationId,
     required String messageId,
     required String prompt,
@@ -56,22 +57,20 @@ class ChatImageGenerationService {
     if (!available()) {
       throw const MediaFailure(
         MediaFailureKind.unavailable,
-        'Image generation requires a saved conversation.',
+        'Media generation requires a saved conversation.',
       );
     }
 
-    final limits = model.capabilities.referenceLimits(const {});
-    final paths = imagePaths.toSet();
-    if (paths.length > limits.max || paths.length < limits.min) {
-      throw MediaFailure(
+    final caps = model.capabilities;
+    final paths = imagePaths.toSet().toList();
+    if (!chatMediaAcceptsReferences(caps, mode, paths.length)) {
+      throw const MediaFailure(
         MediaFailureKind.parameters,
-        limits.max == 0
-            ? 'This model can draw new pictures only. Remove the reference image or select an image-editing model.'
-            : 'This model accepts ${limits.min}–${limits.max} reference images.',
+        'The selected model does not support these reference images.',
       );
     }
     final references = <MediaReference>[];
-    for (final path in paths) {
+    for (final (index, path) in paths.indexed) {
       cancellation.throwIfCancelled();
       final handle = RequestImageContext.referenceHandle(path);
       final resolved = handle == null
@@ -83,19 +82,39 @@ class ChatImageGenerationService {
           'This reference image is unavailable. Attach it again and retry.',
         );
       }
-      references.add(MediaReference(resolved));
+      references.add(
+        MediaReference(
+          resolved,
+          role: mode == MediaMode.video && !caps.usesReferenceImages
+              ? index == 0
+                    ? MediaReferenceRole.firstFrame
+                    : MediaReferenceRole.lastFrame
+              : MediaReferenceRole.image,
+        ),
+      );
     }
 
-    final ratios = model.capabilities.aspectRatios;
+    final resolution = mode == MediaMode.video
+        ? caps
+              .resolutionsFor(
+                hasLastFrame:
+                    references.length == 2 && !caps.usesReferenceImages,
+              )
+              .firstOrNull
+        : null;
+    final ratios = caps.ratiosFor(resolution);
     final ticket = await runner.enqueue(
       provider: model.provider,
       request: MediaRequest(
         modelId: model.spec.id,
-        mode: MediaMode.image,
+        mode: mode,
         prompt: prompt.trim(),
-        aspectRatio: ratios.contains('auto') ? 'auto' : ratios.first,
+        aspectRatio: ratios.contains('auto')
+            ? 'auto'
+            : ratios.firstOrNull ?? 'auto',
+        resolution: resolution,
         references: references,
-      ),
+      ).withCurrentVideoOptions(caps),
       source: GenerationSource.chat,
       conversationId: conversationId,
       messageId: messageId,
@@ -111,23 +130,27 @@ class ChatImageGenerationService {
       if (!available() ||
           (status != GenerationStatus.succeeded &&
               status != GenerationStatus.partial)) {
-        throw MediaFailure(MediaFailureKind.rejected, _failureMessage(status));
+        throw const ChatMediaGenerationFailed();
       }
-      final parts = await _resultParts(ticket.batchId);
-      if (parts.isEmpty) {
-        throw const MediaFailure(
-          MediaFailureKind.invalidResponse,
-          'The provider did not return an image.',
-        );
-      }
-      for (final part in parts) {
-        cancellation.throwIfCancelled();
-        yield GeneratedFile(
-          uri: part.uri,
-          name: p.basename(part.uri),
-          mime: part.mime,
-          generationItemId: part.generationItemId,
-        );
+      if (mode == MediaMode.video) {
+        final files = await _videoParts(ticket.batchId);
+        if (files.isEmpty) throw const ChatMediaGenerationFailed();
+        for (final file in files) {
+          cancellation.throwIfCancelled();
+          yield GeneratedFile(uri: file.uri, name: file.name, mime: file.mime);
+        }
+      } else {
+        final parts = await _resultParts(ticket.batchId);
+        if (parts.isEmpty) throw const ChatMediaGenerationFailed();
+        for (final part in parts) {
+          cancellation.throwIfCancelled();
+          yield GeneratedFile(
+            uri: part.uri,
+            name: p.posix.basename(part.uri),
+            mime: part.mime,
+            generationItemId: part.generationItemId,
+          );
+        }
       }
       yield const Finish(finishReason: 'stop');
     } finally {
@@ -149,8 +172,12 @@ class ChatImageGenerationService {
     required RequestImageContext context,
     required bool Function() enabled,
     String? toolCallId,
+    String? imageProviderKey,
   }) async {
-    final model = resolveDefaultImageModel(settings);
+    final model = resolveDefaultImageModel(
+      settings,
+      onlyProvider: imageProviderKey,
+    );
     if (model == null ||
         !enabled() ||
         chat.isTemporaryConversation(conversationId)) {
@@ -244,7 +271,11 @@ class ChatImageGenerationService {
           enabled() &&
           runner.repository.replacementVersion == version &&
           chat.getConversation(conversationId) != null &&
-          resolveDefaultImageModel(settings)?.key == model.key;
+          resolveDefaultImageModel(
+                settings,
+                onlyProvider: imageProviderKey,
+              )?.key ==
+              model.key;
       final ratios = model.capabilities.aspectRatios;
       final ticket = await runner.enqueue(
         provider: model.provider,
@@ -382,6 +413,19 @@ class ChatImageGenerationService {
         await repository.waitForFinishedMessage(messageId)) {
       final applied = await AttachmentFileLock.synchronized<bool?>(() async {
         if (runner.repository.replacementVersion != version) return null;
+        if (batch.mode == MediaMode.video) {
+          final generated = await _videoParts(batch.id);
+          if (generated.isEmpty) return null;
+          return chat.updateFinishedMessageParts(messageId, (parts) {
+            final existing = {
+              for (final part in parts.whereType<FilePart>()) part.uri,
+            };
+            return [
+              ...parts,
+              ...generated.where((part) => !existing.contains(part.uri)),
+            ];
+          });
+        }
         final generated = await _resultParts(batch.id);
         if (generated.isEmpty) return null;
         final handles = [
@@ -420,6 +464,19 @@ class ChatImageGenerationService {
           item.mode == MediaMode.image &&
           KelivoFileUri.generationImageItemId(item.path) == item.id)
         ImagePart(uri: item.path, mime: item.mime, generationItemId: item.id),
+  ];
+
+  Future<List<FilePart>> _videoParts(String batchId) async => [
+    for (final item in await runner.repository.itemsForBatch(batchId))
+      if (item.status == GenerationItemStatus.ready &&
+          item.mode == MediaMode.video &&
+          item.mime.startsWith('video/') &&
+          KelivoFileUri.isGenerationFile(item.path, batchId))
+        FilePart(
+          uri: item.path,
+          mime: item.mime,
+          name: p.posix.basename(item.path),
+        ),
   ];
 
   static ClientToolResult _result(
@@ -492,4 +549,9 @@ class ChatImageGenerationService {
   };
 
   static final _imageId = RegExp(GenerateImageTool.imageIdPattern);
+}
+
+// The persisted creation batch supplies the message card, retry, and details.
+class ChatMediaGenerationFailed implements Exception {
+  const ChatMediaGenerationFailed();
 }

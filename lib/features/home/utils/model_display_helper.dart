@@ -93,9 +93,13 @@ class ModelDisplayInfo {
 ({String providerKey, String modelId})? firstConfiguredChatModel(
   SettingsProvider settings, {
   bool needsImageInput = false,
+  String? onlyProvider,
 }) {
   final providers = settings.providerConfigs;
-  for (final key in {...settings.providersOrder, ...providers.keys}) {
+  final order = onlyProvider == null
+      ? {...settings.providersOrder, ...providers.keys}
+      : {onlyProvider};
+  for (final key in order) {
     final provider = providers[key];
     if (provider == null ||
         !provider.enabled ||
@@ -128,7 +132,12 @@ class ModelDisplayInfo {
       return original;
     }
   }
-  return firstConfiguredChatModel(settings, needsImageInput: true) ?? original;
+  return firstConfiguredChatModel(
+        settings,
+        needsImageInput: true,
+        onlyProvider: providerKey,
+      ) ??
+      original;
 }
 
 /// Extracts model display information from settings, conversation and assistant.

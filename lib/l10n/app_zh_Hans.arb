@@ -7049,5 +7049,14 @@
   "modelListNoMatch": "没找到符合搜索条件的模型。",
   "providerPresetsQuickFill": "快速填入接口",
   "providerPresetBailian": "阿里云百炼",
-  "providerPresetOllamaHint": "Ollama 如果装在电脑上，请把接口地址换成那台电脑的局域网地址。"
+  "providerPresetOllamaHint": "Ollama 如果装在电脑上，请把接口地址换成那台电脑的局域网地址。",
+  "chatCreationDefaultHint": "使用当前对话的模型",
+  "chatCreationNoImageOnLine": "当前线路没有可用的图片模型。先到供应商设置里启用一个。",
+  "chatCreationNoVideoOnLine": "当前线路没有可用的视频模型。先到供应商设置里启用一个。",
+  "chatCreationReferenceMismatch": "当前线路的模型不支持这些参考图。调整图片数量后再试。",
+  "chatCreationPhotoAttachments": "创作图片或视频时只能附照片。要发文档，请切到聊天模型。",
+  "chatCreationImageConnectionFailed": "图片连接失败",
+  "chatCreationVideoConnectionFailed": "视频连接失败",
+  "chatCreationViewDetails": "查看详情",
+  "chatCreationVideoUnavailable": "视频生成失败"
 }

@@ -25787,5 +25787,41 @@
   "providerPresetOllamaHint": "If Ollama runs on a computer, use that computer’s address on your local network.",
   "@providerPresetOllamaHint": {
     "description": "Setup hint below the Ollama preset. The loopback address is on the device running the app."
+  },
+  "chatCreationDefaultHint": "Use the model for this conversation",
+  "@chatCreationDefaultHint": {
+    "description": "Explains the Default model option in chat creation."
+  },
+  "chatCreationNoImageOnLine": "Enable an image model with this provider first.",
+  "@chatCreationNoImageOnLine": {
+    "description": "Shown when the selected provider has no compatible image model."
+  },
+  "chatCreationNoVideoOnLine": "Enable a video model with this provider first.",
+  "@chatCreationNoVideoOnLine": {
+    "description": "Shown when the selected provider has no compatible video model."
+  },
+  "chatCreationReferenceMismatch": "This provider’s models need a different number of photos. Change the attachments and retry.",
+  "@chatCreationReferenceMismatch": {
+    "description": "The current provider has media models, but none can use the number of attached photos."
+  },
+  "chatCreationPhotoAttachments": "Image and video creation accepts photos. Switch to a chat model to send documents.",
+  "@chatCreationPhotoAttachments": {
+    "description": "Dedicated image and video creation APIs take photos rather than documents."
+  },
+  "chatCreationImageConnectionFailed": "Image connection failed",
+  "@chatCreationImageConnectionFailed": {
+    "description": "Short title for an image generation networking failure."
+  },
+  "chatCreationVideoConnectionFailed": "Video connection failed",
+  "@chatCreationVideoConnectionFailed": {
+    "description": "Short title for a video generation networking failure."
+  },
+  "chatCreationViewDetails": "View details",
+  "@chatCreationViewDetails": {
+    "description": "Button opening diagnostic information for a failed creation request."
+  },
+  "chatCreationVideoUnavailable": "Video unavailable",
+  "@chatCreationVideoUnavailable": {
+    "description": "Short title for a failed video generation."
   }
 }

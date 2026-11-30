@@ -5747,5 +5747,14 @@
   "modelListNoMatch": "Aramanızla eşleşen model yok.",
   "providerPresetsQuickFill": "Hazır ayarla doldur",
   "providerPresetBailian": "Alibaba Cloud Model Studio",
-  "providerPresetOllamaHint": "Ollama bir bilgisayarda çalışıyorsa o bilgisayarın yerel ağ adresini girin."
+  "providerPresetOllamaHint": "Ollama bir bilgisayarda çalışıyorsa o bilgisayarın yerel ağ adresini girin.",
+  "chatCreationDefaultHint": "Bu sohbetin modelini kullan",
+  "chatCreationNoImageOnLine": "Önce bu sağlayıcıda bir görsel modeli etkinleştirin.",
+  "chatCreationNoVideoOnLine": "Önce bu sağlayıcıda bir video modeli etkinleştirin.",
+  "chatCreationReferenceMismatch": "Ekli fotoğraf sayısını değiştirip tekrar deneyin.",
+  "chatCreationPhotoAttachments": "Görsel ve video üretiminde fotoğraf ekleyebilirsiniz. Belge göndermek için sohbet modeline geçin.",
+  "chatCreationImageConnectionFailed": "Görsel bağlantısı başarısız",
+  "chatCreationVideoConnectionFailed": "Video bağlantısı başarısız",
+  "chatCreationViewDetails": "Ayrıntıları gör",
+  "chatCreationVideoUnavailable": "Video oluşturulamadı"
 }

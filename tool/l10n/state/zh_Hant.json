@@ -5747,5 +5747,14 @@
   "modelListNoMatch": "7b966ba661e78188901c32817bb27ab61d63b54cb108a7518eaa88ac363b6d10",
   "providerPresetsQuickFill": "c4488b871ce6e03db4283c5444b6a26d1fb681aa718a5250571ac822888842bd",
   "providerPresetBailian": "da8f1b9760fac33c1a6b7e51527b70e53bde33eefa5fa4da9131bf2e7b2d909a",
-  "providerPresetOllamaHint": "42ae8444b848e12b1997e1e434bd80a14d7cd46f417b5b5929da345958a01a1c"
+  "providerPresetOllamaHint": "42ae8444b848e12b1997e1e434bd80a14d7cd46f417b5b5929da345958a01a1c",
+  "chatCreationDefaultHint": "6df4dca8317a7f8616e290c5e08c7969fa78eef28297fb2bda2940b7981fe8d4",
+  "chatCreationNoImageOnLine": "e448c30125dcf41111c51cb940e1753618b8c76bae7f030e6c0f578fbcaf20ed",
+  "chatCreationNoVideoOnLine": "2d40e8f81d7227b19bfabd50edac0038592b192a5ef7ece5213e0284869cb843",
+  "chatCreationReferenceMismatch": "6a47b1b50a789fbbacfd47c395c41d062d3288c76b4f035a64a1f2959d717b9e",
+  "chatCreationPhotoAttachments": "7879361698330a289bd8c5fadae976fa9a350bde9b73eb9f22545918f68c46a9",
+  "chatCreationImageConnectionFailed": "73316b1ccea94e9b2e271b1110c5fed158e7ccca8b5925f23c986bfb07a0febf",
+  "chatCreationVideoConnectionFailed": "4a2d158bbe1774e2130d54dab23991ab3adc6667fd1c9f5b5cb61eabd37dc1c3",
+  "chatCreationViewDetails": "02835536788bb0f5b3d152073320bb8f4cfe1b8a392cf050723157ca14819b26",
+  "chatCreationVideoUnavailable": "a2511b3346c880e64a1ac892faff174c5ded5ba5aabd14222b1634ba045ea99a"
 }

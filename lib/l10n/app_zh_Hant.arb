@@ -5747,5 +5747,14 @@
   "modelListNoMatch": "找不到符合搜尋條件的模型。",
   "providerPresetsQuickFill": "快速填入介面",
   "providerPresetBailian": "阿里雲百煉",
-  "providerPresetOllamaHint": "Ollama 如果裝在電腦上，請把介面位址換成那台電腦的區域網路位址。"
+  "providerPresetOllamaHint": "Ollama 如果裝在電腦上，請把介面位址換成那台電腦的區域網路位址。",
+  "chatCreationDefaultHint": "使用目前對話的模型",
+  "chatCreationNoImageOnLine": "目前線路沒有可用的圖片模型。先在供應商設定中啟用一個。",
+  "chatCreationNoVideoOnLine": "目前線路沒有可用的影片模型。先在供應商設定中啟用一個。",
+  "chatCreationReferenceMismatch": "目前線路的模型不支援這些參考圖。調整圖片數量後再試。",
+  "chatCreationPhotoAttachments": "創作圖片或影片時只能附照片。要傳文件，請切換到聊天模型。",
+  "chatCreationImageConnectionFailed": "圖片連線失敗",
+  "chatCreationVideoConnectionFailed": "影片連線失敗",
+  "chatCreationViewDetails": "查看詳情",
+  "chatCreationVideoUnavailable": "影片生成失敗"
 }

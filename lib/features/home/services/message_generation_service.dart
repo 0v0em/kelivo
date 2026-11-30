@@ -1,3 +1,4 @@
+import 'chat_image_routing.dart';
 import '../../../core/services/tools/view_image_tool.dart';
 import '../../../core/services/tools/generate_image_tool.dart';
 import '../../../core/models/native_compaction.dart';
@@ -905,6 +906,7 @@ class MessageGenerationService {
             approvalService: approvalService,
             askUserService: askUserService,
             conversationId: currentConversation?.id,
+            providerKey: providerKey,
             mcpRouteSnapshot: mcpRouteSnapshot,
             workspaceContext: workspaceContext,
           )
@@ -1196,6 +1198,23 @@ class MessageGenerationService {
         reasoningStartAt: DateTime.now(),
       );
     }
+  }
+
+  PreparedGeneration prepareDirectCreation(ChatMessage userMessage) {
+    return PreparedGeneration(
+      apiMessages: [
+        {
+          'role': 'user',
+          'content': parseChatCreation(userMessage.content).prompt,
+        },
+      ],
+      toolDefs: const [],
+      hasBuiltInSearch: false,
+      lastUserImagePaths: [
+        for (final part in userMessage.parts.whereType<ImagePart>())
+          if (!part.unavailable) part.uri,
+      ],
+    );
   }
 
   /// Build GenerationContext for streaming.

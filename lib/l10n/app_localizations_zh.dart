@@ -18721,6 +18721,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get providerPresetOllamaHint => 'Ollama 如果装在电脑上，请把接口地址换成那台电脑的局域网地址。';
+
+  @override
+  String get chatCreationDefaultHint => '使用当前对话的模型';
+
+  @override
+  String get chatCreationNoImageOnLine => '当前线路没有可用的图片模型。先到供应商设置里启用一个。';
+
+  @override
+  String get chatCreationNoVideoOnLine => '当前线路没有可用的视频模型。先到供应商设置里启用一个。';
+
+  @override
+  String get chatCreationReferenceMismatch => '当前线路的模型不支持这些参考图。调整图片数量后再试。';
+
+  @override
+  String get chatCreationPhotoAttachments => '创作图片或视频时只能附照片。要发文档，请切到聊天模型。';
+
+  @override
+  String get chatCreationImageConnectionFailed => '图片连接失败';
+
+  @override
+  String get chatCreationVideoConnectionFailed => '视频连接失败';
+
+  @override
+  String get chatCreationViewDetails => '查看详情';
+
+  @override
+  String get chatCreationVideoUnavailable => '视频生成失败';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37440,6 +37467,33 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get providerPresetOllamaHint => 'Ollama 如果装在电脑上，请把接口地址换成那台电脑的局域网地址。';
+
+  @override
+  String get chatCreationDefaultHint => '使用当前对话的模型';
+
+  @override
+  String get chatCreationNoImageOnLine => '当前线路没有可用的图片模型。先到供应商设置里启用一个。';
+
+  @override
+  String get chatCreationNoVideoOnLine => '当前线路没有可用的视频模型。先到供应商设置里启用一个。';
+
+  @override
+  String get chatCreationReferenceMismatch => '当前线路的模型不支持这些参考图。调整图片数量后再试。';
+
+  @override
+  String get chatCreationPhotoAttachments => '创作图片或视频时只能附照片。要发文档，请切到聊天模型。';
+
+  @override
+  String get chatCreationImageConnectionFailed => '图片连接失败';
+
+  @override
+  String get chatCreationVideoConnectionFailed => '视频连接失败';
+
+  @override
+  String get chatCreationViewDetails => '查看详情';
+
+  @override
+  String get chatCreationVideoUnavailable => '视频生成失败';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -56228,4 +56282,31 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get providerPresetOllamaHint => 'Ollama 如果裝在電腦上，請把介面位址換成那台電腦的區域網路位址。';
+
+  @override
+  String get chatCreationDefaultHint => '使用目前對話的模型';
+
+  @override
+  String get chatCreationNoImageOnLine => '目前線路沒有可用的圖片模型。先在供應商設定中啟用一個。';
+
+  @override
+  String get chatCreationNoVideoOnLine => '目前線路沒有可用的影片模型。先在供應商設定中啟用一個。';
+
+  @override
+  String get chatCreationReferenceMismatch => '目前線路的模型不支援這些參考圖。調整圖片數量後再試。';
+
+  @override
+  String get chatCreationPhotoAttachments => '創作圖片或影片時只能附照片。要傳文件，請切換到聊天模型。';
+
+  @override
+  String get chatCreationImageConnectionFailed => '圖片連線失敗';
+
+  @override
+  String get chatCreationVideoConnectionFailed => '影片連線失敗';
+
+  @override
+  String get chatCreationViewDetails => '查看詳情';
+
+  @override
+  String get chatCreationVideoUnavailable => '影片生成失敗';
 }

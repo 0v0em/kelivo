@@ -1226,8 +1226,7 @@ class ChatActions {
 
     final settings = contextProvider.read<SettingsProvider>();
     final assistantProvider = contextProvider.read<AssistantProvider>();
-    final autoImageLabels =
-        AppBrand.isVio && !scheduled && modelOverride == null
+    final creationLabels = AppBrand.isVio && !scheduled && modelOverride == null
         ? AppLocalizations.of(contextProvider)
         : null;
     // Capture approval service reference before async gap
@@ -1250,31 +1249,34 @@ class ChatActions {
           conversation.assistantId,
         );
     final assistantId = assistant?.id;
-    final imageRoute = routeChatImageTurn(
-      settings,
-      autoImageLabels,
-      input.text,
-      input.imagePaths.toSet().length,
-    );
-    if (imageRoute.error case final error?) {
-      return ChatActionResult.error(error);
-    }
-    final autoImageModel = imageRoute.model;
     var modelConfig =
-        (autoImageModel == null
-            ? null
-            : (
-                providerKey: autoImageModel.provider.id,
-                modelId: autoImageModel.spec.id,
-              )) ??
         modelOverride ??
         messageGenerationService.getModelConfig(
           settings,
           assistant,
           conversation: conversation,
         );
-    if (autoImageLabels != null &&
-        autoImageModel == null &&
+    final route = routeChatCreation(
+      settings,
+      creationLabels,
+      modelConfig,
+      input.text,
+      input.imagePaths.toSet().length,
+    );
+    if (route.error case final error?) return ChatActionResult.error(error);
+    final mediaSelection = route.selection;
+    if (mediaSelection case final selected?) {
+      if (input.documents.isNotEmpty) {
+        return ChatActionResult.error(
+          creationLabels!.chatCreationPhotoAttachments,
+        );
+      }
+      modelConfig = (
+        providerKey: selected.model.provider.id,
+        modelId: selected.model.spec.id,
+      );
+    } else if (creationLabels != null &&
+        parseChatCreation(input.text).mode != ChatCreationMode.defaultModel &&
         input.imagePaths.isNotEmpty) {
       modelConfig = chatModelForImageQuestion(settings, modelConfig);
     }
@@ -1388,7 +1390,7 @@ class ChatActions {
           generationRunId: generationRunId,
           approvalService: approvalService,
           askUserService: askUserService,
-          autoImageModel: autoImageModel,
+          mediaSelection: mediaSelection,
         ),
       ),
     );
@@ -1414,7 +1416,7 @@ class ChatActions {
     required String? generationRunId,
     required ToolApprovalService? approvalService,
     required AskUserInteractionService? askUserService,
-    required MediaModelChoice? autoImageModel,
+    required ChatMediaSelection? mediaSelection,
   }) async {
     // Nothing awaits this future, so every failure has to be caught here.
     try {
@@ -1458,25 +1460,26 @@ class ChatActions {
         userMessage,
         assistantMessage,
       ];
-      final prepared = await messageGenerationService
-          .prepareApiMessagesWithInjections(
-            messages: apiContextMessages,
-            versionSelections: _versionSelections,
-            currentConversation: conversation.copyWith(truncateIndex: -1),
-            settings: settings,
-            assistant: assistant,
-            assistantId: assistantId,
-            providerKey: providerKey,
-            modelId: modelId,
-            approvalService: approvalService,
-            askUserService: askUserService,
-            processingMessageId: assistantMessage.id,
-            requiredAttachmentMessageId: userMessage.id,
-          );
+      final prepared = mediaSelection != null
+          ? messageGenerationService.prepareDirectCreation(userMessage)
+          : await messageGenerationService.prepareApiMessagesWithInjections(
+              messages: apiContextMessages,
+              versionSelections: _versionSelections,
+              currentConversation: conversation.copyWith(truncateIndex: -1),
+              settings: settings,
+              assistant: assistant,
+              assistantId: assistantId,
+              providerKey: providerKey,
+              modelId: modelId,
+              approvalService: approvalService,
+              askUserService: askUserService,
+              processingMessageId: assistantMessage.id,
+              requiredAttachmentMessageId: userMessage.id,
+            );
 
       // Build user image paths
-      final userImagePaths = autoImageModel != null
-          ? input.imagePaths
+      final userImagePaths = mediaSelection != null
+          ? prepared.lastUserImagePaths
           : messageGenerationService.buildUserImagePaths(
               input: input,
               lastUserImagePaths: prepared.lastUserImagePaths,
@@ -1506,7 +1509,7 @@ class ChatActions {
       if (!_activeAssistantMessages.isActive(assistantMessage)) {
         return;
       }
-      await _executeGeneration(ctx, autoImageModel: autoImageModel);
+      await _executeGeneration(ctx, mediaSelection: mediaSelection);
     } catch (e) {
       if (!_activeAssistantMessages.isActive(assistantMessage)) return;
       await handleSendGenerationFailure(
@@ -1778,33 +1781,38 @@ class ChatActions {
         for (final part in originalUserMessage.parts.whereType<ImagePart>())
           if (!part.unavailable) part.uri,
     ];
-    final imageRoute = routeChatImageTurn(
-      settings,
-      AppBrand.isVio && !scheduled && modelOverride == null ? l10n : null,
-      originalUserMessage?.content ?? '',
-      references.toSet().length,
-    );
-    if (imageRoute.error case final error?) {
-      return ChatActionResult.error(error);
-    }
-    final autoImageModel = imageRoute.model;
     var modelConfig =
-        (autoImageModel == null
-            ? null
-            : (
-                providerKey: autoImageModel.provider.id,
-                modelId: autoImageModel.spec.id,
-              )) ??
         modelOverride ??
         messageGenerationService.getModelConfig(
           settings,
           assistant,
           conversation: conversation,
         );
-    if (AppBrand.isVio &&
-        !scheduled &&
-        modelOverride == null &&
-        autoImageModel == null &&
+    final originalText = originalUserMessage?.content ?? '';
+    final creationLabels = AppBrand.isVio && !scheduled && modelOverride == null
+        ? l10n
+        : null;
+    final route = routeChatCreation(
+      settings,
+      creationLabels,
+      modelConfig,
+      originalText,
+      references.toSet().length,
+    );
+    if (route.error case final error?) return ChatActionResult.error(error);
+    final mediaSelection = route.selection;
+    if (mediaSelection case final selected?) {
+      if (originalUserMessage?.parts.whereType<FilePart>().isNotEmpty == true) {
+        return ChatActionResult.error(
+          creationLabels!.chatCreationPhotoAttachments,
+        );
+      }
+      modelConfig = (
+        providerKey: selected.model.provider.id,
+        modelId: selected.model.spec.id,
+      );
+    } else if (creationLabels != null &&
+        parseChatCreation(originalText).mode != ChatCreationMode.defaultModel &&
         references.isNotEmpty) {
       modelConfig = chatModelForImageQuestion(settings, modelConfig);
     }
@@ -1937,24 +1945,27 @@ class ChatActions {
         );
 
         // Prepare API messages
-        final prepared = await messageGenerationService
-            .prepareApiMessagesWithInjections(
-              messages: regenerationMessages,
-              omitImages: omitImages,
-              versionSelections: regenerationVersionSelections,
-              currentConversation: conversation.copyWith(truncateIndex: -1),
-              settings: settings,
-              assistant: assistant,
-              assistantId: assistantId,
-              providerKey: providerKey,
-              modelId: modelId,
-              approvalService: regenApprovalService,
-              askUserService: regenAskUserService,
-              processingMessageId: assistantMessage.id,
-            );
+        final prepared = mediaSelection != null && originalUserMessage != null
+            ? messageGenerationService.prepareDirectCreation(
+                originalUserMessage,
+              )
+            : await messageGenerationService.prepareApiMessagesWithInjections(
+                messages: regenerationMessages,
+                omitImages: omitImages,
+                versionSelections: regenerationVersionSelections,
+                currentConversation: conversation.copyWith(truncateIndex: -1),
+                settings: settings,
+                assistant: assistant,
+                assistantId: assistantId,
+                providerKey: providerKey,
+                modelId: modelId,
+                approvalService: regenApprovalService,
+                askUserService: regenAskUserService,
+                processingMessageId: assistantMessage.id,
+              );
 
         // Build user image paths
-        final userImagePaths = autoImageModel != null
+        final userImagePaths = mediaSelection != null
             ? references
             : messageGenerationService.buildUserImagePaths(
                 input: null,
@@ -1988,7 +1999,7 @@ class ChatActions {
             generationRunId: begin.runId,
           );
         }
-        await _executeGeneration(ctx, autoImageModel: autoImageModel);
+        await _executeGeneration(ctx, mediaSelection: mediaSelection);
         return ChatActionResult.success(
           assistantMessage,
           generationRunId: begin.runId,
@@ -2874,7 +2885,7 @@ class ChatActions {
   /// Execute generation with the given context.
   Future<void> _executeGeneration(
     stream_ctrl.GenerationContext ctx, {
-    MediaModelChoice? autoImageModel,
+    ChatMediaSelection? mediaSelection,
   }) async {
     if (AppExitFlush.isExiting ||
         isStopping(ctx.assistantMessage.conversationId)) {
@@ -2988,9 +2999,10 @@ class ChatActions {
 
       state.requestStartedAt = DateTime.now();
       final spec = ModelSpecResolver.instance.spec(ctx.config, ctx.modelId);
-      final directImage =
-          autoImageModel != null || spec.type == ModelType.image;
-      final historyContext = directImage
+      final mediaMode =
+          mediaSelection?.mode ??
+          (spec.type == ModelType.image ? MediaMode.image : null);
+      final historyContext = mediaMode != null
           ? null
           : await _historyContext(ctx, state);
       if (isStopping(conversationId) ||
@@ -3004,15 +3016,15 @@ class ChatActions {
       }
       final stream = ChatApiService.sendMessageStream(
         historyContext: historyContext,
-        directImageStream: directImage
+        directMediaStream: mediaMode != null
             ? (cancellation) {
                 final runner = contextProvider.read<MediaGenerationRunner?>();
                 final model =
-                    autoImageModel ??
+                    mediaSelection?.model ??
                     resolveMediaModel(
                       ctx.config,
                       ctx.modelId,
-                      MediaMode.image,
+                      mediaMode,
                       resolvedSpec: spec,
                     );
                 if (runner == null || model == null) {
@@ -3043,15 +3055,8 @@ class ChatActions {
                   model: model,
                   conversationId: conversationId,
                   messageId: state.messageId,
-                  prompt: autoImageModel == null
-                      ? prompt
-                      : imagePromptWithoutLabel(
-                          prompt,
-                          AppLocalizations.of(
-                                contextProvider,
-                              )?.chatComposerImage ??
-                              'Draw',
-                        ),
+                  mode: mediaMode,
+                  prompt: prompt,
                   imagePaths: ctx.userImagePaths,
                   context: ctx.imageContext,
                   cancellation: cancellation,
@@ -3581,13 +3586,14 @@ class ChatActions {
             hadImages: (state.ctx.imageContext?.lastRequestImageCount ?? 0) > 0,
           )
         : null;
-    var errorText = oauthFailure ? '' : e.toString();
+    final mediaBatchFailure = e is ChatMediaGenerationFailed;
+    var errorText = oauthFailure || mediaBatchFailure ? '' : e.toString();
     if (e is ImageContextBudgetException && contextProvider.mounted) {
       errorText = formatImageContextBudgetError(
         e,
         AppLocalizations.of(contextProvider)!,
       );
-    } else if (!oauthFailure && contextProvider.mounted) {
+    } else if (!oauthFailure && !mediaBatchFailure && contextProvider.mounted) {
       if (AppLocalizations.of(contextProvider) case final l10n?) {
         errorText = formatImageGenerationError(
           e,
@@ -3601,6 +3607,7 @@ class ChatActions {
         ? AppLocalizations.of(contextProvider)
         : null;
     if (!oauthFailure &&
+        !mediaBatchFailure &&
         tier != null &&
         tier != 'default' &&
         speedL10n != null) {
@@ -3693,7 +3700,7 @@ class ChatActions {
           if (identical(_conversationStreams[conversationId], subscription)) {
             _conversationStreams.remove(conversationId);
           }
-          if (!oauthFailure && truncation == null) {
+          if (!oauthFailure && !mediaBatchFailure && truncation == null) {
             if (isCompressionCapacityError(errorText) &&
                 onContextOverflow != null) {
               onContextOverflow!(

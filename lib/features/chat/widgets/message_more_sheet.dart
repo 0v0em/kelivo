@@ -1,3 +1,4 @@
+import '../../../core/app_brand.dart';
 import '../../intelligent_ui/host/ui_copy_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'
@@ -29,6 +30,8 @@ enum MessageVersionDeleteScope { current, others, all }
 
 enum MessageMoreAction {
   edit,
+  speak,
+  translate,
   fork,
   deleteCurrentVersion(MessageVersionDeleteScope.current),
   deleteOtherVersions(MessageVersionDeleteScope.others),
@@ -352,12 +355,136 @@ class _MessageMoreSheetState extends State<_MessageMoreSheet> {
     ),
   );
 
+  Future<void> _showWebPreview() async {
+    final parent = widget.parentContext;
+    final navigator = Navigator.of(parent);
+    final scheme = Theme.of(parent).colorScheme;
+    final raw = widget.message.content.trim();
+    Navigator.of(context).pop();
+    if (raw.isEmpty) return;
+    try {
+      final processed = await MarkdownMediaSanitizer.inlineLocalImagesToBase64(
+        raw,
+      );
+      final html =
+          await MarkdownPreviewHtmlBuilder.buildFromMarkdownWithColorScheme(
+            scheme,
+            processed,
+          );
+      if (!parent.mounted) return;
+      await navigator.push(
+        MaterialPageRoute(
+          builder: (_) =>
+              WebViewPage(contentBase64: base64Encode(utf8.encode(html))),
+        ),
+      );
+    } catch (error) {
+      if (!parent.mounted) return;
+      showAppSnackBar(
+        parent,
+        message: error.toString(),
+        type: NotificationType.error,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
 
-    // Footer metadata (time/model) removed per iOS-style spec
+    final simplified = AppBrand.isVio;
+    final isUser = widget.message.role == 'user';
+    final hasText = widget.message.content.trim().isNotEmpty;
+    void select(MessageMoreAction action) => Navigator.of(context).pop(action);
+
+    Widget selectCopy() => _actionItem(
+      icon: Lucide.TextSelect,
+      label: l10n.messageMoreSheetSelectCopy,
+      onTap: () {
+        final parent = widget.parentContext;
+        final message = widget.message;
+        Navigator.of(context).pop();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (parent.mounted) showSelectCopySheet(parent, message: message);
+        });
+      },
+    );
+
+    Widget edit() => _actionItem(
+      icon: Lucide.Pencil,
+      label: l10n.messageMoreSheetEdit,
+      onTap: () => select(MessageMoreAction.edit),
+    );
+
+    final advanced = [
+      if (hasText || !simplified)
+        _actionItem(
+          icon: Lucide.Code,
+          label: l10n.genuiCopySourceMarkdown,
+          onTap: () {
+            final parent = widget.parentContext;
+            Navigator.of(context).pop();
+            copyUiMessageSource(parent, widget.message);
+          },
+        ),
+      if (!simplified)
+        _actionItem(
+          icon: Lucide.BookOpenText,
+          label: l10n.messageMoreSheetRenderWebView,
+          onTap: _showWebPreview,
+        ),
+      if (!simplified && !isUser) edit(),
+      if (simplified && !isUser && hasText) ...[
+        _actionItem(
+          icon: Lucide.Volume2,
+          label: l10n.chatMessageWidgetSpeakTooltip,
+          onTap: () => select(MessageMoreAction.speak),
+        ),
+        _actionItem(
+          icon: Lucide.Languages,
+          label: l10n.chatMessageWidgetTranslateTooltip,
+          onTap: () => select(MessageMoreAction.translate),
+        ),
+      ],
+      _actionItem(
+        icon: Lucide.CheckSquare,
+        label: l10n.messageMoreSheetSelectMessages,
+        onTap: () => select(MessageMoreAction.selectMessages),
+      ),
+      if (widget.canSetContextStart)
+        _actionItem(
+          icon: LucideIcons.flag,
+          label: widget.isContextStart
+              ? l10n.contextCancelFixedStart
+              : l10n.contextSetFixedStart,
+          onTap: () => select(
+            widget.isContextStart
+                ? MessageMoreAction.cancelContextStart
+                : MessageMoreAction.setContextStart,
+          ),
+        ),
+      if (widget.canCreateBranch)
+        _actionItem(
+          icon: Lucide.GitFork,
+          label: l10n.messageMoreSheetCreateBranch,
+          onTap: () => select(MessageMoreAction.fork),
+        ),
+      if (simplified && widget.hasMultipleVersions) ...[
+        _actionItem(
+          icon: LucideIcons.listMinus,
+          label: l10n.homePageDeleteOtherVersions,
+          danger: true,
+          onTap: () => select(MessageMoreAction.deleteOtherVersions),
+        ),
+        _actionItem(
+          icon: Lucide.Trash,
+          label: l10n.homePageDeleteAllVersions,
+          danger: true,
+          onTap: () => select(MessageMoreAction.deleteAllVersions),
+        ),
+      ],
+    ];
 
     final maxHeight = MediaQuery.sizeOf(context).height * 0.8;
     return SafeArea(
@@ -386,119 +513,28 @@ class _MessageMoreSheetState extends State<_MessageMoreSheet> {
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  spacing: 10,
                   children: [
-                    _actionGroup([
-                      _actionItem(
-                        icon: Lucide.TextSelect,
-                        label: l10n.messageMoreSheetSelectCopy,
-                        onTap: () {
-                          // Close current sheet, then open iOS-style select-copy sheet
-                          Navigator.of(context).pop();
-                          // Schedule next frame with parent context to avoid stacking sheets
-                          final parentCtx = widget.parentContext;
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (!parentCtx.mounted) return;
-                            showSelectCopySheet(
-                              parentCtx,
-                              message: widget.message,
-                            );
-                          });
-                        },
-                      ),
-                      _actionItem(
-                        icon: Lucide.Code,
-                        label: l10n.genuiCopySourceMarkdown,
-                        onTap: () {
-                          final parent = widget.parentContext;
-                          Navigator.of(context).pop();
-                          copyUiMessageSource(parent, widget.message);
-                        },
-                      ),
-                      _actionItem(
-                        icon: Lucide.BookOpenText,
-                        label: l10n.messageMoreSheetRenderWebView,
-                        onTap: () async {
-                          final parentCtx = widget.parentContext;
-                          final navigator = Navigator.of(parentCtx);
-                          final scheme = Theme.of(parentCtx).colorScheme;
-                          Navigator.of(context).pop();
-                          try {
-                            final raw = widget.message.content.trim();
-                            if (raw.isEmpty) return;
-                            final processed =
-                                await MarkdownMediaSanitizer.inlineLocalImagesToBase64(
-                                  raw,
-                                );
-                            final html =
-                                await MarkdownPreviewHtmlBuilder.buildFromMarkdownWithColorScheme(
-                                  scheme,
-                                  processed,
-                                );
-                            final b64 = base64Encode(utf8.encode(html));
-                            if (!parentCtx.mounted) return;
-                            navigator.push(
-                              MaterialPageRoute(
-                                builder: (_) => WebViewPage(contentBase64: b64),
-                              ),
-                            );
-                          } catch (e) {
-                            if (!parentCtx.mounted) return;
-                            showAppSnackBar(
-                              parentCtx,
-                              message: e.toString(),
-                              type: NotificationType.error,
-                            );
-                          }
-                        },
-                      ),
-                    ]),
-                    const SizedBox(height: 12),
-                    _actionGroup([
-                      if (widget.message.role != 'user')
-                        _actionItem(
-                          icon: Lucide.Pencil,
-                          label: l10n.messageMoreSheetEdit,
-                          onTap: () {
-                            Navigator.of(context).pop(MessageMoreAction.edit);
-                          },
-                        ),
-                      _actionItem(
-                        icon: Lucide.CheckSquare,
-                        label: l10n.messageMoreSheetSelectMessages,
-                        onTap: () {
-                          Navigator.of(
-                            context,
-                          ).pop(MessageMoreAction.selectMessages);
-                        },
-                      ),
-                    ]),
-                    if (widget.canSetContextStart ||
-                        widget.canCreateBranch) ...[
-                      const SizedBox(height: 12),
+                    if (hasText || !simplified || isUser)
                       _actionGroup([
-                        if (widget.canSetContextStart)
-                          _actionItem(
-                            icon: LucideIcons.flag,
-                            label: widget.isContextStart
-                                ? l10n.contextCancelFixedStart
-                                : l10n.contextSetFixedStart,
-                            onTap: () => Navigator.of(context).pop(
-                              widget.isContextStart
-                                  ? MessageMoreAction.cancelContextStart
-                                  : MessageMoreAction.setContextStart,
-                            ),
-                          ),
-                        if (widget.canCreateBranch)
-                          _actionItem(
-                            icon: Lucide.GitFork,
-                            label: l10n.messageMoreSheetCreateBranch,
-                            onTap: () {
-                              Navigator.of(context).pop(MessageMoreAction.fork);
-                            },
-                          ),
+                        if (hasText || !simplified) selectCopy(),
+                        if (simplified && isUser) edit(),
                       ]),
-                    ],
-                    const SizedBox(height: 12),
+                    if (simplified)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: ExpansionTile(
+                          leading: const Icon(LucideIcons.slidersHorizontal),
+                          title: Text(l10n.compressAdvanced),
+                          backgroundColor: sheetTileColor(context),
+                          collapsedBackgroundColor: sheetTileColor(context),
+                          shape: const Border(),
+                          collapsedShape: const Border(),
+                          children: [_actionGroup(advanced)],
+                        ),
+                      )
+                    else
+                      _actionGroup(advanced),
                     _actionGroup([
                       _actionItem(
                         icon: Lucide.Trash2,
@@ -510,7 +546,7 @@ class _MessageMoreSheetState extends State<_MessageMoreSheet> {
                           ).pop(MessageMoreAction.deleteCurrentVersion);
                         },
                       ),
-                      if (widget.hasMultipleVersions) ...[
+                      if (!simplified && widget.hasMultipleVersions) ...[
                         _actionItem(
                           icon: LucideIcons.listMinus,
                           label: l10n.homePageDeleteOtherVersions,

@@ -20244,4 +20244,37 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get providerPresetOllamaHint =>
       'Если Ollama запущена на компьютере, укажите адрес этого компьютера в вашей локальной сети.';
+
+  @override
+  String get chatCreationDefaultHint => 'Использовать модель этого чата';
+
+  @override
+  String get chatCreationNoImageOnLine =>
+      'Сначала включите модель для изображений у этого поставщика.';
+
+  @override
+  String get chatCreationNoVideoOnLine =>
+      'Сначала включите модель для видео у этого поставщика.';
+
+  @override
+  String get chatCreationReferenceMismatch =>
+      'Измените число прикреплённых фото и повторите попытку.';
+
+  @override
+  String get chatCreationPhotoAttachments =>
+      'К изображению или видео можно приложить фото. Для документов переключитесь на модель чата.';
+
+  @override
+  String get chatCreationImageConnectionFailed =>
+      'Не удалось подключиться для создания изображения';
+
+  @override
+  String get chatCreationVideoConnectionFailed =>
+      'Не удалось подключиться для создания видео';
+
+  @override
+  String get chatCreationViewDetails => 'Подробнее';
+
+  @override
+  String get chatCreationVideoUnavailable => 'Видео недоступно';
 }

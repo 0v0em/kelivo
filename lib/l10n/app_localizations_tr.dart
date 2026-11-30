@@ -20003,4 +20003,35 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get providerPresetOllamaHint =>
       'Ollama bir bilgisayarda çalışıyorsa o bilgisayarın yerel ağ adresini girin.';
+
+  @override
+  String get chatCreationDefaultHint => 'Bu sohbetin modelini kullan';
+
+  @override
+  String get chatCreationNoImageOnLine =>
+      'Önce bu sağlayıcıda bir görsel modeli etkinleştirin.';
+
+  @override
+  String get chatCreationNoVideoOnLine =>
+      'Önce bu sağlayıcıda bir video modeli etkinleştirin.';
+
+  @override
+  String get chatCreationReferenceMismatch =>
+      'Ekli fotoğraf sayısını değiştirip tekrar deneyin.';
+
+  @override
+  String get chatCreationPhotoAttachments =>
+      'Görsel ve video üretiminde fotoğraf ekleyebilirsiniz. Belge göndermek için sohbet modeline geçin.';
+
+  @override
+  String get chatCreationImageConnectionFailed => 'Görsel bağlantısı başarısız';
+
+  @override
+  String get chatCreationVideoConnectionFailed => 'Video bağlantısı başarısız';
+
+  @override
+  String get chatCreationViewDetails => 'Ayrıntıları gör';
+
+  @override
+  String get chatCreationVideoUnavailable => 'Video oluşturulamadı';
 }

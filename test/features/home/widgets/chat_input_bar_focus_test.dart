@@ -100,7 +100,7 @@ void main() {
   }
 
   testWidgets(
-    'a narrow phone labels attachment, image, model and send actions',
+    'a narrow phone groups creation modes and keeps the draft when switching',
     (tester) async {
       tester.view.physicalSize = const Size(320, 640);
       tester.view.devicePixelRatio = 1;
@@ -113,12 +113,28 @@ void main() {
       var attachments = 0;
 
       await pumpBar(tester, controller, focusNode, onMore: () => attachments++);
-      expect(find.text('Model'), findsOneWidget);
+      expect(find.text('Model'), findsNothing);
       expect(find.text('Send'), findsOneWidget);
       await tester.tap(find.text('Attach'));
-      await tester.tap(find.text('Draw'));
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      expect(find.text('Default Model'), findsOneWidget);
+      await tester.tap(find.text('Video'));
+      await tester.pumpAndSettle();
       expect(attachments, 1);
-      expect(controller.text, 'Draw: ');
+      expect(controller.text, 'Video: ');
+      controller.text = 'Video: Ocean at sunset';
+      await tester.pump();
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Image'));
+      await tester.pumpAndSettle();
+      expect(controller.text, 'Image: Ocean at sunset');
+      await tester.tap(find.text('Create'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Default Model'));
+      await tester.pumpAndSettle();
+      expect(controller.text, 'Default Model: Ocean at sunset');
       expect(tester.takeException(), isNull);
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),
@@ -150,7 +166,10 @@ void main() {
     expect(outline(), colors.outlineVariant);
     focusNode.requestFocus();
     await tester.pumpAndSettle();
-    expect(outline(), colors.primary);
+    expect(
+      outline(),
+      AppBrand.isVio ? colors.onSurface.withValues(alpha: .45) : colors.primary,
+    );
     focusNode.unfocus();
     await tester.pumpAndSettle();
     expect(outline(), colors.outlineVariant);

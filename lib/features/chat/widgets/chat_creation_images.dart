@@ -1,3 +1,4 @@
+import '../../../core/app_brand.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -54,6 +55,7 @@ List<ChatImageSlot> _imageSlots(
     final slots = <ChatImageSlot>[];
     if (media != null) {
       for (final batch in media.chatBatchesFor(messageId)) {
+        if (batch.mode != MediaMode.image) continue;
         final ready = media
             .itemsFor(batch.id)
             .where(
@@ -452,6 +454,9 @@ class _ChatCreationImagesState extends State<ChatCreationImages> {
         media != null &&
         (batch.status.isActive || slot.item != null)) {
       final busy = batch.status.isActive;
+      if (busy && AppBrand.isVio) {
+        return _ChatMediaProgress(batch: batch, media: media);
+      }
       final item = slot.item;
       return AspectRatio(
         aspectRatio: ratio,
@@ -491,71 +496,10 @@ class _ChatCreationImagesState extends State<ChatCreationImages> {
         batch.status == GenerationStatus.cancelled) {
       return const SizedBox.shrink();
     }
-    final l10n = AppLocalizations.of(context)!;
-    final cs = Theme.of(context).colorScheme;
-    final message = creationFailureMessage(l10n, creationRequestDetails(batch));
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          cs.onSurface.withValues(alpha: .06),
-          context.appColors.surfaceCard,
-        ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 26),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 6,
-          children: [
-            Icon(Lucide.ImageOff, size: 22, color: cs.onSurfaceVariant),
-            Text(
-              l10n.creationChatImageUnavailable,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: AppFontWeights.semibold,
-              ),
-            ),
-            Text(
-              message != null && message.isNotEmpty
-                  ? message
-                  : batch.status == GenerationStatus.interrupted
-                  ? l10n.creationInterrupted
-                  : l10n.creationFailed,
-              textAlign: TextAlign.center,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
-            ),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              children: [
-                CreationAction(
-                  small: true,
-                  tone: CreationActionTone.tonal,
-                  icon: const Icon(Lucide.RotateCcw, size: 13),
-                  onPressed: widget.streaming || _retrying != null
-                      ? null
-                      : () => _retry(batch, media),
-                  child: Text(creationRetryLabel(l10n, batch)),
-                ),
-                if (batch.errorJson != null)
-                  CreationAction(
-                    small: true,
-                    onPressed: () => showCreationRequestDetails(
-                      context,
-                      batch,
-                      desktop: desktop,
-                      retry: () => _retry(batch, media),
-                    ),
-                    child: Text(l10n.creationRequestDetails),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
+    return _ChatMediaFailure(
+      batch: batch,
+      canRetry: !widget.streaming && _retrying == null,
+      retry: () => _retry(batch, media),
     );
   }
 
@@ -861,4 +805,246 @@ class _ActionButtonCircles extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(_ActionButtonCircles oldClipper) => false;
+}
+
+class _ChatMediaProgress extends StatelessWidget {
+  const _ChatMediaProgress({required this.batch, required this.media});
+  final GenerationBatchRow batch;
+  final MediaCreationController media;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: AnimatedBuilder(
+      animation: media.runner,
+      builder: (context, _) => LinearProgressIndicator(
+        value: media.runner.progressFor(batch.id)?.fraction,
+        borderRadius: BorderRadius.circular(8),
+      ),
+    ),
+  );
+}
+
+class _ChatMediaFailure extends StatelessWidget {
+  const _ChatMediaFailure({
+    required this.batch,
+    required this.canRetry,
+    required this.retry,
+  });
+  final GenerationBatchRow batch;
+  final bool canRetry;
+  final Future<void> Function() retry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    final video = batch.mode == MediaMode.video;
+    final details = creationRequestDetails(batch);
+    final kind = details['kind']?.toString();
+    final network = kind == MediaFailureKind.network.name;
+    final title = network
+        ? video
+              ? l10n.chatCreationVideoConnectionFailed
+              : l10n.chatCreationImageConnectionFailed
+        : video
+        ? l10n.chatCreationVideoUnavailable
+        : l10n.creationChatImageUnavailable;
+    final description = batch.status == GenerationStatus.interrupted
+        ? l10n.creationInterrupted
+        : kind == MediaFailureKind.paymentRequired.name
+        ? l10n.creationPaymentHint
+        : kind != null && !network
+        ? l10n.creationFailureCategory(kind)
+        : null;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: .6)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
+          children: [
+            Row(
+              spacing: 10,
+              children: [
+                Icon(
+                  video ? LucideIcons.videoOff : Lucide.ImageOff,
+                  size: 19,
+                  color: colors.onSurfaceVariant,
+                ),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: AppFontWeights.semibold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (description != null)
+              Text(
+                description,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            Wrap(
+              spacing: 8,
+              children: [
+                CreationAction(
+                  small: true,
+                  tone: CreationActionTone.tonal,
+                  icon: const Icon(Lucide.RotateCcw, size: 13),
+                  onPressed: canRetry ? retry : null,
+                  child: Text(creationRetryLabel(l10n, batch)),
+                ),
+                if (batch.errorJson != null)
+                  CreationAction(
+                    small: true,
+                    onPressed: () => showCreationRequestDetails(
+                      context,
+                      batch,
+                      desktop: PlatformUtils.isDesktopTarget,
+                      retry: retry,
+                    ),
+                    child: Text(l10n.chatCreationViewDetails),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ChatCreationVideo extends StatefulWidget {
+  const ChatCreationVideo({
+    super.key,
+    required this.messageId,
+    required this.streaming,
+  });
+  final String messageId;
+  final bool streaming;
+
+  @override
+  State<ChatCreationVideo> createState() => _ChatCreationVideoState();
+}
+
+class _ChatCreationVideoState extends State<ChatCreationVideo> {
+  final _retrying = <String>{};
+
+  Future<void> _retry(
+    GenerationBatchRow batch,
+    MediaCreationController media,
+  ) async {
+    if (widget.streaming || _retrying.contains(batch.id)) return;
+    final chat = context.read<ChatService?>();
+    if (chat == null) return;
+    setState(() => _retrying.add(batch.id));
+    try {
+      if (await ChatImageGenerationService(
+        runner: media.runner,
+        chat: chat,
+        settings: media.settings,
+      ).retry(batch)) {
+        return;
+      }
+    } catch (_) {
+      // Show the same retry feedback as in the image card.
+    } finally {
+      if (mounted) setState(() => _retrying.remove(batch.id));
+    }
+    if (mounted) {
+      showAppSnackBar(
+        context,
+        message: AppLocalizations.of(context)!.creationActionFailed,
+        type: NotificationType.error,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final batches = context
+        .select<MediaCreationController?, List<GenerationBatchRow>>(
+          (media) =>
+              media
+                  ?.chatBatchesFor(widget.messageId)
+                  .where((batch) => batch.mode == MediaMode.video)
+                  .toList() ??
+              const [],
+        );
+    final media = context.read<MediaCreationController?>();
+    if (media == null || batches.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final l10n = AppLocalizations.of(context)!;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 340),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            for (final batch in batches)
+              if (batch.status.isActive) ...[
+                Row(
+                  children: [
+                    Expanded(child: Text(l10n.creationWaitingVideo)),
+                    CreationAction(
+                      small: true,
+                      onPressed: () => media.runner.cancel(batch.id),
+                      child: Text(
+                        MaterialLocalizations.of(context).cancelButtonLabel,
+                      ),
+                    ),
+                  ],
+                ),
+                _ChatMediaProgress(batch: batch, media: media),
+              ] else if (batch.status != GenerationStatus.cancelled &&
+                  batch.status != GenerationStatus.succeeded &&
+                  batch.status != GenerationStatus.partial)
+                _ChatMediaFailure(
+                  batch: batch,
+                  canRetry: !widget.streaming && !_retrying.contains(batch.id),
+                  retry: () => _retry(batch, media),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+GenerationItemRow? chatVideoItem(
+  MediaCreationController? media,
+  String messageId,
+  String path,
+) {
+  if (media == null) return null;
+  for (final batch in media.chatBatchesFor(messageId)) {
+    if (batch.mode == MediaMode.video) {
+      final item = media
+          .itemsFor(batch.id)
+          .where(
+            (item) =>
+                item.status == GenerationItemStatus.ready && item.path == path,
+          )
+          .firstOrNull;
+      if (item != null) return item;
+    }
+  }
+  return null;
 }

@@ -1,3 +1,5 @@
+import '../../../core/app_brand.dart';
+import '../../media/widgets/creation_lightbox.dart';
 import '../services/conversation_find_service.dart';
 import 'conversation_find_highlights.dart';
 import 'package:Kelivo/desktop/desktop_overlay_backdrop.dart';
@@ -2248,7 +2250,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      if (widget.onEdit != null) ...[
+                      if (!AppBrand.isVio && widget.onEdit != null) ...[
                         SizedBox(
                           width: 28,
                           height: 28,
@@ -2691,6 +2693,14 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       if (part is FilePart) {
         final d = part;
         final uri = d.uri.trim();
+        final video =
+            !alignEnd && !d.unavailable && (d.mime ?? '').startsWith('video/')
+            ? chatVideoItem(
+                context.read<MediaCreationController?>(),
+                widget.message.id,
+                uri,
+              )
+            : null;
         final canSave =
             !alignEnd &&
             !d.unavailable &&
@@ -2788,6 +2798,15 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
             onTap: d.unavailable
                 ? null
                 : () async {
+                    if (video != null) {
+                      await showCreationLightbox(
+                        context,
+                        video,
+                        desktop: PlatformUtils.isDesktopTarget,
+                        fromChat: true,
+                      );
+                      return;
+                    }
                     try {
                       final uri = d.uri.trim();
                       if (uri.startsWith('http://') ||
@@ -2872,7 +2891,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Lucide.FileText,
+                  video == null ? Lucide.FileText : Lucide.Play,
                   size: 16,
                   color: cs.onSurface.withValues(alpha: 0.72),
                 ),
@@ -2881,7 +2900,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 180),
                     child: Text(
-                      d.name,
+                      video == null ? d.name : l10n.creationPlayVideo,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
@@ -3851,6 +3870,12 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                 attachments: creationAttachments,
                 streaming: widget.message.isStreaming,
               ),
+            if (AppBrand.isVio)
+              ChatCreationVideo(
+                key: ValueKey(('creation-video', widget.message.id)),
+                messageId: widget.message.id,
+                streaming: widget.message.isStreaming,
+              ),
             if (showProducedFiles &&
                 _producedWorkspaceParts(widget.toolParts).isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -4129,94 +4154,98 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                 ),
                               ),
                             ),
-                            Consumer<TtsProvider>(
-                              builder: (context, tts, _) {
-                                final ttsActive = tts.playbackState.isActive;
-                                return SizedBox(
-                                  width: 28,
-                                  height: 28,
-                                  child: Center(
-                                    child: IosIconButton(
-                                      size: 16,
-                                      padding: EdgeInsets.all(4),
-                                      onTap: widget.onSpeak,
-                                      color: cs.onSurface.withValues(
-                                        alpha: 0.9,
-                                      ),
-                                      builder: (color) => AnimatedSwitcher(
-                                        duration: const Duration(
-                                          milliseconds: 200,
+                            if (!AppBrand.isVio) ...[
+                              Consumer<TtsProvider>(
+                                builder: (context, tts, _) {
+                                  final ttsActive = tts.playbackState.isActive;
+                                  return SizedBox(
+                                    width: 28,
+                                    height: 28,
+                                    child: Center(
+                                      child: IosIconButton(
+                                        size: 16,
+                                        padding: EdgeInsets.all(4),
+                                        onTap: widget.onSpeak,
+                                        color: cs.onSurface.withValues(
+                                          alpha: 0.9,
                                         ),
-                                        transitionBuilder: (child, anim) =>
-                                            ScaleTransition(
-                                              scale: anim,
-                                              child: FadeTransition(
-                                                opacity: anim,
-                                                child: child,
-                                              ),
-                                            ),
-                                        child: Icon(
-                                          ttsActive
-                                              ? Lucide.CircleStop
-                                              : Lucide.Volume2,
-                                          key: ValueKey(
-                                            ttsActive ? 'stop' : 'speak',
+                                        builder: (color) => AnimatedSwitcher(
+                                          duration: const Duration(
+                                            milliseconds: 200,
                                           ),
-                                          size: 16,
-                                          color: color,
+                                          transitionBuilder: (child, anim) =>
+                                              ScaleTransition(
+                                                scale: anim,
+                                                child: FadeTransition(
+                                                  opacity: anim,
+                                                  child: child,
+                                                ),
+                                              ),
+                                          child: Icon(
+                                            ttsActive
+                                                ? Lucide.CircleStop
+                                                : Lucide.Volume2,
+                                            key: ValueKey(
+                                              ttsActive ? 'stop' : 'speak',
+                                            ),
+                                            size: 16,
+                                            color: color,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                );
-                              },
-                            ),
-                            SizedBox(
-                              width: 28,
-                              height: 28,
-                              child: Center(
-                                child: GestureDetector(
-                                  key: _translateBtnKey2,
-                                  behavior: HitTestBehavior.opaque,
-                                  onTapDown: (d) {
-                                    final isDesktop =
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.macOS ||
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.windows ||
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.linux;
-                                    if (isDesktop) {
-                                      try {
-                                        DesktopMenuAnchor.setPosition(
-                                          d.globalPosition,
-                                        );
-                                      } catch (_) {}
-                                    }
-                                  },
-                                  onTap: () {
-                                    final isDesktop =
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.macOS ||
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.windows ||
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.linux;
-                                    if (isDesktop) {
-                                      _setAnchorFromKey(_translateBtnKey2);
-                                    }
-                                    widget.onTranslate?.call();
-                                  },
-                                  child: IosIconButton(
-                                    size: 16,
-                                    padding: EdgeInsets.all(4),
-                                    icon: Lucide.Languages,
-                                    color: cs.onSurface.withValues(alpha: 0.9),
-                                    onTap: null,
+                                  );
+                                },
+                              ),
+                              SizedBox(
+                                width: 28,
+                                height: 28,
+                                child: Center(
+                                  child: GestureDetector(
+                                    key: _translateBtnKey2,
+                                    behavior: HitTestBehavior.opaque,
+                                    onTapDown: (d) {
+                                      final isDesktop =
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.macOS ||
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.windows ||
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.linux;
+                                      if (isDesktop) {
+                                        try {
+                                          DesktopMenuAnchor.setPosition(
+                                            d.globalPosition,
+                                          );
+                                        } catch (_) {}
+                                      }
+                                    },
+                                    onTap: () {
+                                      final isDesktop =
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.macOS ||
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.windows ||
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.linux;
+                                      if (isDesktop) {
+                                        _setAnchorFromKey(_translateBtnKey2);
+                                      }
+                                      widget.onTranslate?.call();
+                                    },
+                                    child: IosIconButton(
+                                      size: 16,
+                                      padding: EdgeInsets.all(4),
+                                      icon: Lucide.Languages,
+                                      color: cs.onSurface.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                      onTap: null,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
+                            ],
                             SizedBox(
                               width: 28,
                               height: 28,

@@ -1,3 +1,6 @@
+import '../../../core/models/quote_ref.dart';
+import '../../../core/app_brand.dart';
+import 'chat_image_routing.dart';
 import '../../../core/models/carried_original.dart';
 import '../../../core/models/native_compaction.dart';
 import '../../../core/services/api/request_image_context.dart';
@@ -180,11 +183,17 @@ class MessageBuilderService {
   /// Build context (used for accessing providers via context.read)
   final BuildContext contextProvider;
 
-  String _quotedContent(ChatMessage message) => message.quotes.isEmpty
-      ? message.content
-      : message.quotedContent(
-          AppLocalizations.of(contextProvider)!.selectionQuoteMarker,
-        );
+  String _quotedContent(ChatMessage message) {
+    final content = AppBrand.isVio && message.role == 'user'
+        ? parseChatCreation(message.content).prompt
+        : message.content;
+    if (message.quotes.isEmpty) return content;
+    return formatQuotedMessage(
+      content,
+      message.quotes,
+      quoteMarker: AppLocalizations.of(contextProvider)!.selectionQuoteMarker,
+    );
+  }
 
   /// OCR handler for processing images (optional, injected from home_page)
   final Future<String?> Function(

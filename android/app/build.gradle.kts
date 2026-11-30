@@ -23,7 +23,7 @@ android {
         applicationId = "com.psyche.kelivo"
         if (forkBuild) applicationIdSuffix = ".fork_0v0em"
         manifestPlaceholders["kelivoAppLabel"] =
-            if (forkBuild) "vio" else "Kelivo"
+            if (forkBuild) "Ryan" else "Kelivo"
         manifestPlaceholders["kelivoLauncherIcon"] =
             if (forkBuild) "@mipmap/ic_launcher_vio" else "@mipmap/ic_launcher"
         // You can update the following values to match your application needs.

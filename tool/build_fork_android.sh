@@ -30,5 +30,5 @@ flutter build apk --release \
   --build-name "$version_name" \
   --build-number "$build_number" \
   --target-platform "$target_platforms" \
-  --dart-define=KELIVO_APP_NAME=vio \
+  --dart-define=KELIVO_APP_NAME=Ryan \
   --dart-define=KELIVO_ANDROID_RELEASES_URL=https://github.com/0v0em/kelivo/releases

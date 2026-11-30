@@ -56,9 +56,15 @@ MediaModelChoice? resolveMediaModel(
       : MediaModelChoice(provider, spec, capabilities);
 }
 
-MediaModelChoice? resolveDefaultImageModel(SettingsProvider settings) {
+MediaModelChoice? resolveDefaultImageModel(
+  SettingsProvider settings, {
+  String? onlyProvider,
+}) {
   final selection = settings.creationModel(CreationModelSlot.image);
-  if (selection == null) return null;
+  if (selection == null ||
+      onlyProvider != null && selection.providerKey != onlyProvider) {
+    return null;
+  }
   final provider = settings.providerConfigs[selection.providerKey];
   if (provider == null) return null;
   return resolveMediaModel(provider, selection.modelId, MediaMode.image);
@@ -78,4 +84,28 @@ MediaModelChoice? resolveDefaultImageModel(SettingsProvider settings) {
   }
   final spec = ModelSpecResolver.instance.spec(provider, selected.modelId);
   return spec.type == ModelType.chat ? (provider: provider, spec: spec) : null;
+}
+
+/// Chat maps attached photos to frames in attachment order for frame-based
+/// video models; other adapters receive their usual image references.
+bool chatMediaAcceptsReferences(
+  MediaCapabilities caps,
+  MediaMode mode,
+  int count,
+) {
+  if (!caps.acceptsPrompt) return false;
+  if (mode == MediaMode.image || caps.usesReferenceImages) {
+    final limits = caps.referenceLimits(const {});
+    return count >= limits.min &&
+        count <= limits.max &&
+        caps.outputLimit(count) >= 1;
+  }
+  final first = caps.frameRoles.contains(MediaReferenceRole.firstFrame);
+  final last = caps.frameRoles.contains(MediaReferenceRole.lastFrame);
+  return switch (count) {
+    0 => !caps.requiresFirstFrame && !caps.requiresLastFrame,
+    1 => first && !caps.requiresLastFrame,
+    2 => first && last,
+    _ => false,
+  };
 }

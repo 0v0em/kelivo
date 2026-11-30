@@ -140,6 +140,7 @@ class GenerationController {
     ToolApprovalService? approvalService,
     AskUserInteractionService? askUserService,
     String? conversationId,
+    String? providerKey,
     McpToolRouteSnapshot? mcpRouteSnapshot,
     WorkspaceToolContext? workspaceContext,
   }) {
@@ -149,6 +150,7 @@ class GenerationController {
       approvalService: approvalService,
       askUserService: askUserService,
       conversationId: conversationId,
+      providerKey: providerKey,
       mcpRouteSnapshot: mcpRouteSnapshot,
       workspaceContext: workspaceContext,
     );
