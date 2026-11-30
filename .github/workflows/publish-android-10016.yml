@@ -1,0 +1,30 @@
+name: Publish verified Ryan Android 10016
+on:
+  push:
+    branches: [codex/publish-android-10016]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish the signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          apk=Ryan-Android-10016-arm64.apk
+          tag=android-10016
+          printf '%s  %s\n' 802a4e0e18b7ce2e2291622eeac831c2fd07a9db7ba31c35914fbc669322ab73 "$apk" | sha256sum --check
+          sha256sum --check "$apk.sha256"
+          [[ $(gh release view "$tag" --json isDraft,targetCommitish --jq '[.isDraft,.targetCommitish] | @tsv') == $'true\t8f9945a96cf00824f94bc0db3d72870d8dea1d5a' ]]
+          gh release upload "$tag" "$apk" "$apk.sha256" --clobber
+          actual_assets=$(gh release view "$tag" --json assets --jq '.assets[].name' | sort)
+          [[ "$actual_assets" == $(printf '%s\n' "$apk" "$apk.sha256" | sort) ]]
+          gh release edit "$tag" --draft=false --prerelease --latest=false --notes-file release-notes.md
