@@ -1,0 +1,39 @@
+name: Publish signed Ryan Android 10017
+on:
+  push:
+    branches: [codex/publish-android-10017]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish the verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=android-10017
+          apk=Ryan-Android-10017.apk
+          unsigned=Ryan-Android-10017-unsigned.apk
+          source_commit=acaf800fb30ba05d48cf9e91d692eaeb057bb6fe
+          cat apk.part-* > "$apk"
+          printf '%s  %s\n' 'ebb518a1794fd234e29e4c0b7d2d01cf23bfdcd2bfea511df926ad262f971d1d' "$apk" | sha256sum --check
+          sha256sum --check "$apk.sha256"
+          [[ $(gh release view "$tag" --json isDraft,targetCommitish --jq '[.isDraft,.targetCommitish] | @tsv') == $'true\t'"$source_commit" ]]
+          gh release upload "$tag" "$apk" "$apk.sha256" --clobber
+          for asset in "$unsigned" "$unsigned.sha256"; do
+            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx "$asset" > /dev/null; then
+              gh release delete-asset "$tag" "$asset" --yes
+            fi
+          done
+          actual_assets=$(gh release view "$tag" --json assets --jq '.assets[].name' | sort)
+          [[ "$actual_assets" == $(printf '%s\n' "$apk" "$apk.sha256" | sort) ]]
+          gh release edit "$tag" --draft=false --prerelease --latest=false --notes-file release-notes.md
