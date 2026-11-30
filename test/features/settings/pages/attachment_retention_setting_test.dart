@@ -9,6 +9,7 @@ import 'package:Kelivo/core/models/attachment_retention.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/features/settings/widgets/attachment_cleanup_button.dart';
 import 'package:Kelivo/features/settings/pages/storage_space_page.dart';
+import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:Kelivo/shared/widgets/ios_tile_button.dart';
 
@@ -251,6 +252,14 @@ void main() {
           await tester.pump(const Duration(milliseconds: 20));
         }
         expect(button, findsOneWidget);
+        expect(
+          find.descendant(of: button, matching: find.text('自动清理附件')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: button, matching: find.byIcon(Lucide.Settings2)),
+          findsOneWidget,
+        );
         expect(
           tester.getCenter(button).dx,
           greaterThan((desktop ? 1100 : 400) * .65),

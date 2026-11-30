@@ -193,14 +193,34 @@ class _AttachmentCleanupButtonState extends State<AttachmentCleanupButton> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final label = AppLocalizations.of(context)!.storageAttachmentRetention;
     return IosIconButton(
       key: const ValueKey('attachment-cleanup-settings'),
-      icon: Lucide.Settings2,
-      size: widget.size,
+      builder: (color) => ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            Icon(Lucide.Settings2, size: widget.size, color: color),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * .4,
+              ),
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelMedium?.copyWith(color: color),
+              ),
+            ),
+          ],
+        ),
+      ),
       minSize: widget.minSize,
-      tooltip: l10n.storageAttachmentRetention,
-      semanticLabel: l10n.storageAttachmentRetention,
+      tooltip: label,
+      semanticLabel: label,
       enabled: !_saving,
       onTap: _saving ? null : _edit,
     );
