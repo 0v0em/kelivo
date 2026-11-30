@@ -49,7 +49,6 @@ import '../../../shared/widgets/emoji_text.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../core/providers/tag_provider.dart';
 import '../../assistant/widgets/assistant_select_sheet.dart';
-import '../../assistant/pages/assistant_settings_page.dart';
 import '../../../desktop/hotkeys/sidebar_tab_bus.dart';
 import '../../../desktop/desktop_settings_navigation_bus.dart';
 import 'dart:async';
@@ -66,7 +65,6 @@ import 'mobile_sidebar_layout.dart';
 import 'mobile_sidebar_search.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import '../../../shared/widgets/section_card.dart';
-import '../../../shared/widgets/action_sheet.dart';
 import '../../../shared/animations/status_animation.dart';
 
 class SideDrawer extends StatefulWidget {
@@ -1720,12 +1718,7 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
         if (_selectionMode)
           Padding(padding: const EdgeInsets.all(12), child: selectionHeader)
         else if (frosted)
-          _buildRyanPhoneNavigation(
-            backupBanner: backupBanner,
-            defaultAssistant: defaultAssistant,
-            canSwitchAssistant: canSwitchAssistant,
-            loadingAssistantIds: loadingAssistantIds,
-          )
+          _buildRyanPhoneNavigation(backupBanner)
         else
           ConstrainedBox(
             constraints: BoxConstraints(
@@ -1822,23 +1815,14 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Row(
                     children: [
-                      if (frosted)
-                        FilledButton.icon(
-                          onPressed: widget.onNewConversation == null
-                              ? null
-                              : newChat,
-                          icon: const Icon(LucideIcons.squarePen400, size: 20),
-                          label: Text(l10n.ryanDrawerNewChat),
-                        )
-                      else
-                        IosIconButton(
-                          icon: LucideIcons.squarePen400,
-                          minSize: 44,
-                          tooltip: l10n.ryanDrawerNewChat,
-                          onTap: widget.onNewConversation == null
-                              ? null
-                              : newChat,
-                        ),
+                      IosIconButton(
+                        icon: LucideIcons.squarePen400,
+                        minSize: 44,
+                        tooltip: l10n.ryanDrawerNewChat,
+                        onTap: widget.onNewConversation == null
+                            ? null
+                            : newChat,
+                      ),
                       const Spacer(),
                       IosIconButton(
                         icon: LucideIcons.search400,
@@ -1864,41 +1848,9 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildRyanPhoneNavigation({
-    required Widget backupBanner,
-    required Assistant? defaultAssistant,
-    required bool canSwitchAssistant,
-    required Set<String> loadingAssistantIds,
-  }) {
+  Widget _buildRyanPhoneNavigation(Widget backupBanner) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final more = [
-      if (widget.onOpenCreation case final openCreation?)
-        ActionSheetItem(
-          icon: LucideIcons.sparkles400,
-          label: l10n.ryanCreationWorkbench,
-          onTap: openCreation,
-        ),
-      if (canSwitchAssistant)
-        ActionSheetItem(
-          icon: LucideIcons.users400,
-          label: l10n.sideDrawerChooseAssistantTitle,
-          onTap: _toggleAssistantPicker,
-        ),
-      ActionSheetItem(
-        icon: LucideIcons.bot400,
-        label: l10n.settingsPageAssistant,
-        onTap: () {
-          if (defaultAssistant != null) {
-            _openAssistantSettings(defaultAssistant.id);
-          } else {
-            Navigator.of(context).push<void>(
-              MaterialPageRoute(builder: (_) => const AssistantSettingsPage()),
-            );
-          }
-        },
-      ),
-    ];
     Widget entry(IconData icon, String title, VoidCallback onTap) =>
         IosCardPress(
           borderRadius: BorderRadius.circular(15),
@@ -1925,25 +1877,17 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             backupBanner,
-            entry(
-              LucideIcons.house400,
-              l10n.ryanDrawerHome,
-              widget.onReturnToChat!,
-            ),
             if (widget.onOpenAppAssistant case final openAssistant?)
               entry(
                 LucideIcons.botMessageSquare400,
                 l10n.ryanAppAssistant,
                 openAssistant,
               ),
-            entry(LucideIcons.layoutGrid400, l10n.sidebarMore, () {
-              showMobileActionSheet(context, items: more);
-            }),
-            if (canSwitchAssistant && _assistantsExpanded)
-              _buildAssistantsList(
-                context,
-                loadingAssistantIds: loadingAssistantIds,
-                inlineMode: true,
+            if (widget.onOpenCreation case final openCreation?)
+              entry(
+                LucideIcons.sparkles400,
+                l10n.ryanCreationWorkbench,
+                openCreation,
               ),
           ],
         ),

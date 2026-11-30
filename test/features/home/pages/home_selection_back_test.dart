@@ -12,6 +12,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:Kelivo/core/database/chat_database_repository.dart';
+import 'package:Kelivo/core/database/media_repository.dart';
 import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/models/media_creation.dart';
 import 'package:Kelivo/core/models/message_part.dart';
@@ -27,8 +28,11 @@ import 'package:Kelivo/core/providers/update_provider.dart';
 import 'package:Kelivo/core/providers/user_provider.dart';
 import 'package:Kelivo/core/providers/world_book_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
+import 'package:Kelivo/core/services/media/media_file_store.dart';
+import 'package:Kelivo/core/services/media/media_generation_runner.dart';
 import 'package:Kelivo/features/assistant/pages/assistant_settings_edit_page.dart';
 import 'package:Kelivo/features/chat/widgets/chat_message_widget.dart';
+import 'package:Kelivo/features/home/pages/app_assistant_page.dart';
 import 'package:Kelivo/features/home/pages/home_desktop_layout.dart';
 import 'package:Kelivo/features/home/pages/home_page.dart';
 import 'package:Kelivo/features/home/services/tool_approval_service.dart';
@@ -38,10 +42,13 @@ import 'package:Kelivo/features/home/widgets/message_list_view.dart';
 import 'package:Kelivo/features/home/widgets/side_drawer.dart';
 import 'package:Kelivo/features/home/widgets/scroll_nav_buttons.dart';
 import 'package:Kelivo/features/home/widgets/user_message_edit_overlay.dart';
+import 'package:Kelivo/features/media/pages/media_creation_page.dart';
+import 'package:Kelivo/features/media/providers/media_creation_controller.dart';
 import 'package:Kelivo/features/search/controllers/conversation_search_controller.dart';
 import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:Kelivo/shared/widgets/interactive_drawer.dart';
+import 'package:Kelivo/shared/widgets/ios_tactile.dart';
 import 'package:flutter/cupertino.dart' show CupertinoTextField;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -208,6 +215,7 @@ void main() {
         late SettingsProvider settings;
         late AssistantProvider assistants;
         late ChatService chat;
+        MediaCreationController? media;
         String? avatarAssistantId;
         final oldPaths = PathProviderPlatform.instance;
         await tester.runAsync(() async {
@@ -218,6 +226,18 @@ void main() {
           assistants = AssistantProvider(preferences: harness.preferences);
           await Future.wait([settings.loaded, assistants.loaded]);
           await settings.setNewChatOnLaunch(false);
+          if (scenario == _HomeScenario.drawer) {
+            final runner = MediaGenerationRunner(
+              repository: MediaRepository(harness.database),
+              files: const MediaFileStore(),
+            );
+            await runner.initialized;
+            media = MediaCreationController(
+              runner: runner,
+              settings: settings,
+              preferences: harness.preferences,
+            );
+          }
           if (scenario == _HomeScenario.turnNavigation) {
             await settings.setShowMessageNavButtons(true);
             await settings.setMobileMessageNavButtonsMode(
@@ -297,9 +317,12 @@ void main() {
           // Composer disposal starts work in the fake-clock zone. Advance it
           // alongside real file/DB I/O until ChatService has flushed the draft.
           await _finishIo(tester, chat.close());
+          media?.dispose();
           settings.dispose();
           assistants.dispose();
           await tester.runAsync(() async {
+            await media?.runner.shutdown();
+            media?.runner.dispose();
             await harness.close();
             await root.delete(recursive: true);
           });
@@ -312,6 +335,8 @@ void main() {
               ChangeNotifierProvider.value(value: settings),
               ChangeNotifierProvider.value(value: assistants),
               ChangeNotifierProvider.value(value: chat),
+              if (media case final controller?)
+                ChangeNotifierProvider.value(value: controller),
               ChangeNotifierProvider(create: (_) => ToolApprovalService()),
               ChangeNotifierProvider(create: (_) => WorkspaceRuntimeProvider()),
               ChangeNotifierProvider(
@@ -416,11 +441,34 @@ void main() {
           Finder label(String name) =>
               find.descendant(of: sidebar, matching: find.text(name));
           expect(label('聊天记录'), findsNothing);
+          expect(label('首页'), findsNothing);
+          expect(label('更多'), findsNothing);
+          expect(label('应用助手').hitTestable(), findsOneWidget);
+          expect(label('创作台').hitTestable(), findsOneWidget);
           expect(
             tester.getTopLeft(label('聊天')).dy,
-            greaterThan(tester.getBottomLeft(label('更多')).dy),
+            greaterThan(tester.getBottomLeft(label('创作台')).dy),
           );
-          expect(label('新建聊天'), findsOneWidget);
+          expect(label('新建聊天'), findsNothing);
+          final newChat = find.descendant(
+            of: sidebar,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is IosIconButton && widget.tooltip == '新建聊天',
+            ),
+          );
+          expect(newChat.hitTestable(), findsOneWidget);
+          final newChatDecoration =
+              tester
+                      .widget<AnimatedContainer>(
+                        find.descendant(
+                          of: newChat,
+                          matching: find.byType(AnimatedContainer),
+                        ),
+                      )
+                      .decoration
+                  as BoxDecoration;
+          expect(newChatDecoration.color, Colors.transparent);
+          expect(newChatDecoration.border, isNull);
           await tester.timedDragFrom(
             const Offset(340, 400),
             const Offset(-274, 0),
@@ -429,6 +477,29 @@ void main() {
           await tester.pumpAndSettle();
           expect(drawer.isClosed, isTrue);
           expect(sidebar, findsNothing);
+          drawer.open();
+          await tester.pumpAndSettle();
+          await tester.tap(label('应用助手'));
+          await _pumpUntil(tester, () => drawer.isClosed);
+          expect(
+            tester
+                .widget<AppAssistantOverlay>(find.byType(AppAssistantOverlay))
+                .expanded,
+            isTrue,
+          );
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          drawer.open();
+          await tester.pumpAndSettle();
+          await tester.tap(label('创作台'));
+          await _pumpUntil(tester, () => drawer.isClosed);
+          expect(find.byType(MediaCreationPage), findsOneWidget);
+          drawer.open();
+          await tester.pumpAndSettle();
+          await tester.tap(newChat);
+          await _pumpUntil(tester, () => drawer.isClosed);
+          expect(find.byType(MediaCreationPage), findsNothing);
+          expect(find.byType(ChatInputBar), findsOneWidget);
           return;
         }
         if (scenario == _HomeScenario.turnNavigation) {
