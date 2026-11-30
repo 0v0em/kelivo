@@ -1,3 +1,5 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/app_brand.dart';
 import '../../side_panel/desktop_side_panel_controller.dart';
 import '../../side_panel/widgets/desktop_side_panel.dart';
 import '../../../desktop/sidebar_resize_handle.dart';
@@ -67,11 +69,13 @@ class HomeDesktopScaffold extends StatelessWidget {
     required this.buildAssistantBackground,
     this.appBarOverride,
     this.onOpenCreation,
+    this.onOpenAppAssistant,
     required this.body,
   });
 
   final GlobalKey<ScaffoldState> scaffoldKey;
   final VoidCallback? onOpenCreation;
+  final VoidCallback? onOpenAppAssistant;
   final ValueNotifier<int> assistantPickerCloseTick;
   final Set<String> loadingConversationIds;
   final String? conversationId;
@@ -370,7 +374,7 @@ class HomeDesktopScaffold extends StatelessWidget {
         baseColor: Colors.transparent,
         pressedBlendStrength: isDark ? 0.18 : 0.12,
         padding: EdgeInsets.zero,
-        onTap: onSelectModel,
+        onTap: AppBrand.isVio ? null : onSelectModel,
         child: AnimatedSize(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
@@ -554,6 +558,14 @@ class HomeDesktopScaffold extends StatelessWidget {
   List<Widget> _buildActions(BuildContext context, bool topicsOnRight) {
     final l10n = AppLocalizations.of(context)!;
     return [
+      if (onOpenAppAssistant != null)
+        IosIconButton(
+          size: 21,
+          minSize: 44,
+          icon: LucideIcons.botMessageSquare400,
+          tooltip: l10n.ryanAppAssistant,
+          onTap: onOpenAppAssistant,
+        ),
       if (_isDesktop)
         ListenableBuilder(
           listenable: DesktopSidePanelController.instance,

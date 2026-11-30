@@ -1,0 +1,331 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+
+import '../../../core/models/conversation.dart';
+import '../../../core/providers/settings_provider.dart';
+import '../../../core/services/chat/chat_service.dart';
+import '../../../l10n/app_localizations.dart';
+import '../controllers/chat_actions.dart';
+
+/// The model proposes one operation. Only the app resolves titles and writes
+/// settings, so providers receive neither chat history nor configuration data.
+const appAssistantInstructions = '''
+You are Ryan's in-app assistant. Reply in the language of the user.
+Output a JSON object with "reply" (short, plain text). For a request to act,
+include "action" and its documented fields. Ask a question when ambiguous.
+Do not claim an operation has happened. The app shows a review before applying.
+Available actions:
+- set: "target" theme (system/light/dark), language (system/en/zh-Hans/zh-Hant/ja/ru/ko/tr),
+  chat_font_scale (number 0.75 to 1.5),
+  suggestions, auto_scroll, thinking, tool_cards, inline_images, message_navigation,
+  timestamps, token_stats, or per_chat_model (boolean).
+- open: "target" settings, display, providers, voice, or backup.
+- delete_chat: "target" exact conversation title supplied by the user, or current.
+- rename_chat: same "target", with "value" for the new title.
+- pin_chat: same "target", with "value" true to pin or false to unpin.
+Do not invent document paths, settings, translations of titles, or conversation IDs.
+Never infer which of several objects to delete. Preserve the exact title as typed.
+Do not create an action from an example or hypothetical question.
+''';
+
+enum AppAssistantDestination { settings, display, providers, voice, backup }
+
+final class AppAssistantProposal {
+  const AppAssistantProposal({
+    required this.label,
+    required this.detail,
+    this.apply,
+    this.destination,
+    this.destructive = false,
+  });
+
+  final String label;
+  final String detail;
+  final Future<void> Function()? apply;
+  final AppAssistantDestination? destination;
+  final bool destructive;
+}
+
+final class AppAssistantResponse {
+  const AppAssistantResponse(this.reply, this.proposal);
+
+  final String reply;
+  final AppAssistantProposal? proposal;
+}
+
+AppAssistantResponse parseAppAssistantResponse(
+  String text, {
+  required AppLocalizations l10n,
+  required SettingsProvider settings,
+  required ChatService chats,
+  required String? currentConversationId,
+  required Future<void> Function(String id) onConversationDeleted,
+}) {
+  final raw = text.trim();
+  final fenced = RegExp(
+    r'^\s*```(?:json)?\s*([\s\S]*?)\s*```\s*$',
+  ).firstMatch(raw);
+  Object? decoded;
+  try {
+    decoded = jsonDecode(fenced?.group(1) ?? raw);
+  } on FormatException {
+    return AppAssistantResponse(raw, null);
+  }
+  if (decoded is! Map) return AppAssistantResponse(raw, null);
+
+  final reply = decoded['reply'] is String
+      ? (decoded['reply'] as String).trim()
+      : '';
+  final action = decoded['action'];
+  final target = decoded['target'];
+  if (action == null) return AppAssistantResponse(reply, null);
+  if (target is! String || target.trim().isEmpty) {
+    return AppAssistantResponse(l10n.ryanAssistantUnsupported, null);
+  }
+  final value = decoded['value'];
+  final proposal = switch (action) {
+    'set' => _setting(target, value, l10n, settings),
+    'open' => _open(target, l10n),
+    'delete_chat' || 'rename_chat' || 'pin_chat' => _conversation(
+      action as String,
+      target.trim(),
+      value,
+      chats,
+      currentConversationId,
+      l10n,
+      onConversationDeleted,
+    ),
+    _ => null,
+  };
+  return AppAssistantResponse(
+    proposal == null
+        ? action == 'delete_chat' ||
+                  action == 'rename_chat' ||
+                  action == 'pin_chat'
+              ? l10n.ryanAssistantMissingChat
+              : l10n.ryanAssistantUnsupported
+        : reply,
+    proposal,
+  );
+}
+
+AppAssistantProposal? _setting(
+  String target,
+  Object? value,
+  AppLocalizations l10n,
+  SettingsProvider settings,
+) {
+  final toggle = switch (target) {
+    'auto_scroll' => (
+      l10n.ryanAssistantAutoScroll,
+      settings.setAutoScrollEnabled,
+    ),
+    'thinking' => (
+      l10n.displaySettingsPageShowThinkingCardsTitle,
+      settings.setShowThinkingCards,
+    ),
+    'tool_cards' => (
+      l10n.displaySettingsPageShowToolCardsTitle,
+      settings.setShowToolCards,
+    ),
+    'inline_images' => (
+      l10n.ryanAssistantInlineImages,
+      settings.setInlineChatImages,
+    ),
+    'message_navigation' => (
+      l10n.ryanAssistantNavigation,
+      settings.setShowMessageNavButtons,
+    ),
+    'timestamps' => (
+      l10n.ryanAssistantTimestamps,
+      (bool visible) async {
+        await settings.setShowModelTimestamp(visible);
+        await settings.setShowUserTimestamp(visible);
+      },
+    ),
+    'token_stats' => (
+      l10n.displaySettingsPageShowTokenStatsTitle,
+      settings.setShowTokenStats,
+    ),
+    'per_chat_model' => (
+      l10n.ryanAssistantPerChatModel,
+      settings.setPerChatModelEnabled,
+    ),
+    _ => null,
+  };
+  if (toggle != null && value is bool) {
+    return AppAssistantProposal(
+      label: toggle.$1,
+      detail: value ? l10n.ryanAssistantOn : l10n.ryanAssistantOff,
+      apply: () => toggle.$2(value),
+    );
+  }
+
+  if (target == 'suggestions' && value is bool) {
+    if (!value) {
+      return AppAssistantProposal(
+        label: l10n.ryanAssistantSuggestions,
+        detail: l10n.ryanAssistantOff,
+        apply: settings.disableSuggestionGeneration,
+      );
+    }
+    final provider =
+        settings.suggestionModelProvider ?? settings.currentModelProvider;
+    final model = settings.suggestionModelId ?? settings.currentModelId;
+    if (provider == null || model == null) return null;
+    return AppAssistantProposal(
+      label: l10n.ryanAssistantSuggestions,
+      detail: l10n.ryanAssistantOn,
+      apply: () => settings.setSuggestionModel(provider, model),
+    );
+  }
+
+  if (target == 'theme') {
+    final mode = switch (value) {
+      'system' => (ThemeMode.system, l10n.ryanAssistantSystem),
+      'light' => (ThemeMode.light, l10n.ryanAssistantLight),
+      'dark' => (ThemeMode.dark, l10n.ryanAssistantDark),
+      _ => null,
+    };
+    if (mode == null) return null;
+    return AppAssistantProposal(
+      label: l10n.ryanAssistantTheme,
+      detail: mode.$2,
+      apply: () => settings.setThemeMode(mode.$1),
+    );
+  }
+
+  if (target == 'language') {
+    final language = switch (value) {
+      'en' => (const Locale('en'), 'English'),
+      'zh-Hans' => (
+        const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
+        '简体中文',
+      ),
+      'zh-Hant' => (
+        const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+        '繁體中文',
+      ),
+      'ja' => (const Locale('ja'), '日本語'),
+      'ru' => (const Locale('ru'), 'Русский'),
+      'ko' => (const Locale('ko'), '한국어'),
+      'tr' => (const Locale('tr'), 'Türkçe'),
+      _ => null,
+    };
+    if (value == 'system') {
+      return AppAssistantProposal(
+        label: l10n.ttsServicesPageLanguageLabel,
+        detail: l10n.ryanAssistantSystem,
+        apply: settings.setAppLocaleFollowSystem,
+      );
+    }
+    if (language == null) return null;
+    return AppAssistantProposal(
+      label: l10n.ttsServicesPageLanguageLabel,
+      detail: language.$2,
+      apply: () => settings.setAppLocale(language.$1),
+    );
+  }
+
+  if (target == 'chat_font_scale' &&
+      value is num &&
+      value >= .75 &&
+      value <= 1.5) {
+    return AppAssistantProposal(
+      label: l10n.displaySettingsPageChatFontSizeTitle,
+      detail: '${(value * 100).round()}%',
+      apply: () => settings.setChatFontScale(value.toDouble()),
+    );
+  }
+  return null;
+}
+
+AppAssistantProposal? _open(String target, AppLocalizations l10n) {
+  final page = switch (target) {
+    'settings' => (
+      AppAssistantDestination.settings,
+      l10n.ryanAssistantSettings,
+    ),
+    'display' => (AppAssistantDestination.display, l10n.settingsPageDisplay),
+    'providers' => (
+      AppAssistantDestination.providers,
+      l10n.settingsPageProviders,
+    ),
+    'voice' => (AppAssistantDestination.voice, l10n.ryanVoiceSettings),
+    'backup' => (AppAssistantDestination.backup, l10n.settingsPageBackup),
+    _ => null,
+  };
+  return page == null
+      ? null
+      : AppAssistantProposal(
+          label: l10n.ryanAssistantOpen,
+          detail: page.$2,
+          destination: page.$1,
+        );
+}
+
+AppAssistantProposal? _conversation(
+  String action,
+  String target,
+  Object? value,
+  ChatService chats,
+  String? currentConversationId,
+  AppLocalizations l10n,
+  Future<void> Function(String id) onConversationDeleted,
+) {
+  final conversations = chats.getAllCompleteConversations();
+  final matching = conversations.where(
+    (chat) => target == 'current'
+        ? chat.id == currentConversationId
+        : chat.title.trim() == target,
+  );
+  if (matching.length != 1) return null;
+  final chat = matching.single;
+  final title = chat.title;
+  final id = chat.id;
+  // Revalidate what was reviewed before applying an action to mutable data.
+  Conversation requireSameConversation() {
+    final current = chats.getCompleteConversation(id);
+    if (current == null || current.title != title) {
+      throw StateError('Conversation changed');
+    }
+    return current;
+  }
+
+  return switch (action) {
+    'delete_chat' => AppAssistantProposal(
+      label: l10n.sideDrawerMenuDelete,
+      detail: l10n.sideDrawerDeleteConfirmContent(title),
+      destructive: true,
+      apply: () async {
+        requireSameConversation();
+        await ChatActions.cancelActiveGenerationFor(id);
+        requireSameConversation();
+        await chats.deleteConversation(id);
+        await onConversationDeleted(id);
+      },
+    ),
+    'rename_chat'
+        when value is String &&
+            value.trim().isNotEmpty &&
+            value.length <= 160 =>
+      AppAssistantProposal(
+        label: l10n.ryanAssistantRename,
+        detail: '$title → ${value.trim()}',
+        apply: () async {
+          requireSameConversation();
+          await chats.renameConversation(id, value.trim());
+        },
+      ),
+    'pin_chat' when value is bool => AppAssistantProposal(
+      label: value ? l10n.ryanAssistantPin : l10n.ryanAssistantUnpin,
+      detail: title,
+      apply: () async {
+        requireSameConversation();
+        await chats.setConversationsPinned([id], value);
+      },
+    ),
+    _ => null,
+  };
+}

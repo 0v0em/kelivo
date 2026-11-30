@@ -20314,5 +20314,196 @@ class AppLocalizationsRu extends AppLocalizations {
       'Оставьте /chat/completions, если поставщик не дал другой путь.';
 
   @override
-  String get ryanMessageActions => 'Действия с сообщением';
+  String get ryanModelButton => 'Модель';
+
+  @override
+  String get ryanNoActiveModel => 'Модель не выбрана';
+
+  @override
+  String get ryanAppAssistant => 'Помощник приложения';
+
+  @override
+  String get ryanAssistantIntro => 'Скажите, что изменить в Ryan.';
+
+  @override
+  String get ryanAssistantExamples =>
+      'Например: «Включи тёмную тему» или «Удали текущий чат».';
+
+  @override
+  String get ryanAssistantInput => 'Попросить Ryan что-нибудь сделать';
+
+  @override
+  String get ryanAssistantSelectModel => 'Сначала выберите модель для чата.';
+
+  @override
+  String get ryanAssistantUnsupported =>
+      'Действие недоступно. Измените запрос или откройте настройки.';
+
+  @override
+  String get ryanAssistantMissingChat =>
+      'Не удалось найти один чат. Укажите точное название или «текущий чат».';
+
+  @override
+  String get ryanAssistantRequestFailed =>
+      'Модель не ответила. Проверьте подключение и повторите попытку.';
+
+  @override
+  String get ryanAssistantActionFailed => 'Изменение не применено.';
+
+  @override
+  String get ryanAssistantApplied => 'Готово.';
+
+  @override
+  String get ryanAssistantApply => 'Применить';
+
+  @override
+  String get ryanAssistantOpen => 'Открыть';
+
+  @override
+  String get ryanAssistantSettings => 'Настройки';
+
+  @override
+  String get ryanAssistantTheme => 'Оформление';
+
+  @override
+  String get ryanAssistantSystem => 'Как в системе';
+
+  @override
+  String get ryanAssistantLight => 'Светлая';
+
+  @override
+  String get ryanAssistantDark => 'Тёмная';
+
+  @override
+  String get ryanAssistantOn => 'Включено';
+
+  @override
+  String get ryanAssistantOff => 'Выключено';
+
+  @override
+  String get ryanAssistantSuggestions => 'Предложенные ответы';
+
+  @override
+  String get ryanAssistantAutoScroll => 'Прокрутка во время ответа';
+
+  @override
+  String get ryanAssistantInlineImages => 'Изображения в чате';
+
+  @override
+  String get ryanAssistantNavigation => 'Кнопки навигации в чате';
+
+  @override
+  String get ryanAssistantTimestamps => 'Время сообщений';
+
+  @override
+  String get ryanAssistantPerChatModel => 'Своя модель для каждого чата';
+
+  @override
+  String get ryanAssistantRename => 'Переименовать чат';
+
+  @override
+  String get ryanAssistantPin => 'Закрепить чат';
+
+  @override
+  String get ryanAssistantUnpin => 'Открепить чат';
+
+  @override
+  String get ryanDrawerHome => 'Главная';
+
+  @override
+  String get ryanDrawerTools => 'Инструменты';
+
+  @override
+  String get ryanDrawerChats => 'Чаты';
+
+  @override
+  String get ryanDrawerNewChat => 'Новый чат';
+
+  @override
+  String get ryanVoiceSettings => 'Голос и озвучивание';
+
+  @override
+  String get ryanVoiceClone => 'Клонировать голос';
+
+  @override
+  String get ryanVoiceDesign => 'Создать голос';
+
+  @override
+  String get ryanVoiceCloneSubtitle => 'На основе записи голоса';
+
+  @override
+  String get ryanVoiceDesignSubtitle => 'По описанию звучания';
+
+  @override
+  String get ryanVoiceCloneHelp =>
+      'Выберите WAV или MP3, который вправе использовать. MiMo получит запись для прослушивания и озвучивания.';
+
+  @override
+  String get ryanVoiceDesignHelp =>
+      'MiMo озвучит ответы в стиле из вашего описания.';
+
+  @override
+  String get ryanVoiceStyle => 'Стиль голоса';
+
+  @override
+  String get ryanVoiceStyleHint =>
+      'Например: низкий, мягкий голос и спокойный темп';
+
+  @override
+  String get ryanVoicePreview => 'Прослушать';
+
+  @override
+  String get ryanVoiceUse => 'Сохранить и использовать';
+
+  @override
+  String get ryanVoicePreviewFailed =>
+      'Не удалось воспроизвести. Проверьте ключ и адрес MiMo.';
+
+  @override
+  String get ryanVoiceUrlRequired =>
+      'Укажите действительный адрес голосового сервиса.';
+
+  @override
+  String get ryanVoiceSampleRequired => 'Сначала выберите запись WAV или MP3.';
+
+  @override
+  String get ryanVoiceSampleReady => 'Запись выбрана';
+
+  @override
+  String get ryanAppLanguage => 'Язык приложения';
+
+  @override
+  String get ryanLanguageTools => 'Языки и перевод';
+
+  @override
+  String get ryanDeviceVoice => 'Системные голоса';
+
+  @override
+  String get ryanDeviceVoiceHelp =>
+      'Выберите язык озвучивания. Доступность зависит от голосовых пакетов на телефоне.';
+
+  @override
+  String get ryanDeviceVoiceUnavailable =>
+      'Этот язык недоступен в системной озвучке телефона.';
+
+  @override
+  String get ryanOfflineTranslation => 'Перевод на устройстве';
+
+  @override
+  String get ryanOfflineTranslationHelp =>
+      'Один раз загрузите модели китайского и японского. Затем перевод между ними и английским работает на телефоне.';
+
+  @override
+  String get ryanOfflineDownload => 'Скачать модели перевода';
+
+  @override
+  String get ryanOfflineDownloaded => 'Модели перевода загружены';
+
+  @override
+  String get ryanOfflineFailed =>
+      'Перевод на устройстве недоступен. Проверьте загрузку моделей.';
+
+  @override
+  String get ryanOfflineUnsupported =>
+      'Перевод на устройстве принимает текст на китайском, английском или японском.';
 }

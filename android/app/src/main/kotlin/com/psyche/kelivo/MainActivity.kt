@@ -18,6 +18,7 @@ import io.flutter.embedding.android.FlutterView
 import io.flutter.embedding.engine.FlutterEngine
 import com.psyche.kelivo.workspace.WorkspacePlugin
 import io.flutter.plugin.common.MethodChannel
+import com.psyche.kelivo.translation.LocalTranslationChannel
 import com.crazecoder.openfile.OpenFilePlugin
 import com.dexterous.flutterlocalnotifications.FlutterLocalNotificationsPlugin
 import java.io.File
@@ -113,6 +114,7 @@ class MainActivity : FlutterActivity() {
     private lateinit var openFileChannel: MethodChannel
     private var fileSaveChannel: MethodChannel? = null
     private var deviceStorageChannel: MethodChannel? = null
+    private var localTranslationChannel: MethodChannel? = null
     private var pendingProcessText: String? = null
      private var pendingSaveResult: MethodChannel.Result? = null
      private var pendingSaveSourcePath: String? = null
@@ -149,6 +151,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        localTranslationChannel = LocalTranslationChannel.install(this, flutterEngine.dartExecutor.binaryMessenger)
         // open_filex clears its handler on Activity detach but only registers
         // it on engine creation. Rebind the retained plugin for each new host.
         openFileChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "open_file")
@@ -237,6 +240,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        localTranslationChannel?.setMethodCallHandler(null)
+        localTranslationChannel = null
         // The shared engine can move to another Activity before this one is
         // destroyed. Remove these handlers during detach, before its new host
         // registers replacements on the same messenger.

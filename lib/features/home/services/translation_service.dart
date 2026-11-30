@@ -1,3 +1,6 @@
+import '../../../l10n/app_localizations.dart';
+import '../../../core/services/translation/local_translation.dart';
+import 'package:flutter/services.dart';
 import '../../../core/models/usage_event.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
@@ -102,9 +105,12 @@ class TranslationService {
     final assistant = context.read<AssistantProvider>().currentAssistant;
 
     // 显示语言选择器
+    final labels = AppLocalizations.of(context)!;
     final language = await showLanguageSelector(
       context,
-      languages: settings.visibleTranslationLanguages,
+      languages: LocalTranslation.prioritize(
+        settings.visibleTranslationLanguages,
+      ),
     );
     if (language == null) {
       return TranslationResult(type: TranslationResultType.cancelled);
@@ -132,7 +138,10 @@ class TranslationService {
         assistant?.chatModelId ??
         settings.currentModelId;
 
-    if (translateProvider == null || translateModelId == null) {
+    final local =
+        LocalTranslation.supports(language.code) &&
+        settings.translateModelProvider == null;
+    if (!local && (translateProvider == null || translateModelId == null)) {
       return TranslationResult(type: TranslationResultType.noModelConfigured);
     }
 
@@ -145,13 +154,25 @@ class TranslationService {
     _runs[message.id] = runToken;
 
     try {
+      if (local) {
+        final translated = await LocalTranslation.translate(
+          textToTranslate,
+          language.code,
+        );
+        if (!translationRunIsCurrent(runToken, _runs[message.id])) {
+          return TranslationResult(type: TranslationResultType.cancelled);
+        }
+        onTranslationUpdate(translated);
+        await chatService.updateMessage(message.id, translation: translated);
+        return TranslationResult(type: TranslationResultType.success);
+      }
       // 构建翻译 prompt
       String prompt = settings.translatePrompt
           .replaceAll('{source_text}', textToTranslate)
           .replaceAll('{target_lang}', language.displayName);
 
       // 创建翻译请求
-      final provider = settings.getProviderConfig(translateProvider);
+      final provider = settings.getProviderConfig(translateProvider!);
 
       final translationStream = ChatApiService.sendMessageStream(
         attribution: UsageAttribution(
@@ -162,7 +183,7 @@ class TranslationService {
         ),
         conversationId: message.conversationId,
         config: provider,
-        modelId: translateModelId,
+        modelId: translateModelId!,
         messages: [
           {'role': 'user', 'content': prompt},
         ],
@@ -208,7 +229,11 @@ class TranslationService {
 
       return TranslationResult(
         type: TranslationResultType.error,
-        errorMessage: e.toString(),
+        errorMessage: local
+            ? e is PlatformException && e.code == 'unsupported_source'
+                  ? labels.ryanOfflineUnsupported
+                  : labels.ryanOfflineFailed
+            : e.toString(),
       );
     } finally {
       if (identical(_runs[message.id], runToken)) {

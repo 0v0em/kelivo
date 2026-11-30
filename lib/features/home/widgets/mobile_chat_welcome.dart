@@ -37,37 +37,47 @@ class MobileChatWelcome extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: colors.outlineVariant),
-                    color: temporary
-                        ? colors.surfaceContainerLow
-                        : Colors.white,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(9),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: temporary
-                          ? SizedBox.square(
-                              dimension: 50,
-                              child: Icon(
-                                Lucide.HatGlasses,
-                                color: colors.onSurface,
-                                size: 29,
-                              ),
-                            )
-                          : Image.asset(
-                              AppBrand.iconAsset,
-                              width: 50,
-                              height: 50,
-                              excludeFromSemantics: true,
-                            ),
+                if (temporary)
+                  Icon(Lucide.HatGlasses, color: colors.onSurface, size: 42)
+                else
+                  ColorFiltered(
+                    colorFilter: ColorFilter.mode(
+                      colors.onSurface,
+                      BlendMode.srcIn,
+                    ),
+                    child: ColorFiltered(
+                      // Use the dark artwork as an alpha mask over the chat background.
+                      colorFilter: const ColorFilter.matrix([
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        -0.2126,
+                        -0.7152,
+                        -0.0722,
+                        0,
+                        255,
+                      ]),
+                      child: Image.asset(
+                        AppBrand.iconAsset,
+                        width: 84,
+                        height: 84,
+                        excludeFromSemantics: true,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 7),
                 Text(
                   temporary ? l10n.temporaryChatTitle : l10n.ryanWelcomeTitle,
                   textAlign: TextAlign.center,

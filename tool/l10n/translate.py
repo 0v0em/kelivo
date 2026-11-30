@@ -26,9 +26,11 @@ ROOT = Path(__file__).resolve().parents[2]
 ARB = ROOT / 'lib/l10n'
 STATE = Path(__file__).resolve().parent / 'state'
 LANGUAGES = {'ru': 'Russian', 'ko': 'Korean', 'tr': 'Turkish',
-             'zh_Hant': 'Traditional Chinese'}
+             'zh_Hant': 'Traditional Chinese', 'ja': 'Japanese'}
 PROMPT_VERSION = 1
 GLOSSARY = {
+    'ja': 'assistant=アシスタント; provider=プロバイダー; model=モデル; '
+          'conversation=チャット; tool=ツール; backup=バックアップ; token=トークン',
     'ru': 'assistant=ассистент; provider=провайдер; model=модель; conversation=чат; '
           'workspace=рабочая область; backup=резервная копия; tool=инструмент; '
           'context window=контекстное окно; reasoning=рассуждение; token=токен',

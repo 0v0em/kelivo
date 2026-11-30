@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
+import 'app_localizations_ja.dart';
 import 'app_localizations_ko.dart';
 import 'app_localizations_ru.dart';
 import 'app_localizations_tr.dart';
@@ -98,6 +99,7 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
+    Locale('ja'),
     Locale('ko'),
     Locale('ru'),
     Locale('tr'),
@@ -34734,11 +34736,365 @@ abstract class AppLocalizations {
   /// **'Leave this as /chat/completions unless your provider gives you a different path.'**
   String get ryanHelpApiPath;
 
-  /// Text selection toolbar button that opens actions for the entire chat message.
+  /// Ryan mobile chat navigation interface text. Model
   ///
   /// In en, this message translates to:
-  /// **'Message actions'**
-  String get ryanMessageActions;
+  /// **'Model'**
+  String get ryanModelButton;
+
+  /// Ryan mobile chat navigation interface text. No model selected
+  ///
+  /// In en, this message translates to:
+  /// **'No model selected'**
+  String get ryanNoActiveModel;
+
+  /// Ryan mobile chat navigation interface text. App assistant
+  ///
+  /// In en, this message translates to:
+  /// **'App assistant'**
+  String get ryanAppAssistant;
+
+  /// Ryan in-app assistant interface text. Tell me what you want to change in Ryan.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me what you want to change in Ryan.'**
+  String get ryanAssistantIntro;
+
+  /// Ryan in-app assistant interface text. Try “Use dark mode” or “Delete the current chat.”
+  ///
+  /// In en, this message translates to:
+  /// **'Try “Use dark mode” or “Delete the current chat.”'**
+  String get ryanAssistantExamples;
+
+  /// Ryan in-app assistant interface text. Ask Ryan to do something
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Ryan to do something'**
+  String get ryanAssistantInput;
+
+  /// Ryan in-app assistant interface text. Select a chat model to use the app assistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a chat model to use the app assistant.'**
+  String get ryanAssistantSelectModel;
+
+  /// Ryan in-app assistant interface text. This action is unavailable. Try another request or open Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'This action is unavailable. Try another request or open Settings.'**
+  String get ryanAssistantUnsupported;
+
+  /// Ryan in-app assistant interface text. No single chat matched. Use its exact title or say “the current chat.”
+  ///
+  /// In en, this message translates to:
+  /// **'No single chat matched. Use its exact title or say “the current chat.”'**
+  String get ryanAssistantMissingChat;
+
+  /// Ryan in-app assistant interface text. The model did not respond. Check the connection and try again.
+  ///
+  /// In en, this message translates to:
+  /// **'The model did not respond. Check the connection and try again.'**
+  String get ryanAssistantRequestFailed;
+
+  /// Ryan in-app assistant interface text. The change could not be applied.
+  ///
+  /// In en, this message translates to:
+  /// **'The change could not be applied.'**
+  String get ryanAssistantActionFailed;
+
+  /// Ryan in-app assistant interface text. Done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done.'**
+  String get ryanAssistantApplied;
+
+  /// Ryan in-app assistant interface text. Apply
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get ryanAssistantApply;
+
+  /// Ryan in-app assistant interface text. Open
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get ryanAssistantOpen;
+
+  /// Ryan in-app assistant interface text. Settings
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get ryanAssistantSettings;
+
+  /// Ryan in-app assistant interface text. Appearance
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get ryanAssistantTheme;
+
+  /// Ryan in-app assistant interface text. Follow system
+  ///
+  /// In en, this message translates to:
+  /// **'Follow system'**
+  String get ryanAssistantSystem;
+
+  /// Ryan in-app assistant interface text. Light
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get ryanAssistantLight;
+
+  /// Ryan in-app assistant interface text. Dark
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get ryanAssistantDark;
+
+  /// Ryan in-app assistant interface text. On
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get ryanAssistantOn;
+
+  /// Ryan in-app assistant interface text. Off
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get ryanAssistantOff;
+
+  /// Ryan in-app assistant interface text. Suggested replies
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested replies'**
+  String get ryanAssistantSuggestions;
+
+  /// Ryan in-app assistant interface text. Auto-scroll during replies
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-scroll during replies'**
+  String get ryanAssistantAutoScroll;
+
+  /// Ryan in-app assistant interface text. Images in the chat
+  ///
+  /// In en, this message translates to:
+  /// **'Images in the chat'**
+  String get ryanAssistantInlineImages;
+
+  /// Ryan in-app assistant interface text. Chat navigation buttons
+  ///
+  /// In en, this message translates to:
+  /// **'Chat navigation buttons'**
+  String get ryanAssistantNavigation;
+
+  /// Ryan in-app assistant interface text. Message timestamps
+  ///
+  /// In en, this message translates to:
+  /// **'Message timestamps'**
+  String get ryanAssistantTimestamps;
+
+  /// Ryan in-app assistant interface text. Separate models for each chat
+  ///
+  /// In en, this message translates to:
+  /// **'Separate models for each chat'**
+  String get ryanAssistantPerChatModel;
+
+  /// Ryan in-app assistant interface text. Rename chat
+  ///
+  /// In en, this message translates to:
+  /// **'Rename chat'**
+  String get ryanAssistantRename;
+
+  /// Ryan in-app assistant interface text. Pin chat
+  ///
+  /// In en, this message translates to:
+  /// **'Pin chat'**
+  String get ryanAssistantPin;
+
+  /// Ryan in-app assistant interface text. Unpin chat
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin chat'**
+  String get ryanAssistantUnpin;
+
+  /// Ryan mobile chat navigation interface text. Home
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get ryanDrawerHome;
+
+  /// Ryan mobile chat navigation interface text. Tools
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get ryanDrawerTools;
+
+  /// Ryan mobile chat navigation interface text. Chats
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get ryanDrawerChats;
+
+  /// Ryan mobile chat navigation interface text. New chat
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get ryanDrawerNewChat;
+
+  /// Ryan voice and language settings interface text. Voice and reading
+  ///
+  /// In en, this message translates to:
+  /// **'Voice and reading'**
+  String get ryanVoiceSettings;
+
+  /// Ryan voice and language settings interface text. Clone a voice
+  ///
+  /// In en, this message translates to:
+  /// **'Clone a voice'**
+  String get ryanVoiceClone;
+
+  /// Ryan voice and language settings interface text. Design a voice
+  ///
+  /// In en, this message translates to:
+  /// **'Design a voice'**
+  String get ryanVoiceDesign;
+
+  /// Ryan voice and language settings interface text. Use a short voice sample
+  ///
+  /// In en, this message translates to:
+  /// **'Use a short voice sample'**
+  String get ryanVoiceCloneSubtitle;
+
+  /// Ryan voice and language settings interface text. Describe how you want it to sound
+  ///
+  /// In en, this message translates to:
+  /// **'Describe how you want it to sound'**
+  String get ryanVoiceDesignSubtitle;
+
+  /// Ryan voice and language settings interface text. Pick a WAV or MP3 you have permission to use. MiMo receives the sample for previews and reading.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a WAV or MP3 you have permission to use. MiMo receives the sample for previews and reading.'**
+  String get ryanVoiceCloneHelp;
+
+  /// Ryan voice and language settings interface text. MiMo uses your description to read replies in the style you choose.
+  ///
+  /// In en, this message translates to:
+  /// **'MiMo uses your description to read replies in the style you choose.'**
+  String get ryanVoiceDesignHelp;
+
+  /// Ryan voice and language settings interface text. Voice style
+  ///
+  /// In en, this message translates to:
+  /// **'Voice style'**
+  String get ryanVoiceStyle;
+
+  /// Ryan voice and language settings interface text. For example, low and warm with a relaxed pace
+  ///
+  /// In en, this message translates to:
+  /// **'For example, low and warm with a relaxed pace'**
+  String get ryanVoiceStyleHint;
+
+  /// Ryan voice and language settings interface text. Preview
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get ryanVoicePreview;
+
+  /// Ryan voice and language settings interface text. Save and use
+  ///
+  /// In en, this message translates to:
+  /// **'Save and use'**
+  String get ryanVoiceUse;
+
+  /// Ryan voice and language settings interface text. Could not play the preview. Check the MiMo key and service address.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not play the preview. Check the MiMo key and service address.'**
+  String get ryanVoicePreviewFailed;
+
+  /// Ryan voice and language settings interface text. Enter a valid voice service address.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid voice service address.'**
+  String get ryanVoiceUrlRequired;
+
+  /// Ryan voice and language settings interface text. Choose a WAV or MP3 voice sample first.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a WAV or MP3 voice sample first.'**
+  String get ryanVoiceSampleRequired;
+
+  /// Ryan voice and language settings interface text. Voice sample selected
+  ///
+  /// In en, this message translates to:
+  /// **'Voice sample selected'**
+  String get ryanVoiceSampleReady;
+
+  /// Ryan mobile chat navigation interface text. App language
+  ///
+  /// In en, this message translates to:
+  /// **'App language'**
+  String get ryanAppLanguage;
+
+  /// Ryan mobile chat navigation interface text. Languages and translation
+  ///
+  /// In en, this message translates to:
+  /// **'Languages and translation'**
+  String get ryanLanguageTools;
+
+  /// Ryan voice and language settings interface text. Phone voices
+  ///
+  /// In en, this message translates to:
+  /// **'Phone voices'**
+  String get ryanDeviceVoice;
+
+  /// Ryan voice and language settings interface text. Pick a language for the built-in reader. Availability depends on the voice packs on your phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a language for the built-in reader. Availability depends on the voice packs on your phone.'**
+  String get ryanDeviceVoiceHelp;
+
+  /// Ryan voice and language settings interface text. This language is not available in your phone’s text-to-speech settings.
+  ///
+  /// In en, this message translates to:
+  /// **'This language is not available in your phone’s text-to-speech settings.'**
+  String get ryanDeviceVoiceUnavailable;
+
+  /// Ryan voice and language settings interface text. On-device translation
+  ///
+  /// In en, this message translates to:
+  /// **'On-device translation'**
+  String get ryanOfflineTranslation;
+
+  /// Ryan voice and language settings interface text. Download Chinese and Japanese translation models once. Chinese, English and Japanese can then translate on your phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Chinese and Japanese translation models once. Chinese, English and Japanese can then translate on your phone.'**
+  String get ryanOfflineTranslationHelp;
+
+  /// Ryan voice and language settings interface text. Download translation models
+  ///
+  /// In en, this message translates to:
+  /// **'Download translation models'**
+  String get ryanOfflineDownload;
+
+  /// Ryan voice and language settings interface text. Translation models downloaded
+  ///
+  /// In en, this message translates to:
+  /// **'Translation models downloaded'**
+  String get ryanOfflineDownloaded;
+
+  /// Ryan voice and language settings interface text. On-device translation is unavailable. Check the download and try again.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device translation is unavailable. Check the download and try again.'**
+  String get ryanOfflineFailed;
+
+  /// Ryan voice and language settings interface text. On-device translation accepts Chinese, English, or Japanese text.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device translation accepts Chinese, English, or Japanese text.'**
+  String get ryanOfflineUnsupported;
 }
 
 class _AppLocalizationsDelegate
@@ -34751,8 +35107,14 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'ko', 'ru', 'tr', 'zh'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'en',
+    'ja',
+    'ko',
+    'ru',
+    'tr',
+    'zh',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -34777,6 +35139,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return AppLocalizationsEn();
+    case 'ja':
+      return AppLocalizationsJa();
     case 'ko':
       return AppLocalizationsKo();
     case 'ru':

@@ -1,3 +1,5 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/app_brand.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/providers/settings_provider.dart';
@@ -39,7 +41,9 @@ class TtsServicesPage extends StatelessWidget {
             onTap: () => Navigator.of(context).maybePop(),
           ),
         ),
-        title: Text(l10n.ttsServicesPageTitle),
+        title: Text(
+          AppBrand.isVio ? l10n.ryanVoiceSettings : l10n.ttsServicesPageTitle,
+        ),
         actions: [
           Tooltip(
             message: l10n.ttsServicesPageSettingsTooltip,
@@ -79,6 +83,46 @@ class TtsServicesPage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 sliver: SliverMainAxisGroup(
                   slivers: [
+                    if (AppBrand.isVio)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: SectionCard(
+                            children: [
+                              ListTile(
+                                leading: const Icon(
+                                  LucideIcons.audioWaveform400,
+                                ),
+                                title: Text(l10n.ryanVoiceClone),
+                                subtitle: Text(l10n.ryanVoiceCloneSubtitle),
+                                trailing: const Icon(
+                                  Lucide.ChevronRight,
+                                  size: 17,
+                                ),
+                                onTap: () => _addPersonalVoice(
+                                  context,
+                                  _PersonalVoiceMode.clone,
+                                ),
+                              ),
+                              ListTile(
+                                leading: const Icon(
+                                  LucideIcons.wandSparkles400,
+                                ),
+                                title: Text(l10n.ryanVoiceDesign),
+                                subtitle: Text(l10n.ryanVoiceDesignSubtitle),
+                                trailing: const Icon(
+                                  Lucide.ChevronRight,
+                                  size: 17,
+                                ),
+                                onTap: () => _addPersonalVoice(
+                                  context,
+                                  _PersonalVoiceMode.design,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     SliverToBoxAdapter(
                       child: VoiceServiceSectionHeader(
                         title: l10n.ttsServicesSectionTitle,
@@ -845,10 +889,40 @@ Future<TtsServiceOptions?> _showNetworkTtsEditorPage(
   );
 }
 
+enum _PersonalVoiceMode { clone, design }
+
+Future<void> _addPersonalVoice(
+  BuildContext context,
+  _PersonalVoiceMode mode,
+) async {
+  final settings = context.read<SettingsProvider>();
+  final current = settings.selectedTtsService;
+  final credentials = current is MimoTtsOptions
+      ? current
+      : settings.ttsServices.whereType<MimoTtsOptions>().firstOrNull;
+  final voice = await Navigator.of(context).push<TtsServiceOptions>(
+    MaterialPageRoute(
+      builder: (_) => _NetworkTtsEditorPage(
+        personalVoice: mode,
+        voiceCredentials: credentials,
+      ),
+    ),
+  );
+  if (voice == null) return;
+  await settings.setTtsServices([...settings.ttsServices, voice]);
+  await settings.setSelectedTtsServiceId(voice.id);
+}
+
 class _NetworkTtsEditorPage extends StatefulWidget {
-  const _NetworkTtsEditorPage({this.initial});
+  const _NetworkTtsEditorPage({
+    this.initial,
+    this.personalVoice,
+    this.voiceCredentials,
+  });
 
   final TtsServiceOptions? initial;
+  final _PersonalVoiceMode? personalVoice;
+  final MimoTtsOptions? voiceCredentials;
 
   @override
   State<_NetworkTtsEditorPage> createState() => _NetworkTtsEditorPageState();
@@ -884,6 +958,9 @@ class _NetworkTtsEditorPageState extends State<_NetworkTtsEditorPage> {
   late bool _stream;
   late bool _optimizeTextPreview;
 
+  String? _referenceName;
+  bool _previewingVoice = false;
+
   bool get _isMimoVoiceDesign =>
       _kind == NetworkTtsKind.mimo &&
       _modelCtl.text.trim() == 'mimo-v2.5-tts-voicedesign';
@@ -896,11 +973,24 @@ class _NetworkTtsEditorPageState extends State<_NetworkTtsEditorPage> {
   void initState() {
     super.initState();
     final initial = widget.initial;
-    _kind = initial?.kind ?? NetworkTtsKind.openaiRealtime;
+    final mode = widget.personalVoice;
+    _kind = mode != null
+        ? NetworkTtsKind.mimo
+        : initial?.kind ?? NetworkTtsKind.openaiRealtime;
     _nameCtl = TextEditingController(text: initial?.name ?? '');
-    _apiKeyCtl = TextEditingController(text: _apiKeyOf(initial));
-    _baseCtl = TextEditingController(text: _baseUrlOf(initial));
-    _modelCtl = TextEditingController(text: _modelOf(initial));
+    _apiKeyCtl = TextEditingController(
+      text: widget.voiceCredentials?.apiKey ?? _apiKeyOf(initial),
+    );
+    _baseCtl = TextEditingController(
+      text: widget.voiceCredentials?.baseUrl ?? _baseUrlOf(initial),
+    );
+    _modelCtl = TextEditingController(
+      text: switch (mode) {
+        _PersonalVoiceMode.clone => 'mimo-v2.5-tts-voiceclone',
+        _PersonalVoiceMode.design => 'mimo-v2.5-tts-voicedesign',
+        null => _modelOf(initial),
+      },
+    );
     _voiceCtl = TextEditingController(text: _voiceOf(initial));
     _emotionCtl = TextEditingController(
       text: (initial is MiniMaxTtsOptions) ? initial.emotion : '',
@@ -1042,6 +1132,7 @@ class _NetworkTtsEditorPageState extends State<_NetworkTtsEditorPage> {
     final cs = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
 
+    if (widget.personalVoice != null) return _buildPersonalVoice(l10n);
     return Scaffold(
       backgroundColor: cs.surface,
       appBar: AppBar(
@@ -1431,7 +1522,130 @@ class _NetworkTtsEditorPageState extends State<_NetworkTtsEditorPage> {
     );
   }
 
+  Widget _buildPersonalVoice(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final clone = widget.personalVoice == _PersonalVoiceMode.clone;
+    final readyAudio = _voiceCtl.text.isNotEmpty;
+    final title = clone ? l10n.ryanVoiceClone : l10n.ryanVoiceDesign;
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
+              child: Text(
+                clone ? l10n.ryanVoiceCloneHelp : l10n.ryanVoiceDesignHelp,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+            SectionCard(
+              children: [
+                _TtsEditorTextField(
+                  label: l10n.ttsServicesFieldNameLabel,
+                  controller: _nameCtl,
+                  hint: title,
+                ),
+                _TtsEditorTextField(
+                  label: l10n.ttsServicesFieldApiKeyLabel,
+                  controller: _apiKeyCtl,
+                  obscure: true,
+                ),
+                _TtsEditorTextField(
+                  label: l10n.ttsServicesFieldBaseUrlLabel,
+                  controller: _baseCtl,
+                  hint: _defaultBaseUrl(NetworkTtsKind.mimo),
+                ),
+                if (clone)
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: IosTileButton(
+                      label:
+                          _referenceName ??
+                          l10n.ttsServicesFieldChooseReferenceAudioButton,
+                      icon: readyAudio ? Lucide.Check : Lucide.FileText,
+                      onTap: _pickMimoReferenceAudio,
+                    ),
+                  ),
+                _TtsEditorTextField(
+                  label: l10n.ryanVoiceStyle,
+                  controller: _instructionCtl,
+                  hint: l10n.ryanVoiceStyleHint,
+                  maxLines: 3,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _previewingVoice ? null : _previewPersonalVoice,
+                  icon: const Icon(LucideIcons.volume2400, size: 18),
+                  label: Text(l10n.ryanVoicePreview),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: _previewingVoice ? null : _submit,
+                  child: Text(l10n.ryanVoiceUse),
+                ),
+              ],
+            ),
+            if (_previewingVoice) const LinearProgressIndicator(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _previewPersonalVoice() async {
+    if (!_validatePersonalVoice()) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _previewingVoice = true);
+    final error = await context.read<TtsProvider>().testNetworkService(
+      _buildOptions(),
+      l10n.ttsServicesPageTestSpeechText,
+    );
+    if (!mounted) return;
+    setState(() => _previewingVoice = false);
+    if (error != null) {
+      showAppSnackBar(
+        context,
+        message: l10n.ryanVoicePreviewFailed,
+        type: NotificationType.error,
+      );
+    }
+  }
+
+  bool _validatePersonalVoice() {
+    final l10n = AppLocalizations.of(context)!;
+    final endpoint = _baseCtl.text.trim().isEmpty
+        ? _defaultBaseUrl(NetworkTtsKind.mimo)
+        : _baseCtl.text.trim();
+    final uri = Uri.tryParse(endpoint);
+    final message = _apiKeyCtl.text.trim().isEmpty
+        ? l10n.ttsServicesValidationApiKeyRequired
+        : uri == null ||
+              (uri.scheme != 'https' && uri.scheme != 'http') ||
+              uri.host.isEmpty ||
+              uri.userInfo.isNotEmpty
+        ? l10n.ryanVoiceUrlRequired
+        : _isMimoVoiceClone && _voiceCtl.text.isEmpty
+        ? l10n.ryanVoiceSampleRequired
+        : _isMimoVoiceDesign && _instructionCtl.text.trim().isEmpty
+        ? l10n.ttsServicesValidationInstructionRequired
+        : null;
+    if (message == null) return true;
+    showAppSnackBar(context, message: message, type: NotificationType.error);
+    return false;
+  }
+
   void _submit() {
+    if (widget.personalVoice != null) {
+      if (_validatePersonalVoice()) Navigator.of(context).pop(_buildOptions());
+      return;
+    }
     final l10n = AppLocalizations.of(context)!;
     if (_apiKeyCtl.text.trim().isEmpty) {
       showAppSnackBar(
@@ -1502,7 +1716,10 @@ class _NetworkTtsEditorPageState extends State<_NetworkTtsEditorPage> {
     try {
       final dataUri = await pickMimoReferenceAudioDataUri();
       if (dataUri == null || !mounted) return;
-      setState(() => _voiceCtl.text = dataUri);
+      setState(() {
+        _voiceCtl.text = dataUri;
+        _referenceName = AppLocalizations.of(context)!.ryanVoiceSampleReady;
+      });
     } catch (error) {
       if (!mounted) return;
       showAppSnackBar(
@@ -1553,9 +1770,14 @@ class _NetworkTtsEditorPageState extends State<_NetworkTtsEditorPage> {
 
   TtsServiceOptions _buildOptions() {
     final initial = widget.initial;
-    final name = _nameCtl.text.trim().isEmpty
-        ? networkTtsKindDisplayName(_kind)
-        : _nameCtl.text.trim();
+    final l10n = AppLocalizations.of(context)!;
+    final name = _nameCtl.text.trim().isNotEmpty
+        ? _nameCtl.text.trim()
+        : switch (widget.personalVoice) {
+            _PersonalVoiceMode.clone => l10n.ryanVoiceClone,
+            _PersonalVoiceMode.design => l10n.ryanVoiceDesign,
+            null => networkTtsKindDisplayName(_kind),
+          };
     final apiKey = _apiKeyCtl.text.trim();
     final base = _baseCtl.text.trim().isEmpty
         ? _defaultBaseUrl(_kind)

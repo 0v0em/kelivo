@@ -129,6 +129,8 @@ tasks.whenTaskAdded {
 tasks.findByName("preBuild")?.dependsOn("fetchProot")
 
 dependencies {
+    implementation("com.google.mlkit:translate:17.0.3")
+    implementation("com.google.mlkit:language-id:17.0.6")
     implementation("androidx.browser:browser:1.9.0")
     implementation("org.tukaani:xz:1.10")
     // Required for core library desugaring (used by flutter_local_notifications)

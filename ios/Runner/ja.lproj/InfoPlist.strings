@@ -1,0 +1,13 @@
+"NSHealthShareUsageDescription" = "Kelivo は、アクティビティの概要を作成できるように、選択した健康データを読み取る必要があります。その概要は、回答を生成するために選択した AI プロバイダーに送信される場合があります。";
+"NSHealthUpdateUsageDescription" = "Kelivo は健康データを書き込みません。この説明は HealthKit に必要です。";
+"NSLocationWhenInUseUsageDescription" = "Kelivo は、ユーザーがリクエストした位置情報および気象ツール (ツールの座標は選択した AI プロバイダーに送信される場合があります) に位置情報を使用するか、そのオプションを有効にした場合に現在のバックグラウンド タスクをサポートするために大まかな位置情報を使用します。キープアライブ座標は保存または送信されません。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "位置情報アシスト実行を有効にすると、Kelivo は現在のバックグラウンド タスク中にのみ大まかな位置情報を使用します。これらの座標は保存または送信されません。";
+"NSRemindersFullAccessUsageDescription" = "Kelivo には、確認後にリマインダーをクエリ、作成、完了できるようにリマインダーへのアクセスが必要です。リマインダーのコンテンツは、回答を生成するために選択した AI プロバイダーに送信される場合があります。";
+"NSRemindersUsageDescription" = "Kelivo には、確認後にリマインダーをクエリ、作成、完了できるようにリマインダーへのアクセスが必要です。リマインダーのコンテンツは、回答を生成するために選択した AI プロバイダーに送信される場合があります。";
+"NSCalendarsFullAccessUsageDescription" = "Kelivo には、カレンダー ツールを有効にしたときに AI アシスタントがイベントをクエリして作成できるように、カレンダーへのアクセスが必要です。イベントのコンテンツは、回答を生成するために選択した AI プロバイダーに送信される場合があります。";
+"NSCalendarsUsageDescription" = "Kelivo には、カレンダー ツールを有効にしたときに AI アシスタントがイベントをクエリして作成できるように、カレンダーへのアクセスが必要です。イベントのコンテンツは、回答を生成するために選択した AI プロバイダーに送信される場合があります。";
+"NSCameraUsageDescription" = "Kelivo はカメラを使用して写真を撮影し、分析のために AI アシスタントと共有できます。あなたの写真はあなたの選択によってアップロードされるかもしれません。";
+"NSMicrophoneUsageDescription" = "Kelivo はマイクを使用して、文字起こし用に送信することを選択した音声を録音します。 Kelivo はこの情報を収集しません。";
+"NSSpeechRecognitionUsageDescription" = "Kelivo は、システム音声認識を使用して、録音することを選択した音声をテキストに変換します。あなたのデータはシステムによって処理されます。 Kelivo はこの情報を収集しません。";
+"NSPhotoLibraryAddUsageDescription" = "写真ライブラリへの画像の保存を許可します。データはローカルに保存されます。";
+"NSPhotoLibraryUsageDescription" = "アバターを選択するために写真へのアクセスを許可します。";

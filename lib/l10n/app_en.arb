@@ -25864,8 +25864,244 @@
   "@ryanHelpApiPath": {
     "description": "Brief help for the path of a Chat Completions API."
   },
-  "ryanMessageActions": "Message actions",
-  "@ryanMessageActions": {
-    "description": "Text selection toolbar button that opens actions for the entire chat message."
+  "ryanModelButton": "Model",
+  "@ryanModelButton": {
+    "description": "Ryan mobile chat navigation interface text. Model"
+  },
+  "ryanNoActiveModel": "No model selected",
+  "@ryanNoActiveModel": {
+    "description": "Ryan mobile chat navigation interface text. No model selected"
+  },
+  "ryanAppAssistant": "App assistant",
+  "@ryanAppAssistant": {
+    "description": "Ryan mobile chat navigation interface text. App assistant"
+  },
+  "ryanAssistantIntro": "Tell me what you want to change in Ryan.",
+  "@ryanAssistantIntro": {
+    "description": "Ryan in-app assistant interface text. Tell me what you want to change in Ryan."
+  },
+  "ryanAssistantExamples": "Try “Use dark mode” or “Delete the current chat.”",
+  "@ryanAssistantExamples": {
+    "description": "Ryan in-app assistant interface text. Try “Use dark mode” or “Delete the current chat.”"
+  },
+  "ryanAssistantInput": "Ask Ryan to do something",
+  "@ryanAssistantInput": {
+    "description": "Ryan in-app assistant interface text. Ask Ryan to do something"
+  },
+  "ryanAssistantSelectModel": "Select a chat model to use the app assistant.",
+  "@ryanAssistantSelectModel": {
+    "description": "Ryan in-app assistant interface text. Select a chat model to use the app assistant."
+  },
+  "ryanAssistantUnsupported": "This action is unavailable. Try another request or open Settings.",
+  "@ryanAssistantUnsupported": {
+    "description": "Ryan in-app assistant interface text. This action is unavailable. Try another request or open Settings."
+  },
+  "ryanAssistantMissingChat": "No single chat matched. Use its exact title or say “the current chat.”",
+  "@ryanAssistantMissingChat": {
+    "description": "Ryan in-app assistant interface text. No single chat matched. Use its exact title or say “the current chat.”"
+  },
+  "ryanAssistantRequestFailed": "The model did not respond. Check the connection and try again.",
+  "@ryanAssistantRequestFailed": {
+    "description": "Ryan in-app assistant interface text. The model did not respond. Check the connection and try again."
+  },
+  "ryanAssistantActionFailed": "The change could not be applied.",
+  "@ryanAssistantActionFailed": {
+    "description": "Ryan in-app assistant interface text. The change could not be applied."
+  },
+  "ryanAssistantApplied": "Done.",
+  "@ryanAssistantApplied": {
+    "description": "Ryan in-app assistant interface text. Done."
+  },
+  "ryanAssistantApply": "Apply",
+  "@ryanAssistantApply": {
+    "description": "Ryan in-app assistant interface text. Apply"
+  },
+  "ryanAssistantOpen": "Open",
+  "@ryanAssistantOpen": {
+    "description": "Ryan in-app assistant interface text. Open"
+  },
+  "ryanAssistantSettings": "Settings",
+  "@ryanAssistantSettings": {
+    "description": "Ryan in-app assistant interface text. Settings"
+  },
+  "ryanAssistantTheme": "Appearance",
+  "@ryanAssistantTheme": {
+    "description": "Ryan in-app assistant interface text. Appearance"
+  },
+  "ryanAssistantSystem": "Follow system",
+  "@ryanAssistantSystem": {
+    "description": "Ryan in-app assistant interface text. Follow system"
+  },
+  "ryanAssistantLight": "Light",
+  "@ryanAssistantLight": {
+    "description": "Ryan in-app assistant interface text. Light"
+  },
+  "ryanAssistantDark": "Dark",
+  "@ryanAssistantDark": {
+    "description": "Ryan in-app assistant interface text. Dark"
+  },
+  "ryanAssistantOn": "On",
+  "@ryanAssistantOn": {
+    "description": "Ryan in-app assistant interface text. On"
+  },
+  "ryanAssistantOff": "Off",
+  "@ryanAssistantOff": {
+    "description": "Ryan in-app assistant interface text. Off"
+  },
+  "ryanAssistantSuggestions": "Suggested replies",
+  "@ryanAssistantSuggestions": {
+    "description": "Ryan in-app assistant interface text. Suggested replies"
+  },
+  "ryanAssistantAutoScroll": "Auto-scroll during replies",
+  "@ryanAssistantAutoScroll": {
+    "description": "Ryan in-app assistant interface text. Auto-scroll during replies"
+  },
+  "ryanAssistantInlineImages": "Images in the chat",
+  "@ryanAssistantInlineImages": {
+    "description": "Ryan in-app assistant interface text. Images in the chat"
+  },
+  "ryanAssistantNavigation": "Chat navigation buttons",
+  "@ryanAssistantNavigation": {
+    "description": "Ryan in-app assistant interface text. Chat navigation buttons"
+  },
+  "ryanAssistantTimestamps": "Message timestamps",
+  "@ryanAssistantTimestamps": {
+    "description": "Ryan in-app assistant interface text. Message timestamps"
+  },
+  "ryanAssistantPerChatModel": "Separate models for each chat",
+  "@ryanAssistantPerChatModel": {
+    "description": "Ryan in-app assistant interface text. Separate models for each chat"
+  },
+  "ryanAssistantRename": "Rename chat",
+  "@ryanAssistantRename": {
+    "description": "Ryan in-app assistant interface text. Rename chat"
+  },
+  "ryanAssistantPin": "Pin chat",
+  "@ryanAssistantPin": {
+    "description": "Ryan in-app assistant interface text. Pin chat"
+  },
+  "ryanAssistantUnpin": "Unpin chat",
+  "@ryanAssistantUnpin": {
+    "description": "Ryan in-app assistant interface text. Unpin chat"
+  },
+  "ryanDrawerHome": "Home",
+  "@ryanDrawerHome": {
+    "description": "Ryan mobile chat navigation interface text. Home"
+  },
+  "ryanDrawerTools": "Tools",
+  "@ryanDrawerTools": {
+    "description": "Ryan mobile chat navigation interface text. Tools"
+  },
+  "ryanDrawerChats": "Chats",
+  "@ryanDrawerChats": {
+    "description": "Ryan mobile chat navigation interface text. Chats"
+  },
+  "ryanDrawerNewChat": "New chat",
+  "@ryanDrawerNewChat": {
+    "description": "Ryan mobile chat navigation interface text. New chat"
+  },
+  "ryanVoiceSettings": "Voice and reading",
+  "@ryanVoiceSettings": {
+    "description": "Ryan voice and language settings interface text. Voice and reading"
+  },
+  "ryanVoiceClone": "Clone a voice",
+  "@ryanVoiceClone": {
+    "description": "Ryan voice and language settings interface text. Clone a voice"
+  },
+  "ryanVoiceDesign": "Design a voice",
+  "@ryanVoiceDesign": {
+    "description": "Ryan voice and language settings interface text. Design a voice"
+  },
+  "ryanVoiceCloneSubtitle": "Use a short voice sample",
+  "@ryanVoiceCloneSubtitle": {
+    "description": "Ryan voice and language settings interface text. Use a short voice sample"
+  },
+  "ryanVoiceDesignSubtitle": "Describe how you want it to sound",
+  "@ryanVoiceDesignSubtitle": {
+    "description": "Ryan voice and language settings interface text. Describe how you want it to sound"
+  },
+  "ryanVoiceCloneHelp": "Pick a WAV or MP3 you have permission to use. MiMo receives the sample for previews and reading.",
+  "@ryanVoiceCloneHelp": {
+    "description": "Ryan voice and language settings interface text. Pick a WAV or MP3 you have permission to use. MiMo receives the sample for previews and reading."
+  },
+  "ryanVoiceDesignHelp": "MiMo uses your description to read replies in the style you choose.",
+  "@ryanVoiceDesignHelp": {
+    "description": "Ryan voice and language settings interface text. MiMo uses your description to read replies in the style you choose."
+  },
+  "ryanVoiceStyle": "Voice style",
+  "@ryanVoiceStyle": {
+    "description": "Ryan voice and language settings interface text. Voice style"
+  },
+  "ryanVoiceStyleHint": "For example, low and warm with a relaxed pace",
+  "@ryanVoiceStyleHint": {
+    "description": "Ryan voice and language settings interface text. For example, low and warm with a relaxed pace"
+  },
+  "ryanVoicePreview": "Preview",
+  "@ryanVoicePreview": {
+    "description": "Ryan voice and language settings interface text. Preview"
+  },
+  "ryanVoiceUse": "Save and use",
+  "@ryanVoiceUse": {
+    "description": "Ryan voice and language settings interface text. Save and use"
+  },
+  "ryanVoicePreviewFailed": "Could not play the preview. Check the MiMo key and service address.",
+  "@ryanVoicePreviewFailed": {
+    "description": "Ryan voice and language settings interface text. Could not play the preview. Check the MiMo key and service address."
+  },
+  "ryanVoiceUrlRequired": "Enter a valid voice service address.",
+  "@ryanVoiceUrlRequired": {
+    "description": "Ryan voice and language settings interface text. Enter a valid voice service address."
+  },
+  "ryanVoiceSampleRequired": "Choose a WAV or MP3 voice sample first.",
+  "@ryanVoiceSampleRequired": {
+    "description": "Ryan voice and language settings interface text. Choose a WAV or MP3 voice sample first."
+  },
+  "ryanVoiceSampleReady": "Voice sample selected",
+  "@ryanVoiceSampleReady": {
+    "description": "Ryan voice and language settings interface text. Voice sample selected"
+  },
+  "ryanAppLanguage": "App language",
+  "@ryanAppLanguage": {
+    "description": "Ryan mobile chat navigation interface text. App language"
+  },
+  "ryanLanguageTools": "Languages and translation",
+  "@ryanLanguageTools": {
+    "description": "Ryan mobile chat navigation interface text. Languages and translation"
+  },
+  "ryanDeviceVoice": "Phone voices",
+  "@ryanDeviceVoice": {
+    "description": "Ryan voice and language settings interface text. Phone voices"
+  },
+  "ryanDeviceVoiceHelp": "Pick a language for the built-in reader. Availability depends on the voice packs on your phone.",
+  "@ryanDeviceVoiceHelp": {
+    "description": "Ryan voice and language settings interface text. Pick a language for the built-in reader. Availability depends on the voice packs on your phone."
+  },
+  "ryanDeviceVoiceUnavailable": "This language is not available in your phone’s text-to-speech settings.",
+  "@ryanDeviceVoiceUnavailable": {
+    "description": "Ryan voice and language settings interface text. This language is not available in your phone’s text-to-speech settings."
+  },
+  "ryanOfflineTranslation": "On-device translation",
+  "@ryanOfflineTranslation": {
+    "description": "Ryan voice and language settings interface text. On-device translation"
+  },
+  "ryanOfflineTranslationHelp": "Download Chinese and Japanese translation models once. Chinese, English and Japanese can then translate on your phone.",
+  "@ryanOfflineTranslationHelp": {
+    "description": "Ryan voice and language settings interface text. Download Chinese and Japanese translation models once. Chinese, English and Japanese can then translate on your phone."
+  },
+  "ryanOfflineDownload": "Download translation models",
+  "@ryanOfflineDownload": {
+    "description": "Ryan voice and language settings interface text. Download translation models"
+  },
+  "ryanOfflineDownloaded": "Translation models downloaded",
+  "@ryanOfflineDownloaded": {
+    "description": "Ryan voice and language settings interface text. Translation models downloaded"
+  },
+  "ryanOfflineFailed": "On-device translation is unavailable. Check the download and try again.",
+  "@ryanOfflineFailed": {
+    "description": "Ryan voice and language settings interface text. On-device translation is unavailable. Check the download and try again."
+  },
+  "ryanOfflineUnsupported": "On-device translation accepts Chinese, English, or Japanese text.",
+  "@ryanOfflineUnsupported": {
+    "description": "Ryan voice and language settings interface text. On-device translation accepts Chinese, English, or Japanese text."
   }
 }

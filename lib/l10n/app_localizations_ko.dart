@@ -19342,5 +19342,186 @@ class AppLocalizationsKo extends AppLocalizations {
       '제공업체가 다른 경로를 안내하지 않았다면 /chat/completions를 그대로 두세요.';
 
   @override
-  String get ryanMessageActions => '메시지 작업';
+  String get ryanModelButton => '모델';
+
+  @override
+  String get ryanNoActiveModel => '모델을 선택하지 않았어요';
+
+  @override
+  String get ryanAppAssistant => '앱 도우미';
+
+  @override
+  String get ryanAssistantIntro => 'Ryan에서 바꾸고 싶은 것을 알려 주세요.';
+
+  @override
+  String get ryanAssistantExamples => '예: “다크 모드로 바꿔 줘” 또는 “현재 대화를 삭제해 줘”.';
+
+  @override
+  String get ryanAssistantInput => 'Ryan에 작업 요청하기';
+
+  @override
+  String get ryanAssistantSelectModel => '앱 도우미를 사용하려면 채팅 모델을 선택하세요.';
+
+  @override
+  String get ryanAssistantUnsupported => '이 작업을 할 수 없어요. 다른 요청을 하거나 설정을 여세요.';
+
+  @override
+  String get ryanAssistantMissingChat =>
+      '일치하는 대화를 하나로 찾을 수 없어요. 정확한 제목이나 “현재 대화”를 입력하세요.';
+
+  @override
+  String get ryanAssistantRequestFailed => '모델이 응답하지 않았어요. 연결을 확인하고 다시 시도하세요.';
+
+  @override
+  String get ryanAssistantActionFailed => '변경하지 못했어요.';
+
+  @override
+  String get ryanAssistantApplied => '완료했어요.';
+
+  @override
+  String get ryanAssistantApply => '적용';
+
+  @override
+  String get ryanAssistantOpen => '열기';
+
+  @override
+  String get ryanAssistantSettings => '설정';
+
+  @override
+  String get ryanAssistantTheme => '화면 테마';
+
+  @override
+  String get ryanAssistantSystem => '시스템 설정 따르기';
+
+  @override
+  String get ryanAssistantLight => '라이트';
+
+  @override
+  String get ryanAssistantDark => '다크';
+
+  @override
+  String get ryanAssistantOn => '켜기';
+
+  @override
+  String get ryanAssistantOff => '끄기';
+
+  @override
+  String get ryanAssistantSuggestions => '추천 답변';
+
+  @override
+  String get ryanAssistantAutoScroll => '답변 중 자동 스크롤';
+
+  @override
+  String get ryanAssistantInlineImages => '대화에 이미지 표시';
+
+  @override
+  String get ryanAssistantNavigation => '대화 탐색 버튼';
+
+  @override
+  String get ryanAssistantTimestamps => '메시지 시간';
+
+  @override
+  String get ryanAssistantPerChatModel => '대화마다 모델 선택';
+
+  @override
+  String get ryanAssistantRename => '대화 이름 변경';
+
+  @override
+  String get ryanAssistantPin => '대화 고정';
+
+  @override
+  String get ryanAssistantUnpin => '대화 고정 해제';
+
+  @override
+  String get ryanDrawerHome => '홈';
+
+  @override
+  String get ryanDrawerTools => '도구';
+
+  @override
+  String get ryanDrawerChats => '대화 기록';
+
+  @override
+  String get ryanDrawerNewChat => '새 대화';
+
+  @override
+  String get ryanVoiceSettings => '목소리와 읽기';
+
+  @override
+  String get ryanVoiceClone => '목소리 복제';
+
+  @override
+  String get ryanVoiceDesign => '목소리 디자인';
+
+  @override
+  String get ryanVoiceCloneSubtitle => '짧은 음성 샘플 사용';
+
+  @override
+  String get ryanVoiceDesignSubtitle => '원하는 목소리 설명';
+
+  @override
+  String get ryanVoiceCloneHelp =>
+      '사용 권한이 있는 WAV 또는 MP3를 선택하세요. 미리 듣기와 읽기에 샘플이 MiMo에 전송돼요.';
+
+  @override
+  String get ryanVoiceDesignHelp => 'MiMo가 지정한 스타일로 답변을 읽어요.';
+
+  @override
+  String get ryanVoiceStyle => '목소리 스타일';
+
+  @override
+  String get ryanVoiceStyleHint => '예: 낮고 따뜻한 목소리로 천천히';
+
+  @override
+  String get ryanVoicePreview => '미리 듣기';
+
+  @override
+  String get ryanVoiceUse => '저장하고 사용';
+
+  @override
+  String get ryanVoicePreviewFailed => '미리 듣기 실패. MiMo 키와 서비스 주소를 확인하세요.';
+
+  @override
+  String get ryanVoiceUrlRequired => '유효한 음성 서비스 주소를 입력하세요.';
+
+  @override
+  String get ryanVoiceSampleRequired => 'WAV 또는 MP3 샘플을 먼저 선택하세요.';
+
+  @override
+  String get ryanVoiceSampleReady => '음성 샘플 선택됨';
+
+  @override
+  String get ryanAppLanguage => '앱 언어';
+
+  @override
+  String get ryanLanguageTools => '언어와 번역';
+
+  @override
+  String get ryanDeviceVoice => '기기 음성';
+
+  @override
+  String get ryanDeviceVoiceHelp =>
+      '기본 읽기 언어를 선택하세요. 사용 가능 여부는 설치된 음성 팩에 따라 달라요.';
+
+  @override
+  String get ryanDeviceVoiceUnavailable => '기기의 읽어주기 설정에 이 언어가 없어요.';
+
+  @override
+  String get ryanOfflineTranslation => '기기 내 번역';
+
+  @override
+  String get ryanOfflineTranslationHelp =>
+      '중국어와 일본어 모델을 한 번 다운로드하면 기기에서 중국어, 영어, 일본어를 번역할 수 있어요.';
+
+  @override
+  String get ryanOfflineDownload => '번역 모델 다운로드';
+
+  @override
+  String get ryanOfflineDownloaded => '번역 모델을 다운로드했어요';
+
+  @override
+  String get ryanOfflineFailed => '기기 내 번역을 사용할 수 없어요. 모델 다운로드를 확인하세요.';
+
+  @override
+  String get ryanOfflineUnsupported => '기기 내 번역은 중국어, 영어, 일본어 텍스트를 지원해요.';
 }

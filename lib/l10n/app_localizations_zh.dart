@@ -18780,7 +18780,186 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ryanHelpApiPath => '通常用 /chat/completions。供应商给了其他路径时再改。';
 
   @override
-  String get ryanMessageActions => '消息操作';
+  String get ryanModelButton => '模型';
+
+  @override
+  String get ryanNoActiveModel => '未选择模型';
+
+  @override
+  String get ryanAppAssistant => '应用助手';
+
+  @override
+  String get ryanAssistantIntro => '告诉我你想在 Ryan 里改什么。';
+
+  @override
+  String get ryanAssistantExamples => '比如「切换到深色模式」或「删除当前聊天」。';
+
+  @override
+  String get ryanAssistantInput => '让 Ryan 帮你操作';
+
+  @override
+  String get ryanAssistantSelectModel => '先选择一个聊天模型，再使用应用助手。';
+
+  @override
+  String get ryanAssistantUnsupported => '暂时无法执行这项操作。可以换个请求，或打开设置。';
+
+  @override
+  String get ryanAssistantMissingChat => '没有找到唯一匹配的聊天。请说出完整标题，或说「当前聊天」。';
+
+  @override
+  String get ryanAssistantRequestFailed => '模型没有回应。检查连接后重试。';
+
+  @override
+  String get ryanAssistantActionFailed => '操作未完成，请再试一次。';
+
+  @override
+  String get ryanAssistantApplied => '已完成。';
+
+  @override
+  String get ryanAssistantApply => '应用更改';
+
+  @override
+  String get ryanAssistantOpen => '打开';
+
+  @override
+  String get ryanAssistantSettings => '设置';
+
+  @override
+  String get ryanAssistantTheme => '外观';
+
+  @override
+  String get ryanAssistantSystem => '跟随系统';
+
+  @override
+  String get ryanAssistantLight => '浅色';
+
+  @override
+  String get ryanAssistantDark => '深色';
+
+  @override
+  String get ryanAssistantOn => '开启';
+
+  @override
+  String get ryanAssistantOff => '关闭';
+
+  @override
+  String get ryanAssistantSuggestions => '建议回复';
+
+  @override
+  String get ryanAssistantAutoScroll => '回答时自动滚动';
+
+  @override
+  String get ryanAssistantInlineImages => '聊天内显示图片';
+
+  @override
+  String get ryanAssistantNavigation => '聊天导航按钮';
+
+  @override
+  String get ryanAssistantTimestamps => '消息时间';
+
+  @override
+  String get ryanAssistantPerChatModel => '每个聊天单独选模型';
+
+  @override
+  String get ryanAssistantRename => '重命名聊天';
+
+  @override
+  String get ryanAssistantPin => '置顶聊天';
+
+  @override
+  String get ryanAssistantUnpin => '取消置顶';
+
+  @override
+  String get ryanDrawerHome => '首页';
+
+  @override
+  String get ryanDrawerTools => '工具';
+
+  @override
+  String get ryanDrawerChats => '聊天记录';
+
+  @override
+  String get ryanDrawerNewChat => '新建聊天';
+
+  @override
+  String get ryanVoiceSettings => '声音与朗读';
+
+  @override
+  String get ryanVoiceClone => '克隆声音';
+
+  @override
+  String get ryanVoiceDesign => '设计声音';
+
+  @override
+  String get ryanVoiceCloneSubtitle => '使用一段声音样本';
+
+  @override
+  String get ryanVoiceDesignSubtitle => '描述你想听到的声音';
+
+  @override
+  String get ryanVoiceCloneHelp =>
+      '选一段你有权使用的 WAV 或 MP3。试听和朗读时，样本会发送给 MiMo 语音服务。';
+
+  @override
+  String get ryanVoiceDesignHelp => 'MiMo 会按你的描述，用你想要的风格朗读回复。';
+
+  @override
+  String get ryanVoiceStyle => '声音风格';
+
+  @override
+  String get ryanVoiceStyleHint => '例如低沉、温和，语速放慢';
+
+  @override
+  String get ryanVoicePreview => '试听';
+
+  @override
+  String get ryanVoiceUse => '保存并使用';
+
+  @override
+  String get ryanVoicePreviewFailed => '试听失败。检查 MiMo 密钥和服务地址后再试。';
+
+  @override
+  String get ryanVoiceUrlRequired => '请输入有效的语音服务地址。';
+
+  @override
+  String get ryanVoiceSampleRequired => '请先选择 WAV 或 MP3 声音样本。';
+
+  @override
+  String get ryanVoiceSampleReady => '已选择声音样本';
+
+  @override
+  String get ryanAppLanguage => '应用语言';
+
+  @override
+  String get ryanLanguageTools => '语言与翻译';
+
+  @override
+  String get ryanDeviceVoice => '手机语音';
+
+  @override
+  String get ryanDeviceVoiceHelp => '为系统朗读选择一种语言。可用声音取决于手机已安装的语音包。';
+
+  @override
+  String get ryanDeviceVoiceUnavailable => '手机的系统朗读还没有安装这种语言。';
+
+  @override
+  String get ryanOfflineTranslation => '本机翻译';
+
+  @override
+  String get ryanOfflineTranslationHelp =>
+      '首次联网下载中文、日语翻译模型。下载后，中文、英语、日语可在手机上互译。';
+
+  @override
+  String get ryanOfflineDownload => '下载翻译模型';
+
+  @override
+  String get ryanOfflineDownloaded => '翻译模型已下载';
+
+  @override
+  String get ryanOfflineFailed => '本机翻译暂不可用。检查翻译模型是否下载后再试。';
+
+  @override
+  String get ryanOfflineUnsupported => '本机翻译支持中文、英语或日语文本。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37559,7 +37738,186 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ryanHelpApiPath => '通常用 /chat/completions。供应商给了其他路径时再改。';
 
   @override
-  String get ryanMessageActions => '消息操作';
+  String get ryanModelButton => '模型';
+
+  @override
+  String get ryanNoActiveModel => '未选择模型';
+
+  @override
+  String get ryanAppAssistant => '应用助手';
+
+  @override
+  String get ryanAssistantIntro => '告诉我你想在 Ryan 里改什么。';
+
+  @override
+  String get ryanAssistantExamples => '比如「切换到深色模式」或「删除当前聊天」。';
+
+  @override
+  String get ryanAssistantInput => '让 Ryan 帮你操作';
+
+  @override
+  String get ryanAssistantSelectModel => '先选择一个聊天模型，再使用应用助手。';
+
+  @override
+  String get ryanAssistantUnsupported => '暂时无法执行这项操作。可以换个请求，或打开设置。';
+
+  @override
+  String get ryanAssistantMissingChat => '没有找到唯一匹配的聊天。请说出完整标题，或说「当前聊天」。';
+
+  @override
+  String get ryanAssistantRequestFailed => '模型没有回应。检查连接后重试。';
+
+  @override
+  String get ryanAssistantActionFailed => '操作未完成，请再试一次。';
+
+  @override
+  String get ryanAssistantApplied => '已完成。';
+
+  @override
+  String get ryanAssistantApply => '应用更改';
+
+  @override
+  String get ryanAssistantOpen => '打开';
+
+  @override
+  String get ryanAssistantSettings => '设置';
+
+  @override
+  String get ryanAssistantTheme => '外观';
+
+  @override
+  String get ryanAssistantSystem => '跟随系统';
+
+  @override
+  String get ryanAssistantLight => '浅色';
+
+  @override
+  String get ryanAssistantDark => '深色';
+
+  @override
+  String get ryanAssistantOn => '开启';
+
+  @override
+  String get ryanAssistantOff => '关闭';
+
+  @override
+  String get ryanAssistantSuggestions => '建议回复';
+
+  @override
+  String get ryanAssistantAutoScroll => '回答时自动滚动';
+
+  @override
+  String get ryanAssistantInlineImages => '聊天内显示图片';
+
+  @override
+  String get ryanAssistantNavigation => '聊天导航按钮';
+
+  @override
+  String get ryanAssistantTimestamps => '消息时间';
+
+  @override
+  String get ryanAssistantPerChatModel => '每个聊天单独选模型';
+
+  @override
+  String get ryanAssistantRename => '重命名聊天';
+
+  @override
+  String get ryanAssistantPin => '置顶聊天';
+
+  @override
+  String get ryanAssistantUnpin => '取消置顶';
+
+  @override
+  String get ryanDrawerHome => '首页';
+
+  @override
+  String get ryanDrawerTools => '工具';
+
+  @override
+  String get ryanDrawerChats => '聊天记录';
+
+  @override
+  String get ryanDrawerNewChat => '新建聊天';
+
+  @override
+  String get ryanVoiceSettings => '声音与朗读';
+
+  @override
+  String get ryanVoiceClone => '克隆声音';
+
+  @override
+  String get ryanVoiceDesign => '设计声音';
+
+  @override
+  String get ryanVoiceCloneSubtitle => '使用一段声音样本';
+
+  @override
+  String get ryanVoiceDesignSubtitle => '描述你想听到的声音';
+
+  @override
+  String get ryanVoiceCloneHelp =>
+      '选一段你有权使用的 WAV 或 MP3。试听和朗读时，样本会发送给 MiMo 语音服务。';
+
+  @override
+  String get ryanVoiceDesignHelp => 'MiMo 会按你的描述，用你想要的风格朗读回复。';
+
+  @override
+  String get ryanVoiceStyle => '声音风格';
+
+  @override
+  String get ryanVoiceStyleHint => '例如低沉、温和，语速放慢';
+
+  @override
+  String get ryanVoicePreview => '试听';
+
+  @override
+  String get ryanVoiceUse => '保存并使用';
+
+  @override
+  String get ryanVoicePreviewFailed => '试听失败。检查 MiMo 密钥和服务地址后再试。';
+
+  @override
+  String get ryanVoiceUrlRequired => '请输入有效的语音服务地址。';
+
+  @override
+  String get ryanVoiceSampleRequired => '请先选择 WAV 或 MP3 声音样本。';
+
+  @override
+  String get ryanVoiceSampleReady => '已选择声音样本';
+
+  @override
+  String get ryanAppLanguage => '应用语言';
+
+  @override
+  String get ryanLanguageTools => '语言与翻译';
+
+  @override
+  String get ryanDeviceVoice => '手机语音';
+
+  @override
+  String get ryanDeviceVoiceHelp => '为系统朗读选择一种语言。可用声音取决于手机已安装的语音包。';
+
+  @override
+  String get ryanDeviceVoiceUnavailable => '手机的系统朗读还没有安装这种语言。';
+
+  @override
+  String get ryanOfflineTranslation => '本机翻译';
+
+  @override
+  String get ryanOfflineTranslationHelp =>
+      '首次联网下载中文、日语翻译模型。下载后，中文、英语、日语可在手机上互译。';
+
+  @override
+  String get ryanOfflineDownload => '下载翻译模型';
+
+  @override
+  String get ryanOfflineDownloaded => '翻译模型已下载';
+
+  @override
+  String get ryanOfflineFailed => '本机翻译暂不可用。检查翻译模型是否下载后再试。';
+
+  @override
+  String get ryanOfflineUnsupported => '本机翻译支持中文、英语或日语文本。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -56407,5 +56765,183 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ryanHelpApiPath => '通常使用 /chat/completions。供應商提供其他路徑時再改。';
 
   @override
-  String get ryanMessageActions => '訊息操作';
+  String get ryanModelButton => '模型';
+
+  @override
+  String get ryanNoActiveModel => '未選擇模型';
+
+  @override
+  String get ryanAppAssistant => '應用助手';
+
+  @override
+  String get ryanAssistantIntro => '告訴我你想在 Ryan 裡改什麼。';
+
+  @override
+  String get ryanAssistantExamples => '例如「切換到深色模式」或「刪除目前的聊天」。';
+
+  @override
+  String get ryanAssistantInput => '請 Ryan 幫你操作';
+
+  @override
+  String get ryanAssistantSelectModel => '請先選擇聊天模型，再使用應用助手。';
+
+  @override
+  String get ryanAssistantUnsupported => '暫時無法執行這項操作。請換個要求或開啟設定。';
+
+  @override
+  String get ryanAssistantMissingChat => '找不到唯一符合的聊天。請說出完整標題，或說「目前的聊天」。';
+
+  @override
+  String get ryanAssistantRequestFailed => '模型沒有回應。檢查連線後再試。';
+
+  @override
+  String get ryanAssistantActionFailed => '操作未完成，請再試一次。';
+
+  @override
+  String get ryanAssistantApplied => '已完成。';
+
+  @override
+  String get ryanAssistantApply => '套用變更';
+
+  @override
+  String get ryanAssistantOpen => '開啟';
+
+  @override
+  String get ryanAssistantSettings => '設定';
+
+  @override
+  String get ryanAssistantTheme => '外觀';
+
+  @override
+  String get ryanAssistantSystem => '跟隨系統';
+
+  @override
+  String get ryanAssistantLight => '淺色';
+
+  @override
+  String get ryanAssistantDark => '深色';
+
+  @override
+  String get ryanAssistantOn => '開啟';
+
+  @override
+  String get ryanAssistantOff => '關閉';
+
+  @override
+  String get ryanAssistantSuggestions => '建議回覆';
+
+  @override
+  String get ryanAssistantAutoScroll => '回答時自動捲動';
+
+  @override
+  String get ryanAssistantInlineImages => '聊天內顯示圖片';
+
+  @override
+  String get ryanAssistantNavigation => '聊天導覽按鈕';
+
+  @override
+  String get ryanAssistantTimestamps => '訊息時間';
+
+  @override
+  String get ryanAssistantPerChatModel => '每個聊天個別選擇模型';
+
+  @override
+  String get ryanAssistantRename => '重新命名聊天';
+
+  @override
+  String get ryanAssistantPin => '將聊天置頂';
+
+  @override
+  String get ryanAssistantUnpin => '取消置頂';
+
+  @override
+  String get ryanDrawerHome => '首頁';
+
+  @override
+  String get ryanDrawerTools => '工具';
+
+  @override
+  String get ryanDrawerChats => '聊天記錄';
+
+  @override
+  String get ryanDrawerNewChat => '新增聊天';
+
+  @override
+  String get ryanVoiceSettings => '聲音與朗讀';
+
+  @override
+  String get ryanVoiceClone => '複製聲音';
+
+  @override
+  String get ryanVoiceDesign => '設計聲音';
+
+  @override
+  String get ryanVoiceCloneSubtitle => '使用一段聲音樣本';
+
+  @override
+  String get ryanVoiceDesignSubtitle => '描述你想聽到的聲音';
+
+  @override
+  String get ryanVoiceCloneHelp => '選擇你有權使用的 WAV 或 MP3。試聽和朗讀時，樣本會傳給 MiMo 語音服務。';
+
+  @override
+  String get ryanVoiceDesignHelp => 'MiMo 會依你的描述，用你想要的風格朗讀回覆。';
+
+  @override
+  String get ryanVoiceStyle => '聲音風格';
+
+  @override
+  String get ryanVoiceStyleHint => '例如低沉、溫和，語速放慢';
+
+  @override
+  String get ryanVoicePreview => '試聽';
+
+  @override
+  String get ryanVoiceUse => '儲存並使用';
+
+  @override
+  String get ryanVoicePreviewFailed => '試聽失敗。請檢查 MiMo 金鑰和服務位址。';
+
+  @override
+  String get ryanVoiceUrlRequired => '請輸入有效的語音服務位址。';
+
+  @override
+  String get ryanVoiceSampleRequired => '請先選擇 WAV 或 MP3 聲音樣本。';
+
+  @override
+  String get ryanVoiceSampleReady => '已選擇聲音樣本';
+
+  @override
+  String get ryanAppLanguage => '應用語言';
+
+  @override
+  String get ryanLanguageTools => '語言與翻譯';
+
+  @override
+  String get ryanDeviceVoice => '手機語音';
+
+  @override
+  String get ryanDeviceVoiceHelp => '為系統朗讀選擇語言。可用聲音取決於手機已安裝的語音套件。';
+
+  @override
+  String get ryanDeviceVoiceUnavailable => '手機的系統朗讀尚未安裝此語言。';
+
+  @override
+  String get ryanOfflineTranslation => '裝置端翻譯';
+
+  @override
+  String get ryanOfflineTranslationHelp =>
+      '首次連線下載中文、日文翻譯模型。下載後可在手機上互譯中文、英文、日文。';
+
+  @override
+  String get ryanOfflineDownload => '下載翻譯模型';
+
+  @override
+  String get ryanOfflineDownloaded => '翻譯模型已下載';
+
+  @override
+  String get ryanOfflineFailed => '裝置端翻譯暫時無法使用。確認翻譯模型已下載後再試。';
+
+  @override
+  String get ryanOfflineUnsupported => '裝置端翻譯支援中文、英文或日文文字。';
 }

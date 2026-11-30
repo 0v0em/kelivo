@@ -88,7 +88,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets(
-    'Ryan reads from the reply row and keeps word copying and message actions',
+    'Ryan separates text selection, whole reply copying and double tap actions',
     (tester) async {
       final androidMenu = AndroidSelectionMenuMock();
       addTearDown(androidMenu.dispose);
@@ -142,28 +142,43 @@ void main() {
       await tester.tap(find.byTooltip(l10n.chatMessageWidgetSpeakTooltip));
       expect(spoke, 1);
 
-      Future<void> selectFirstWord() async {
-        final paragraph = renderedParagraphsWith('alpha beta gamma').single;
-        final word = paragraph
-            .getBoxesForSelection(
-              const TextSelection(baseOffset: 0, extentOffset: 5),
-            )
-            .first
-            .toRect()
-            .center;
-        await tester.longPressAt(paragraph.localToGlobal(word));
-        await tester.pumpAndSettle();
-      }
-
-      await selectFirstWord();
-      expect(androidMenu.labels.take(2), ['Copy', l10n.ryanMessageActions]);
+      final paragraph = renderedParagraphsWith('alpha beta gamma').single;
+      final word = paragraph
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 5),
+          )
+          .first
+          .toRect()
+          .center;
+      final wordPosition = paragraph.localToGlobal(word);
+      await tester.longPressAt(wordPosition);
+      await tester.pumpAndSettle();
+      expect(androidMenu.labels, [
+        'Copy',
+        l10n.selectionQuote,
+        l10n.selectionTranslate,
+      ]);
+      expect(find.byType(BottomSheet), findsNothing);
       await androidMenu.press('Copy');
       await tester.pumpAndSettle();
       expect(copied, 'alpha');
 
-      await selectFirstWord();
-      await androidMenu.press(l10n.ryanMessageActions);
-      await tester.pumpAndSettle();
+      Future<void> doubleTapAt(Offset position) async {
+        for (final (id, ms) in [(81, 1000), (82, 1120)]) {
+          final pointer = TestPointer(id);
+          final time = Duration(milliseconds: ms);
+          await tester.sendEventToBinding(
+            pointer.down(position, timeStamp: time),
+          );
+          await tester.sendEventToBinding(
+            pointer.up(timeStamp: time + const Duration(milliseconds: 45)),
+          );
+          await tester.pump(const Duration(milliseconds: 95));
+        }
+        await tester.pumpAndSettle();
+      }
+
+      await doubleTapAt(wordPosition);
       expect(find.text(l10n.genuiCopySourceMarkdown), findsOneWidget);
       expect(find.text(l10n.chatMessageWidgetTranslateTooltip), findsOneWidget);
       expect(find.text(l10n.chatMessageWidgetSpeakTooltip), findsNothing);
@@ -171,10 +186,9 @@ void main() {
 
       Navigator.of(tester.element(find.byType(BottomSheet))).pop();
       await tester.pumpAndSettle();
-      await tester.longPressAt(
+      await doubleTapAt(
         tester.getTopLeft(find.byType(ChatMessageWidget)) + const Offset(8, 24),
       );
-      await tester.pumpAndSettle();
       expect(find.text(l10n.messageMoreSheetCreateBranch), findsOneWidget);
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),

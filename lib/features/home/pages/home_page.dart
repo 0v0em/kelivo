@@ -1,3 +1,4 @@
+import 'app_assistant_page.dart';
 import '../../../core/models/media_creation.dart';
 import '../services/chat_image_routing.dart';
 import '../../../core/app_brand.dart';
@@ -1172,6 +1173,26 @@ class _HomePageState extends State<HomePage>
     return _buildMobileLayout(context, modelInfo: modelInfo);
   }
 
+  void _openAppAssistant() {
+    _controller.dismissKeyboard();
+    if (!_drawerController.isClosed) unawaited(_drawerController.close());
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AppAssistantPage(
+          conversationId: _controller.currentConversation?.id,
+          onSelectModel: () {
+            unawaited(showModelSelectSheet(context, controller: _controller));
+          },
+          onConversationDeleted: (id) async {
+            if (mounted && _controller.currentConversation?.id == id) {
+              await _controller.createNewConversationAnimated();
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildMobileLayout(
     BuildContext context, {
     required ModelDisplayInfo modelInfo,
@@ -1261,6 +1282,13 @@ class _HomePageState extends State<HomePage>
         creationSelected: creation,
         welcome: welcome,
         onOpenCreation: creationAvailable ? _openCreation : null,
+        onOpenAppAssistant: AppBrand.isVio ? _openAppAssistant : null,
+        onOpenHome: AppBrand.isVio
+            ? () {
+                _openChatSurface();
+                unawaited(_drawerController.close());
+              }
+            : null,
         drawerController: _drawerController,
         assistantPickerCloseTick: _assistantPickerCloseTick,
         loadingConversationIds: _controller.loadingConversationIds,
@@ -1415,6 +1443,7 @@ class _HomePageState extends State<HomePage>
     final allSelected = _controller.allSelectableMessagesSelected;
 
     return HomeDesktopScaffold(
+      onOpenAppAssistant: AppBrand.isVio ? _openAppAssistant : null,
       scaffoldKey: _scaffoldKey,
       onOpenCreation:
           !_controller.isDesktopPlatform &&

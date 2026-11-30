@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="phone_control_service_label">Kelivo 電話コントロール</string>
+    <string name="phone_control_service_description">有効にしたアシスタントが現在の画面を読み取り、タップ、テキスト入力、スクロール、電話コントロール タスクのナビゲーションを実行できるようにします。画面のコンテンツは、会話用に構成されたモデル プロバイダーに送信されます。このサービスは、アクセシビリティ設定でいつでも無効にできます。</string>
+</resources>

@@ -40,6 +40,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         for (final language in [
+          AppLanguage.japanese,
           AppLanguage.russian,
           AppLanguage.korean,
           AppLanguage.turkish,
@@ -74,8 +75,9 @@ void main() {
     );
   }
 
-  testWidgets('follow system resolves the three new locales', (tester) async {
+  testWidgets('follow system resolves the supported locales', (tester) async {
     for (final language in [
+      AppLanguage.japanese,
       AppLanguage.russian,
       AppLanguage.korean,
       AppLanguage.turkish,

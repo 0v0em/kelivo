@@ -1,3 +1,6 @@
+import '../../../core/app_brand.dart';
+import '../../../core/providers/tts_provider.dart';
+import '../../../core/services/translation/local_translation.dart';
 import '../../../core/models/usage_event.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -52,6 +55,23 @@ Future<void> showSelectionTranslationPanel(
     text: text,
     cancel: ChatApiService.cancelRequest,
     request: (text, language, requestId) async* {
+      final target = supportedLanguages
+          .where((item) => item.displayName == language)
+          .firstOrNull;
+      if (target != null &&
+          LocalTranslation.supports(target.code) &&
+          settings.translateModelProvider == null) {
+        try {
+          yield await LocalTranslation.translate(text, target.code);
+        } on PlatformException catch (error) {
+          throw error.code == 'unsupported_source'
+              ? labels.ryanOfflineUnsupported
+              : labels.ryanOfflineFailed;
+        } catch (_) {
+          throw labels.ryanOfflineFailed;
+        }
+        return;
+      }
       if (providerKey == null || model == null) {
         throw StateError(labels.homePagePleaseSetupTranslateModel);
       }
@@ -88,7 +108,9 @@ Future<void> showSelectionTranslationPanel(
       (locale.languageCode == 'zh'
           ? (locale.scriptCode == 'Hant' ? 'zh-TW' : 'zh-CN')
           : locale.languageCode);
-  final languages = settings.visibleTranslationLanguages;
+  final languages = LocalTranslation.prioritize(
+    settings.visibleTranslationLanguages,
+  );
   final initial =
       languages
           .where(
@@ -185,9 +207,9 @@ class _SelectionResultPanelState extends State<SelectionResultPanel> {
 
   Future<void> _selectLanguage() async {
     final l10n = AppLocalizations.of(context)!;
-    final languages = context
-        .read<SettingsProvider>()
-        .visibleTranslationLanguages;
+    final languages = LocalTranslation.prioritize(
+      context.read<SettingsProvider>().visibleTranslationLanguages,
+    );
     LanguageOption? selected;
     if (selectionUsesDesktop) {
       await showDesktopAnchoredMenu(
@@ -425,6 +447,22 @@ class _SelectionResultPanelState extends State<SelectionResultPanel> {
         headerAction: _languageButton(context),
         actions: Row(
           children: [
+            if (AppBrand.isVio)
+              Expanded(
+                child: IosTextButton(
+                  label: l10n.chatMessageWidgetSpeakTooltip,
+                  color: cs.onSurfaceVariant,
+                  icon: LucideIcons.volume2400,
+                  onPressed: busy || state.result.isEmpty
+                      ? null
+                      : () => unawaited(
+                          context.read<TtsProvider>().speak(
+                            state.result,
+                            plainText: true,
+                          ),
+                        ),
+                ),
+              ),
             Expanded(
               child: IosTextButton(
                 label: MaterialLocalizations.of(context).copyButtonLabel,

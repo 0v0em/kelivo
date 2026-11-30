@@ -49,6 +49,7 @@ void main() {
     FocusNode? otherFocusNode,
     double? backgroundOpacity,
     VoidCallback? onMore,
+    VoidCallback? onSelectModel,
     bool welcomeLayout = false,
   }) async {
     final settings = (await tester.runAsync(() async {
@@ -82,6 +83,7 @@ void main() {
                       controller: controller,
                       focusNode: focusNode,
                       onMore: onMore,
+                      onSelectModel: onSelectModel,
                       welcomeLayout: welcomeLayout,
                       inputBackgroundOpacityLight:
                           backgroundOpacity ??
@@ -113,17 +115,21 @@ void main() {
       addTearDown(controller.dispose);
       addTearDown(focusNode.dispose);
       var attachments = 0;
+      var modelPicks = 0;
       await pumpBar(
         tester,
         controller,
         focusNode,
         welcomeLayout: true,
         onMore: () => attachments++,
+        onSelectModel: () => modelPicks++,
       );
       expect(find.text('Ask Ryan'), findsOneWidget);
       expect(find.text('Send'), findsNothing);
       await tester.tap(find.byTooltip('Add an attachment'));
       expect(attachments, 1);
+      await tester.tap(find.byTooltip('Select Model'));
+      expect(modelPicks, 1);
 
       final editor = find.byType(LongMessageEditor);
       final original = tester.state(editor);
@@ -134,6 +140,8 @@ void main() {
       expect(tester.state(editor), same(original));
       expect(focusNode.hasFocus, isTrue);
       expect(find.text('Send'), findsOneWidget);
+      await tester.tap(find.byTooltip('Select Model'));
+      expect(modelPicks, 2);
 
       await tester.enterText(find.byType(EditableText), '');
       await tester.pumpAndSettle();

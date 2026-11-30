@@ -1,3 +1,4 @@
+import '../../../core/services/translation/local_translation.dart';
 import '../../../core/models/usage_event.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -37,6 +38,7 @@ class _TranslatePageState extends State<TranslatePage> {
   String? _modelId;
   StreamSubscription? _sub;
   bool _loading = false;
+  int _localRequest = 0;
   late final String _requestId = 'translate-page-${identityHashCode(this)}';
 
   @override
@@ -95,7 +97,9 @@ class _TranslatePageState extends State<TranslatePage> {
     final settings = context.read<SettingsProvider>();
     final lang = await showLanguageSelector(
       context,
-      languages: settings.visibleTranslationLanguages,
+      languages: LocalTranslation.prioritize(
+        settings.visibleTranslationLanguages,
+      ),
     );
     if (!mounted || lang == null) return;
     if (lang.code == '__clear__') {
@@ -109,6 +113,35 @@ class _TranslatePageState extends State<TranslatePage> {
     final l10n = AppLocalizations.of(context)!;
     final txt = _src.text.trim();
     if (txt.isEmpty) return;
+    final settings = context.read<SettingsProvider>();
+    if (LocalTranslation.supports(target.code) &&
+        settings.translateModelProvider == null) {
+      final serial = ++_localRequest;
+      setState(() {
+        _loading = true;
+        _dst.value = '';
+      });
+      try {
+        final translated = await LocalTranslation.translate(txt, target.code);
+        if (mounted && serial == _localRequest) _dst.value = translated;
+      } catch (error) {
+        if (mounted && serial == _localRequest) {
+          showAppSnackBar(
+            context,
+            message:
+                error is PlatformException && error.code == 'unsupported_source'
+                ? l10n.ryanOfflineUnsupported
+                : l10n.ryanOfflineFailed,
+            type: NotificationType.error,
+          );
+        }
+      } finally {
+        if (mounted && serial == _localRequest) {
+          setState(() => _loading = false);
+        }
+      }
+      return;
+    }
     final pk = _providerKey;
     final mid = _modelId;
     if (pk == null || mid == null) {
@@ -119,7 +152,6 @@ class _TranslatePageState extends State<TranslatePage> {
       );
       return;
     }
-    final settings = context.read<SettingsProvider>();
     final cfg = settings.getProviderConfig(pk);
     final p = settings.translatePrompt
         .replaceAll('{source_text}', txt)
@@ -175,6 +207,7 @@ class _TranslatePageState extends State<TranslatePage> {
   }
 
   Future<void> _stop() async {
+    ++_localRequest;
     ChatApiService.cancelRequest(_requestId);
     try {
       await _sub?.cancel();
@@ -215,8 +248,10 @@ class _TranslatePageState extends State<TranslatePage> {
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final (languages, selectedCode) = context.select(
-      (SettingsProvider settings) =>
-          (settings.visibleTranslationLanguages, settings.translateTargetLang),
+      (SettingsProvider settings) => (
+        LocalTranslation.prioritize(settings.visibleTranslationLanguages),
+        settings.translateTargetLang,
+      ),
     );
     final target = standaloneTranslationLanguage(
       languages,

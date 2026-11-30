@@ -1781,7 +1781,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
   bool get _usesMobileMessageMenu =>
       AppBrand.isVio && PlatformUtils.isMobileTarget && widget.onMore != null;
 
-  VoidCallback? get _messageLongPress =>
+  VoidCallback? get _messageDoubleTap =>
       _usesMobileMessageMenu && !widget.message.isStreaming
       ? widget.onMore
       : null;
@@ -1894,7 +1894,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               _MenuItem(
-                                icon: Lucide.Copy,
+                                icon: AppBrand.isVio
+                                    ? LucideIcons.copy400
+                                    : Lucide.Copy,
                                 label: l10n.shareProviderSheetCopyButton,
                                 onTap: () async {
                                   Navigator.of(ctx).pop();
@@ -1928,7 +1930,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                               ),
                               if (widget.onEdit != null)
                                 _MenuItem(
-                                  icon: Lucide.Pencil,
+                                  icon: AppBrand.isVio
+                                      ? LucideIcons.pencil400
+                                      : Lucide.Pencil,
                                   label: l10n.messageMoreSheetEdit,
                                   onTap: () {
                                     Navigator.of(ctx).pop();
@@ -2228,7 +2232,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                           child: IosIconButton(
                             size: 16,
                             padding: EdgeInsets.all(4),
-                            icon: Lucide.Copy,
+                            icon: AppBrand.isVio
+                                ? LucideIcons.copy400
+                                : Lucide.Copy,
                             color: cs.onSurface.withValues(alpha: 0.9),
                             onTap:
                                 widget.onCopy ??
@@ -2244,7 +2250,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                           child: IosIconButton(
                             size: 16,
                             padding: EdgeInsets.all(4),
-                            icon: Lucide.RefreshCw,
+                            icon: AppBrand.isVio
+                                ? LucideIcons.refreshCw400
+                                : Lucide.RefreshCw,
                             color: cs.onSurface.withValues(alpha: 0.9),
                             onTap: widget.onResend == null
                                 ? null
@@ -2261,7 +2269,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                             child: IosIconButton(
                               size: 16,
                               padding: EdgeInsets.all(4),
-                              icon: Lucide.Pencil,
+                              icon: AppBrand.isVio
+                                  ? LucideIcons.pencil400
+                                  : Lucide.Pencil,
                               color: cs.onSurface.withValues(alpha: 0.9),
                               onTap: widget.onEdit,
                             ),
@@ -2346,7 +2356,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       globalPosition: globalPosition,
       items: [
         DesktopContextMenuItem(
-          icon: Lucide.Copy,
+          icon: AppBrand.isVio ? LucideIcons.copy400 : Lucide.Copy,
           label: l10n.shareProviderSheetCopyButton,
           onTap: () async {
             if (widget.onCopy != null) {
@@ -2358,7 +2368,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         ),
         if (widget.onEdit != null)
           DesktopContextMenuItem(
-            icon: Lucide.Pencil,
+            icon: AppBrand.isVio ? LucideIcons.pencil400 : Lucide.Pencil,
             label: l10n.messageMoreSheetEdit,
             onTap: () => widget.onEdit?.call(),
           ),
@@ -2485,9 +2495,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         child: content,
       ),
     );
-    if (isDesktop || _messageLongPress != null) {
+    if (isDesktop || _messageDoubleTap != null) {
       content = AppSelectionArea(
-        onMessageMenuRequested: _messageLongPress,
+        onMessageDoubleTap: _messageDoubleTap,
         key: ValueKey('user_${widget.message.id}'),
         message: widget.message,
         sourceText: visualText,
@@ -3097,7 +3107,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       markdown: enableAssistantMarkdown,
       child: RepaintBoundary(
         child: AppSelectionArea(
-          onMessageMenuRequested: _messageLongPress,
+          onMessageDoubleTap: _messageDoubleTap,
           message: widget.message,
           sourceText: visualContent,
           sourceMap: sourceMap,
@@ -4064,8 +4074,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                           height: 1.4,
                                         ),
                                         child: AppSelectionArea(
-                                          onMessageMenuRequested:
-                                              _messageLongPress,
+                                          onMessageDoubleTap: _messageDoubleTap,
                                           key: ValueKey(
                                             'translation_${widget.message.id}',
                                           ),
@@ -4136,7 +4145,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                 child: IosIconButton(
                                   size: 16,
                                   padding: EdgeInsets.all(4),
-                                  icon: Lucide.Copy,
+                                  icon: AppBrand.isVio
+                                      ? LucideIcons.copy400
+                                      : Lucide.Copy,
                                   color: cs.onSurface.withValues(alpha: 0.9),
                                   onTap:
                                       widget.onCopy ??
@@ -4154,7 +4165,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                 child: IosIconButton(
                                   size: 16,
                                   padding: EdgeInsets.all(4),
-                                  icon: Lucide.RefreshCw,
+                                  icon: AppBrand.isVio
+                                      ? LucideIcons.refreshCw400
+                                      : Lucide.RefreshCw,
                                   color: cs.onSurface.withValues(alpha: 0.9),
                                   onTap: widget.onRegenerate == null
                                       ? null
@@ -4200,6 +4213,8 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                           child: Icon(
                                             ttsActive
                                                 ? Lucide.CircleStop
+                                                : AppBrand.isVio
+                                                ? LucideIcons.volume2400
                                                 : Lucide.Volume2,
                                             key: ValueKey(
                                               ttsActive ? 'stop' : 'speak',
@@ -4515,14 +4530,14 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       ),
     };
     if (target != ChatBubbleStyleTarget.thinkingToolCard &&
-        _messageLongPress != null) {
+        _messageDoubleTap != null) {
       child = Stack(
         children: [
           // The message content gets first chance to handle text selection.
           Positioned.fill(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onLongPress: _messageLongPress,
+              onDoubleTap: _messageDoubleTap,
             ),
           ),
           child,

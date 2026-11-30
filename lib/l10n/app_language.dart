@@ -10,6 +10,7 @@ enum AppLanguage {
     Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
   ),
   english('en_US', 'English', '🇺🇸', Locale('en', 'US')),
+  japanese('ja_JP', '日本語', '🇯🇵', Locale('ja', 'JP')),
   russian('ru_RU', 'Русский', '🇷🇺', Locale('ru', 'RU')),
   korean('ko_KR', '한국어', '🇰🇷', Locale('ko', 'KR')),
   turkish('tr_TR', 'Türkçe', '🇹🇷', Locale('tr', 'TR'));

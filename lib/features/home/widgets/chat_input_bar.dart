@@ -3427,24 +3427,26 @@ class _ChatInputBarState extends State<ChatInputBar>
         int? reasoningActionIndex;
 
         // Model select (always present; can be hidden if overflow)
-        actions.add(
-          _OverflowAction(
-            width: (widget.modelIcon != null) ? modelButtonW : normalButtonW,
-            builder: () => _CompactIconButton(
-              tooltip: l10n.chatInputBarSelectModelTooltip,
-              icon: Lucide.Boxes,
-              modelIcon: true,
-              onTap: lockTap(widget.onSelectModel),
-              onLongPress: lockTap(widget.onLongPressSelectModel),
-              child: widget.modelIcon,
+        if (!(phone && AppBrand.isVio)) {
+          actions.add(
+            _OverflowAction(
+              width: (widget.modelIcon != null) ? modelButtonW : normalButtonW,
+              builder: () => _CompactIconButton(
+                tooltip: l10n.chatInputBarSelectModelTooltip,
+                icon: Lucide.Boxes,
+                modelIcon: true,
+                onTap: lockTap(widget.onSelectModel),
+                onLongPress: lockTap(widget.onLongPressSelectModel),
+                child: widget.modelIcon,
+              ),
+              menu: DesktopContextMenuItem(
+                icon: Lucide.Boxes,
+                label: l10n.chatInputBarSelectModelTooltip,
+                onTap: lockTap(widget.onSelectModel),
+              ),
             ),
-            menu: DesktopContextMenuItem(
-              icon: Lucide.Boxes,
-              label: l10n.chatInputBarSelectModelTooltip,
-              onTap: lockTap(widget.onSelectModel),
-            ),
-          ),
-        );
+          );
+        }
 
         // Search button (stateful icon depending on provider config)
         final settings = context.watch<SettingsProvider>();
@@ -4717,22 +4719,37 @@ class _ChatInputBarState extends State<ChatInputBar>
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     return [
-      if (widget.showMoreButton && widget.onMore != null)
-        PositionedDirectional(
-          start: 6,
-          top: 0,
-          bottom: 0,
-          child: Center(
-            child: IosIconButton(
-              icon: Lucide.Plus,
-              color: colors.onSurface,
-              minSize: 44,
-              shape: BoxShape.circle,
-              tooltip: l10n.chatComposerAddAttachment,
-              onTap: widget.onMore,
-            ),
+      PositionedDirectional(
+        start: 6,
+        top: 0,
+        bottom: 0,
+        child: Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.onSelectModel != null)
+                IosIconButton(
+                  icon: LucideIcons.orbit400,
+                  color: colors.onSurface,
+                  minSize: 44,
+                  shape: BoxShape.circle,
+                  tooltip: l10n.chatInputBarSelectModelTooltip,
+                  onTap: widget.onSelectModel,
+                  onLongPress: widget.onLongPressSelectModel,
+                ),
+              if (widget.showMoreButton && widget.onMore != null)
+                IosIconButton(
+                  icon: LucideIcons.paperclip400,
+                  color: colors.onSurface,
+                  minSize: 44,
+                  shape: BoxShape.circle,
+                  tooltip: l10n.chatComposerAddAttachment,
+                  onTap: widget.onMore,
+                ),
+            ],
           ),
         ),
+      ),
       PositionedDirectional(
         end: 6,
         top: 0,
@@ -4744,7 +4761,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IosIconButton(
-                    icon: Lucide.Sparkles,
+                    icon: LucideIcons.sparkles400,
                     color: colors.onSurface,
                     minSize: 44,
                     shape: BoxShape.circle,
@@ -4753,7 +4770,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                   ),
                   if (showVoiceInput)
                     IosIconButton(
-                      icon: Lucide.Mic,
+                      icon: LucideIcons.mic400,
                       color: colors.onSurface,
                       minSize: 44,
                       shape: BoxShape.circle,
@@ -4792,12 +4809,27 @@ class _ChatInputBarState extends State<ChatInputBar>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (widget.onSelectModel != null)
+                  Flexible(
+                    child: SizedBox(
+                      width: 60,
+                      child: _PhoneComposerButton(
+                        icon: LucideIcons.orbit400,
+                        label: l10n.ryanModelButton,
+                        tooltip: l10n.chatInputBarSelectModelTooltip,
+                        onTap: _composerLocked ? null : widget.onSelectModel,
+                        onLongPress: _composerLocked
+                            ? null
+                            : widget.onLongPressSelectModel,
+                      ),
+                    ),
+                  ),
                 if (canAttach)
                   Flexible(
                     child: SizedBox(
-                      width: 76,
+                      width: 60,
                       child: _PhoneComposerButton(
-                        icon: LucideIcons.paperclip600,
+                        icon: LucideIcons.paperclip400,
                         label: l10n.chatComposerAttachments,
                         tooltip: l10n.chatComposerAddAttachment,
                         active: widget.moreOpen,
@@ -4807,12 +4839,12 @@ class _ChatInputBarState extends State<ChatInputBar>
                   ),
                 Flexible(
                   child: SizedBox(
-                    width: 84,
+                    width: 64,
                     child: _PhoneComposerButton(
                       icon: switch (mode) {
-                        ChatCreationMode.image => LucideIcons.imagePlus600,
-                        ChatCreationMode.video => LucideIcons.video600,
-                        _ => LucideIcons.sparkles600,
+                        ChatCreationMode.image => LucideIcons.imagePlus400,
+                        ChatCreationMode.video => LucideIcons.video400,
+                        _ => LucideIcons.sparkles400,
                       },
                       label: l10n.creationTitle,
                       active: mode?.mediaMode != null,
@@ -4829,7 +4861,9 @@ class _ChatInputBarState extends State<ChatInputBar>
           child: SizedBox(
             width: 82,
             child: _PhoneComposerButton(
-              icon: stopVisible ? LucideIcons.square600 : Lucide.ArrowUp,
+              icon: stopVisible
+                  ? LucideIcons.square400
+                  : LucideIcons.arrowUp400,
               label: stopVisible
                   ? l10n.chatMessageWidgetStopTooltip
                   : l10n.chatComposerSend,
@@ -4900,8 +4934,8 @@ class _ChatInputBarState extends State<ChatInputBar>
                       spacing: 14,
                       children: [
                         Icon(switch (mode) {
-                          ChatCreationMode.image => LucideIcons.imagePlus600,
-                          ChatCreationMode.video => LucideIcons.video600,
+                          ChatCreationMode.image => LucideIcons.imagePlus400,
+                          ChatCreationMode.video => LucideIcons.video400,
                           ChatCreationMode.defaultModel => Lucide.MessageSquare,
                         }, size: 22),
                         Expanded(
@@ -5281,7 +5315,16 @@ class _ChatInputBarState extends State<ChatInputBar>
                                       _buildPaddedEditor(
                                         padding: compactWelcome
                                             ? EdgeInsetsDirectional.fromSTEB(
-                                                widget.onMore == null ? 18 : 53,
+                                                18.0 +
+                                                    (widget.onSelectModel ==
+                                                            null
+                                                        ? 0
+                                                        : 39) +
+                                                    (widget.showMoreButton &&
+                                                            widget.onMore !=
+                                                                null
+                                                        ? 43
+                                                        : 0),
                                                 14,
                                                 showVoiceInput ? 96 : 53,
                                                 14,
@@ -6018,6 +6061,7 @@ class _PhoneComposerButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.tooltip,
+    this.onLongPress,
     this.active = false,
     this.prominent = false,
   });
@@ -6025,6 +6069,7 @@ class _PhoneComposerButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final String? tooltip;
   final bool active;
   final bool prominent;
@@ -6052,6 +6097,7 @@ class _PhoneComposerButton extends StatelessWidget {
           borderRadius: 24,
           color: foreground,
           onTap: onTap,
+          onLongPress: onLongPress,
           enabled: enabled,
           tooltip: tooltip ?? label,
           builder: (color) => ExcludeSemantics(

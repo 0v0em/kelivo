@@ -20071,5 +20071,198 @@ class AppLocalizationsTr extends AppLocalizations {
       'Sağlayıcın farklı bir yol vermediyse /chat/completions olarak bırak.';
 
   @override
-  String get ryanMessageActions => 'Mesaj işlemleri';
+  String get ryanModelButton => 'Model';
+
+  @override
+  String get ryanNoActiveModel => 'Model seçilmedi';
+
+  @override
+  String get ryanAppAssistant => 'Uygulama asistanı';
+
+  @override
+  String get ryanAssistantIntro =>
+      'Ryan’da neyi değiştirmek istediğinizi söyleyin.';
+
+  @override
+  String get ryanAssistantExamples =>
+      'Örneğin “Koyu modu aç” veya “Bu sohbeti sil”.';
+
+  @override
+  String get ryanAssistantInput => 'Ryan’dan bir işlem isteyin';
+
+  @override
+  String get ryanAssistantSelectModel =>
+      'Asistanı kullanmak için bir sohbet modeli seçin.';
+
+  @override
+  String get ryanAssistantUnsupported =>
+      'Bu işlem kullanılamıyor. Başka bir istek gönderin veya ayarları açın.';
+
+  @override
+  String get ryanAssistantMissingChat =>
+      'Tek bir sohbet eşleşmedi. Tam başlığını veya “bu sohbet” yazın.';
+
+  @override
+  String get ryanAssistantRequestFailed =>
+      'Model yanıt vermedi. Bağlantıyı kontrol edip tekrar deneyin.';
+
+  @override
+  String get ryanAssistantActionFailed => 'Değişiklik uygulanamadı.';
+
+  @override
+  String get ryanAssistantApplied => 'Tamamlandı.';
+
+  @override
+  String get ryanAssistantApply => 'Uygula';
+
+  @override
+  String get ryanAssistantOpen => 'Aç';
+
+  @override
+  String get ryanAssistantSettings => 'Ayarlar';
+
+  @override
+  String get ryanAssistantTheme => 'Görünüm';
+
+  @override
+  String get ryanAssistantSystem => 'Sistem ayarını izle';
+
+  @override
+  String get ryanAssistantLight => 'Açık';
+
+  @override
+  String get ryanAssistantDark => 'Koyu';
+
+  @override
+  String get ryanAssistantOn => 'Açık';
+
+  @override
+  String get ryanAssistantOff => 'Kapalı';
+
+  @override
+  String get ryanAssistantSuggestions => 'Önerilen yanıtlar';
+
+  @override
+  String get ryanAssistantAutoScroll => 'Yanıt sırasında otomatik kaydır';
+
+  @override
+  String get ryanAssistantInlineImages => 'Sohbette görsel göster';
+
+  @override
+  String get ryanAssistantNavigation => 'Sohbet gezinme düğmeleri';
+
+  @override
+  String get ryanAssistantTimestamps => 'Mesaj saatleri';
+
+  @override
+  String get ryanAssistantPerChatModel => 'Sohbet başına ayrı model';
+
+  @override
+  String get ryanAssistantRename => 'Sohbetin adını değiştir';
+
+  @override
+  String get ryanAssistantPin => 'Sohbeti sabitle';
+
+  @override
+  String get ryanAssistantUnpin => 'Sabitlemeyi kaldır';
+
+  @override
+  String get ryanDrawerHome => 'Ana sayfa';
+
+  @override
+  String get ryanDrawerTools => 'Araçlar';
+
+  @override
+  String get ryanDrawerChats => 'Sohbetler';
+
+  @override
+  String get ryanDrawerNewChat => 'Yeni sohbet';
+
+  @override
+  String get ryanVoiceSettings => 'Ses ve okuma';
+
+  @override
+  String get ryanVoiceClone => 'Sesi klonla';
+
+  @override
+  String get ryanVoiceDesign => 'Ses tasarla';
+
+  @override
+  String get ryanVoiceCloneSubtitle => 'Kısa bir ses örneği kullan';
+
+  @override
+  String get ryanVoiceDesignSubtitle => 'İstediğiniz sesi tanımlayın';
+
+  @override
+  String get ryanVoiceCloneHelp =>
+      'Kullanma izniniz olan bir WAV veya MP3 seçin. Önizleme ve okuma için örnek MiMo’ya gönderilir.';
+
+  @override
+  String get ryanVoiceDesignHelp =>
+      'MiMo, yanıtları tarif ettiğiniz tarzda okur.';
+
+  @override
+  String get ryanVoiceStyle => 'Ses tarzı';
+
+  @override
+  String get ryanVoiceStyleHint =>
+      'Örneğin, sakin tempoda tok ve sıcak bir ses';
+
+  @override
+  String get ryanVoicePreview => 'Dinle';
+
+  @override
+  String get ryanVoiceUse => 'Kaydet ve kullan';
+
+  @override
+  String get ryanVoicePreviewFailed =>
+      'Önizleme oynatılamadı. MiMo anahtarını ve adresini kontrol edin.';
+
+  @override
+  String get ryanVoiceUrlRequired => 'Geçerli bir ses hizmeti adresi girin.';
+
+  @override
+  String get ryanVoiceSampleRequired =>
+      'Önce bir WAV veya MP3 ses örneği seçin.';
+
+  @override
+  String get ryanVoiceSampleReady => 'Ses örneği seçildi';
+
+  @override
+  String get ryanAppLanguage => 'Uygulama dili';
+
+  @override
+  String get ryanLanguageTools => 'Diller ve çeviri';
+
+  @override
+  String get ryanDeviceVoice => 'Cihaz sesleri';
+
+  @override
+  String get ryanDeviceVoiceHelp =>
+      'Yerleşik okuyucu için bir dil seçin. Kullanım, telefondaki ses paketlerine bağlıdır.';
+
+  @override
+  String get ryanDeviceVoiceUnavailable =>
+      'Bu dil, telefonun metin okuma ayarlarında yok.';
+
+  @override
+  String get ryanOfflineTranslation => 'Cihazda çeviri';
+
+  @override
+  String get ryanOfflineTranslationHelp =>
+      'Çince ve Japonca modellerini bir kez indirin. Ardından Çince, İngilizce ve Japonca cihazda çevrilebilir.';
+
+  @override
+  String get ryanOfflineDownload => 'Çeviri modellerini indir';
+
+  @override
+  String get ryanOfflineDownloaded => 'Çeviri modelleri indirildi';
+
+  @override
+  String get ryanOfflineFailed =>
+      'Cihazda çeviri kullanılamıyor. Model indirmesini kontrol edin.';
+
+  @override
+  String get ryanOfflineUnsupported =>
+      'Cihazdaki çeviri Çince, İngilizce ve Japonca metni destekler.';
 }

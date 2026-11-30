@@ -1,3 +1,4 @@
+import 'ryan_language_page.dart';
 import '../../../core/app_brand.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -263,13 +264,26 @@ class SettingsPage extends StatelessWidget {
               _iosNavRow(
                 context,
                 icon: Lucide.Volume2,
-                label: l10n.settingsPageTts,
+                label: AppBrand.isVio
+                    ? l10n.ryanVoiceSettings
+                    : l10n.settingsPageTts,
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const TtsServicesPage()),
                   );
                 },
               ),
+              if (AppBrand.isVio) ...[
+                _iosDivider(context),
+                _iosNavRow(
+                  context,
+                  icon: Lucide.Languages,
+                  label: l10n.ryanLanguageTools,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const RyanLanguagePage()),
+                  ),
+                ),
+              ],
               _iosDivider(context),
               if (AppBrand.isVio)
                 ExpansionTile(

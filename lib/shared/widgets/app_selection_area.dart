@@ -9,8 +9,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show SelectedContent;
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart'
-    show kSecondaryMouseButton, PointerDeviceKind;
+    show
+        kSecondaryMouseButton,
+        kPrimaryButton,
+        kDoubleTapMinTime,
+        kDoubleTapTimeout,
+        kDoubleTapTouchSlop,
+        kLongPressTimeout,
+        PointerDeviceKind;
 import 'package:uuid/uuid.dart';
+import '../../core/app_brand.dart';
 import '../../core/models/chat_message.dart';
 import '../../core/models/quote_ref.dart';
 import '../../features/chat/models/selection_snapshot.dart';
@@ -55,7 +63,7 @@ class AppSelectionArea extends StatefulWidget {
     this.sourceOffset,
     this.sourceMap,
     this.onQuoteSelected,
-    this.onMessageMenuRequested,
+    this.onMessageDoubleTap,
     this.quoteTextOnly = false,
   });
 
@@ -69,7 +77,7 @@ class AppSelectionArea extends StatefulWidget {
   final int? sourceOffset;
   final SourceTextMap? sourceMap;
   final VoidCallback? onQuoteSelected;
-  final VoidCallback? onMessageMenuRequested;
+  final VoidCallback? onMessageDoubleTap;
 
   /// Capture a quote chip without linking its text to message body offsets.
   final bool quoteTextOnly;
@@ -445,20 +453,67 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
     }
   }
 
-  ContextMenuButtonItem? _messageActionsItem(
-    BuildContext context,
-    SelectableRegionState region,
-  ) {
-    final open = widget.onMessageMenuRequested;
-    if (open == null) return null;
-    return ContextMenuButtonItem(
-      label: AppLocalizations.of(context)!.ryanMessageActions,
-      onPressed: () {
-        region.hideToolbar();
-        region.clearSelection();
-        open();
-      },
+  ({int pointer, Offset position, Duration time})? _tapDown;
+  ({Offset position, Duration time})? _previousTap;
+
+  void _trackMessageTapDown(PointerDownEvent event) {
+    if (widget.onMessageDoubleTap == null ||
+        event.kind == PointerDeviceKind.mouse ||
+        event.buttons != kPrimaryButton) {
+      return;
+    }
+    if (_tapDown != null) {
+      _cancelMessageTap();
+      return;
+    }
+    _tapDown = (
+      pointer: event.pointer,
+      position: event.position,
+      time: event.timeStamp,
     );
+  }
+
+  void _cancelMessageTap() {
+    _tapDown = null;
+    _previousTap = null;
+  }
+
+  void _trackMessageTapMove(PointerMoveEvent event) {
+    if (_tapDown case final down?) {
+      if ((down.position - event.position).distance > kDoubleTapTouchSlop) {
+        _cancelMessageTap();
+      }
+    }
+  }
+
+  void _trackMessageTapUp(PointerUpEvent event) {
+    final down = _tapDown;
+    _tapDown = null;
+    if (down == null || down.pointer != event.pointer) return;
+    if (event.timeStamp - down.time >= kLongPressTimeout ||
+        (down.position - event.position).distance > kDoubleTapTouchSlop) {
+      _cancelMessageTap();
+      return;
+    }
+
+    final previous = _previousTap;
+    final interval = previous == null ? null : down.time - previous.time;
+    if (previous != null &&
+        interval != null &&
+        interval >= kDoubleTapMinTime &&
+        interval <= kDoubleTapTimeout &&
+        (previous.position - event.position).distance <= kDoubleTapTouchSlop) {
+      _previousTap = null;
+      // Let SelectableRegion finish its own tap before dismissing any selection.
+      scheduleMicrotask(() {
+        if (!mounted) return;
+        _region?.hideToolbar();
+        _region?.clearSelection();
+        widget.onMessageDoubleTap?.call();
+      });
+    } else {
+      _previousTap = (position: event.position, time: event.timeStamp);
+    }
   }
 
   Widget _buildMenu(BuildContext context, SelectableRegionState region) {
@@ -492,7 +547,6 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
             )
           else
             item,
-        if (_messageActionsItem(context, region) case final actions?) actions,
         if (_markdownSelection.hasSelection)
           ContextMenuButtonItem(
             label: AppLocalizations.of(context)!.markdownCopyMarkdownAction,
@@ -579,7 +633,6 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
           : l10n.selectionTranslate,
       onPressed: () => _translate(snapshot, anchor),
     );
-    final messageActions = _messageActionsItem(context, region);
     final selectAll =
         items
             .where((item) => item.type == ContextMenuButtonType.selectAll)
@@ -597,6 +650,24 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
         shortcuts: {quote: quoteKeyboardHint},
         selectionContext: region.context,
         onDismiss: () => region.hideToolbar(false),
+      );
+    }
+    if (AppBrand.isVio && defaultTargetPlatform == TargetPlatform.android) {
+      return AndroidTextSelectionToolbar(
+        anchors: anchors,
+        buttonItems: [copy, quote, translate],
+        selectionContext: region.context,
+        onDismiss: () => region.hideToolbar(false),
+        keepOpenOnSelectAll: false,
+      );
+    }
+    if (AppBrand.isVio && defaultTargetPlatform == TargetPlatform.iOS) {
+      return AppTextSelectionToolbar(
+        anchors: anchors,
+        selectionContext: region.context,
+        onDismiss: () => region.hideToolbar(false),
+        buttonItems: [copy, quote, translate],
+        keepOpenOnSelectAll: false,
       );
     }
     if (defaultTargetPlatform == TargetPlatform.iOS) {
@@ -619,7 +690,6 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
         onDismiss: () => region.hideToolbar(false),
         buttonItems: [
           copy,
-          if (messageActions != null) messageActions,
           quote,
           if (systemTranslate != null) systemTranslate,
           translate,
@@ -639,7 +709,6 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
     ];
     final buttonItems = [
       copy,
-      if (messageActions != null) messageActions,
       quote,
       translate,
       markdown,
@@ -775,17 +844,21 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
               },
               child: Listener(
                 onPointerDown: (event) {
+                  _trackMessageTapDown(event);
                   _contextClick = event.buttons == kSecondaryMouseButton;
                   _pointerSelecting = !_contextClick;
                   _keyboardSelecting = false;
                   _hideQuickToolbar();
                 },
-                onPointerUp: (_) {
+                onPointerMove: _trackMessageTapMove,
+                onPointerUp: (event) {
+                  _trackMessageTapUp(event);
                   _pointerSelecting = false;
                   _keyboardSelecting = false;
                   _scheduleQuickToolbar();
                 },
                 onPointerCancel: (_) {
+                  _cancelMessageTap();
                   _pointerSelecting = false;
                   _hideQuickToolbar();
                 },
