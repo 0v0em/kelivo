@@ -20363,4 +20363,20 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get creationDeleteSelectionBody =>
       'Seçilen eserler ve yerel dosyaları silinsin mi? Sohbetlerdeki bağlantılardan da artık açılamazlar.';
+
+  @override
+  String get ryanGlobalModels => 'Genel modeller';
+
+  @override
+  String get ryanGlobalChatModel => 'Varsayılan sohbet modeli';
+
+  @override
+  String get ryanGlobalImageModel => 'Görsel modeli';
+
+  @override
+  String get creationDefaultImageEdit => 'Görsel düzenleme modeli';
+
+  @override
+  String get creationDefaultImageEditHelp =>
+      'Görselleri düzenlemek veya referans görselden üretmek için kullanılır. Otomatik ayar uyumlu bir model seçer.';
 }

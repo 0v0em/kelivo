@@ -7155,5 +7155,10 @@
   "ryanAssistantWorking": "正在工作中",
   "creationFilterArticles": "文章",
   "creationWorksPage": "作品",
-  "creationDeleteSelectionBody": "删除选中的作品和本地文件？聊天里链接到这些作品的内容也会失效。"
+  "creationDeleteSelectionBody": "删除选中的作品和本地文件？聊天里链接到这些作品的内容也会失效。",
+  "ryanGlobalModels": "全局模型",
+  "ryanGlobalChatModel": "聊天默认模型",
+  "ryanGlobalImageModel": "图片模型",
+  "creationDefaultImageEdit": "图片编辑模型",
+  "creationDefaultImageEditHelp": "用于修改图片或基于参考图创作。自动模式会选择兼容的模型。"
 }

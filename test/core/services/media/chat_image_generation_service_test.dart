@@ -349,6 +349,35 @@ void main() {
     },
   );
 
+  test('a dedicated global edit model is used for image references', () async {
+    await settings.setCreationModel(CreationModelSlot.image, (
+      providerKey: provider.id,
+      modelId: 'dall-e-3',
+    ));
+    await settings.setCreationModel(CreationModelSlot.imageEdit, (
+      providerKey: provider.id,
+      modelId: 'gpt-image-2',
+    ));
+    expect(resolveDefaultImageModel(settings)?.spec.id, 'dall-e-3');
+    expect(
+      resolveDefaultImageModel(settings, referenceCount: 1)?.spec.id,
+      'gpt-image-2',
+    );
+    final result = routeChatCreationMode(
+      settings,
+      AppLocalizationsZh(),
+      (providerKey: provider.id, modelId: 'dall-e-3'),
+      MediaMode.image,
+      1,
+    );
+    expect(result.selection?.model.spec.id, 'gpt-image-2');
+    await settings.setCreationModel(CreationModelSlot.imageEdit, null);
+    expect(
+      resolveDefaultImageModel(settings, referenceCount: 1)?.spec.id,
+      'dall-e-3',
+    );
+  });
+
   test('a relay image model uses generation and edit routes in chat', () async {
     const modelId = 'gpt-image-2.6-sunburst';
     final config = provider.copyWith(

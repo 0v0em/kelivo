@@ -6,6 +6,7 @@ enum MediaMode { image, video }
 
 enum CreationModelSlot {
   image('image_model_v1', MediaMode.image),
+  imageEdit('image_edit_model_v1', MediaMode.image),
   video('video_model_v1', MediaMode.video),
   promptEnhance('prompt_enhance_model_v1', null);
 

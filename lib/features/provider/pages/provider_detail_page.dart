@@ -3144,7 +3144,9 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                                                 minHeight: 40,
                                               ),
                                               icon: Icon(
-                                                allSelected
+                                                AppBrand.isVio
+                                                    ? Lucide.ListChecks
+                                                    : allSelected
                                                     ? Lucide.Square
                                                     : Lucide.CheckSquare,
                                                 size: 22,
@@ -3202,44 +3204,47 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                                             );
                                           },
                                         ),
-                                        IconButton(
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(
-                                            minWidth: 44,
-                                            minHeight: 40,
-                                          ),
-                                          icon: Icon(
-                                            Lucide.Repeat,
-                                            size: 22,
-                                            color: cs.onSurface.withValues(
-                                              alpha: 0.7,
+                                        if (!AppBrand.isVio)
+                                          IconButton(
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(
+                                              minWidth: 44,
+                                              minHeight: 40,
                                             ),
-                                          ),
-                                          tooltip: l10n.modelFetchInvertTooltip,
-                                          onPressed: () async {
-                                            final old = settings
-                                                .getProviderConfig(
-                                                  widget.keyName,
-                                                  defaultName:
-                                                      widget.displayName,
-                                                );
-                                            final current = old.models.toSet();
-                                            for (final m in filtered) {
-                                              if (current.contains(m.id)) {
-                                                current.remove(m.id);
-                                              } else {
-                                                current.add(m.id);
-                                              }
-                                            }
-                                            await settings.setProviderConfig(
-                                              widget.keyName,
-                                              old.copyWith(
-                                                models: current.toList(),
+                                            icon: Icon(
+                                              Lucide.Repeat,
+                                              size: 22,
+                                              color: cs.onSurface.withValues(
+                                                alpha: 0.7,
                                               ),
-                                            );
-                                            setLocal(() {});
-                                          },
-                                        ),
+                                            ),
+                                            tooltip:
+                                                l10n.modelFetchInvertTooltip,
+                                            onPressed: () async {
+                                              final old = settings
+                                                  .getProviderConfig(
+                                                    widget.keyName,
+                                                    defaultName:
+                                                        widget.displayName,
+                                                  );
+                                              final current = old.models
+                                                  .toSet();
+                                              for (final m in filtered) {
+                                                if (current.contains(m.id)) {
+                                                  current.remove(m.id);
+                                                } else {
+                                                  current.add(m.id);
+                                                }
+                                              }
+                                              await settings.setProviderConfig(
+                                                widget.keyName,
+                                                old.copyWith(
+                                                  models: current.toList(),
+                                                ),
+                                              );
+                                              setLocal(() {});
+                                            },
+                                          ),
                                       ],
                                     ),
                               border: OutlineInputBorder(

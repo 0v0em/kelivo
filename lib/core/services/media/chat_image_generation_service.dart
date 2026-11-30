@@ -174,9 +174,12 @@ class ChatImageGenerationService {
     String? toolCallId,
     String? imageProviderKey,
   }) async {
+    final ids = args['image_ids'] ?? const <String>[];
+    final referenceCount = ids is List ? ids.length : 0;
     final model = resolveDefaultImageModel(
       settings,
       onlyProvider: imageProviderKey,
+      referenceCount: referenceCount,
     );
     if (model == null ||
         !enabled() ||
@@ -187,7 +190,6 @@ class ChatImageGenerationService {
     }
     final messageId = context.targetMessageId;
     final prompt = args['prompt'];
-    final ids = args['image_ids'] ?? const <String>[];
     final limits = model.capabilities.referenceLimits(const {});
     if (messageId.isEmpty ||
         prompt is! String ||
@@ -274,6 +276,7 @@ class ChatImageGenerationService {
           resolveDefaultImageModel(
                 settings,
                 onlyProvider: imageProviderKey,
+                referenceCount: referenceCount,
               )?.key ==
               model.key;
       final ratios = model.capabilities.aspectRatios;

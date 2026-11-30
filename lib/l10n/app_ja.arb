@@ -5853,5 +5853,10 @@
   "ryanAssistantWorking": "変更を適用中",
   "creationFilterArticles": "記事",
   "creationWorksPage": "作品",
-  "creationDeleteSelectionBody": "選択した作品と端末のファイルを削除しますか？チャット内のリンクからも開けなくなります。"
+  "creationDeleteSelectionBody": "選択した作品と端末のファイルを削除しますか？チャット内のリンクからも開けなくなります。",
+  "ryanGlobalModels": "グローバルモデル",
+  "ryanGlobalChatModel": "既定のチャットモデル",
+  "ryanGlobalImageModel": "画像モデル",
+  "creationDefaultImageEdit": "画像編集モデル",
+  "creationDefaultImageEditHelp": "画像の編集や参照画像を使った生成に使用します。自動にすると対応するモデルが選ばれます。"
 }

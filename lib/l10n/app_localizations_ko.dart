@@ -19622,4 +19622,20 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get creationDeleteSelectionBody =>
       '선택한 작품과 기기의 파일을 삭제할까요? 채팅에서 연결된 작품도 열 수 없게 됩니다.';
+
+  @override
+  String get ryanGlobalModels => '전역 모델';
+
+  @override
+  String get ryanGlobalChatModel => '기본 채팅 모델';
+
+  @override
+  String get ryanGlobalImageModel => '이미지 모델';
+
+  @override
+  String get creationDefaultImageEdit => '이미지 편집 모델';
+
+  @override
+  String get creationDefaultImageEditHelp =>
+      '이미지를 편집하거나 참조 이미지로 생성할 때 사용해요. 자동으로 설정하면 호환 모델을 선택해요.';
 }

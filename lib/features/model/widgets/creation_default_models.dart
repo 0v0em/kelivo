@@ -21,6 +21,11 @@ import 'model_select_sheet.dart';
     title: l10n.creationDefaultImage,
     subtitle: l10n.creationDefaultImageHelp,
   ),
+  CreationModelSlot.imageEdit => (
+    icon: LucideIcons.imagePlus,
+    title: l10n.creationDefaultImageEdit,
+    subtitle: l10n.creationDefaultImageEditHelp,
+  ),
   CreationModelSlot.video => (
     icon: LucideIcons.video,
     title: l10n.creationDefaultVideo,

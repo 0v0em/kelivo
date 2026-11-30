@@ -5853,5 +5853,10 @@
   "ryanAssistantWorking": "Применяю изменения",
   "creationFilterArticles": "Статьи",
   "creationWorksPage": "Работы",
-  "creationDeleteSelectionBody": "Удалить выбранные работы и их локальные файлы? Ссылки на эти работы в чатах перестанут открываться."
+  "creationDeleteSelectionBody": "Удалить выбранные работы и их локальные файлы? Ссылки на эти работы в чатах перестанут открываться.",
+  "ryanGlobalModels": "Глобальные модели",
+  "ryanGlobalChatModel": "Модель чата по умолчанию",
+  "ryanGlobalImageModel": "Модель изображений",
+  "creationDefaultImageEdit": "Модель редактирования изображений",
+  "creationDefaultImageEditHelp": "Используется для редактирования изображений и создания по образцу. В автоматическом режиме подбирается совместимая модель."
 }

@@ -1,4 +1,5 @@
 import '../../../support/business_test_harness.dart';
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/models/conversation.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
@@ -52,6 +53,46 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(const {});
   });
+
+  testWidgets(
+    'Ryan lists the four global model choices without a Creation group',
+    (tester) async {
+      tester.view.physicalSize = const Size(420, 1100);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final settings = SettingsProvider(createBusinessTestPreferences());
+      addTearDown(settings.dispose);
+      await settings.loaded;
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: settings,
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: DefaultModelPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(DefaultModelPage)),
+      )!;
+      expect(find.text(l10n.ryanGlobalModels), findsOneWidget);
+      expect(find.text(l10n.creationTitle), findsNothing);
+      final rows = [
+        l10n.ryanGlobalChatModel,
+        l10n.ryanGlobalImageModel,
+        l10n.creationDefaultImageEdit,
+        l10n.creationDefaultVideo,
+      ];
+      final positions = rows
+          .map((label) => tester.getCenter(find.text(label)).dy)
+          .toList();
+      expect(positions, orderedEquals([...positions]..sort()));
+    },
+    skip: !AppBrand.isVio,
+  );
 
   testWidgets('title summary follows the current chat model by default', (
     tester,

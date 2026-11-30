@@ -59,8 +59,47 @@ MediaModelChoice? resolveMediaModel(
 MediaModelChoice? resolveDefaultImageModel(
   SettingsProvider settings, {
   String? onlyProvider,
+  int referenceCount = 0,
 }) {
-  final selection = settings.creationModel(CreationModelSlot.image);
+  if (referenceCount > 0) {
+    final edit = resolveDefaultImageEditModel(
+      settings,
+      onlyProvider: onlyProvider,
+    );
+    if (edit != null &&
+        chatMediaAcceptsReferences(
+          edit.capabilities,
+          MediaMode.image,
+          referenceCount,
+        )) {
+      return edit;
+    }
+  }
+  return _configuredImageModel(settings, CreationModelSlot.image, onlyProvider);
+}
+
+MediaModelChoice? resolveDefaultImageEditModel(
+  SettingsProvider settings, {
+  String? onlyProvider,
+}) {
+  final model = _configuredImageModel(
+    settings,
+    CreationModelSlot.imageEdit,
+    onlyProvider,
+  );
+  return model != null && supportsImageEditing(model) ? model : null;
+}
+
+bool supportsImageEditing(MediaModelChoice model) =>
+    chatMediaAcceptsReferences(model.capabilities, MediaMode.image, 1) &&
+    !model.capabilities.platformOptions.any((field) => field.required);
+
+MediaModelChoice? _configuredImageModel(
+  SettingsProvider settings,
+  CreationModelSlot slot,
+  String? onlyProvider,
+) {
+  final selection = settings.creationModel(slot);
   if (selection == null ||
       onlyProvider != null && selection.providerKey != onlyProvider) {
     return null;

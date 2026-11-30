@@ -154,7 +154,10 @@ _ModelProcessingResult _processModelsInBackground(_ModelProcessingData data) {
           continue;
         }
       } else if (slot.mode case final mode?) {
-        if (resolveMediaModel(cfg, mid, mode, resolvedSpec: spec) == null) {
+        final choice = resolveMediaModel(cfg, mid, mode, resolvedSpec: spec);
+        if (choice == null ||
+            slot == CreationModelSlot.imageEdit &&
+                !supportsImageEditing(choice)) {
           continue;
         }
       } else if (spec.type != ModelType.chat ||

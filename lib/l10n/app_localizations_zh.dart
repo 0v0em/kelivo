@@ -19047,6 +19047,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creationDeleteSelectionBody => '删除选中的作品和本地文件？聊天里链接到这些作品的内容也会失效。';
+
+  @override
+  String get ryanGlobalModels => '全局模型';
+
+  @override
+  String get ryanGlobalChatModel => '聊天默认模型';
+
+  @override
+  String get ryanGlobalImageModel => '图片模型';
+
+  @override
+  String get creationDefaultImageEdit => '图片编辑模型';
+
+  @override
+  String get creationDefaultImageEditHelp => '用于修改图片或基于参考图创作。自动模式会选择兼容的模型。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -38092,6 +38107,21 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get creationDeleteSelectionBody => '删除选中的作品和本地文件？聊天里链接到这些作品的内容也会失效。';
+
+  @override
+  String get ryanGlobalModels => '全局模型';
+
+  @override
+  String get ryanGlobalChatModel => '聊天默认模型';
+
+  @override
+  String get ryanGlobalImageModel => '图片模型';
+
+  @override
+  String get creationDefaultImageEdit => '图片编辑模型';
+
+  @override
+  String get creationDefaultImageEditHelp => '用于修改图片或基于参考图创作。自动模式会选择兼容的模型。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -57205,4 +57235,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creationDeleteSelectionBody => '刪除選取的作品和本機檔案？聊天中連結到這些作品的內容也會失效。';
+
+  @override
+  String get ryanGlobalModels => '全域模型';
+
+  @override
+  String get ryanGlobalChatModel => '聊天預設模型';
+
+  @override
+  String get ryanGlobalImageModel => '圖片模型';
+
+  @override
+  String get creationDefaultImageEdit => '圖片編輯模型';
+
+  @override
+  String get creationDefaultImageEditHelp => '用於修改圖片或依照參考圖創作。自動模式會選擇相容的模型。';
 }

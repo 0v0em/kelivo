@@ -192,7 +192,7 @@ ChatCreationRoute routeChatCreation(
   return routeChatCreationMode(settings, labels, current, mode, referenceCount);
 }
 
-/// Prefer the current line, then the configured creation line, then any enabled line.
+/// Prefer the configured edit model for references, otherwise the current line.
 ChatCreationRoute routeChatCreationMode(
   SettingsProvider settings,
   AppLocalizations labels,
@@ -200,6 +200,13 @@ ChatCreationRoute routeChatCreationMode(
   MediaMode mode,
   int referenceCount,
 ) {
+  if (mode == MediaMode.image && referenceCount > 0) {
+    final edit = resolveDefaultImageEditModel(settings);
+    if (edit != null &&
+        chatMediaAcceptsReferences(edit.capabilities, mode, referenceCount)) {
+      return (selection: (model: edit, mode: mode), error: null);
+    }
+  }
   final preferred = settings.creationModel(
     mode == MediaMode.image ? CreationModelSlot.image : CreationModelSlot.video,
   );

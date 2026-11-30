@@ -1121,11 +1121,9 @@ class MediaCreationController extends ChangeNotifier {
     if (item.mode != MediaMode.image || batch(item.batchId)?.topicId == null) {
       return null;
     }
-    final choices = modelsFor(MediaMode.image).where(
-      (choice) =>
-          choice.capabilities.maxReferences > 0 &&
-          !choice.capabilities.platformOptions.any((field) => field.required),
-    );
+    final preferred = resolveDefaultImageEditModel(settings);
+    if (preferred != null) return preferred;
+    final choices = modelsFor(MediaMode.image).where(supportsImageEditing);
     final current = _options[MediaMode.image]?.model;
     final original = batch(item.batchId);
     return choices.where((choice) => choice.key == current).firstOrNull ??

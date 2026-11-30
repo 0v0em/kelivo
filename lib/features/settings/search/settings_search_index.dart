@@ -71,7 +71,8 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
     SettingsSearchDestination.phoneControl => l.phoneControlTitle,
     SettingsSearchDestination.assistant => l.settingsPageAssistant,
     SettingsSearchDestination.providers => l.settingsPageProviders,
-    SettingsSearchDestination.defaultModel => l.settingsPageDefaultModel,
+    SettingsSearchDestination.defaultModel =>
+      AppBrand.isVio ? l.ryanGlobalModels : l.settingsPageDefaultModel,
     SettingsSearchDestination.search => l.settingsPageSearch,
     SettingsSearchDestination.tts => l.settingsPageTts,
     SettingsSearchDestination.mcp => l.settingsPageMcp,
@@ -438,10 +439,10 @@ class SettingsSearchIndex {
     add(
       'defaultModel',
       SettingsSearchDestination.defaultModel,
-      (l) => l.settingsPageDefaultModel,
+      SettingsSearchDestination.defaultModel.title,
       page: true,
       keywords:
-          'default model title summary translate ocr compression suggestion 默认 預設 模型 标题 標題 总结 總結 翻译 翻譯 识图 識圖 压缩 壓縮 建议 建議',
+          'default global model image editing video title summary translate ocr compression suggestion 默认 預設 全局 全域 模型 图片 圖片 编辑 編輯 视频 影片 标题 標題 总结 總結 翻译 翻譯 识图 識圖 压缩 壓縮 建议 建議',
     );
     add(
       'search',

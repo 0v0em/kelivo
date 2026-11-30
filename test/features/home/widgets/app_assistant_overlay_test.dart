@@ -64,6 +64,10 @@ void main() {
       final input = find.byType(TextField);
       final assistant = find.byType(AppAssistantOverlay);
       final l10n = AppLocalizations.of(tester.element(assistant))!;
+      expect(
+        find.widgetWithText(ActionChip, l10n.ryanDrawerNewChat),
+        findsOneWidget,
+      );
       final chatPosition = tester.getCenter(chat);
       expect(tester.widget<TextField>(input).decoration?.hintText, isNull);
       expect(tester.getBottomLeft(input).dy, lessThan(260));

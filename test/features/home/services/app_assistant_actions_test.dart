@@ -17,6 +17,15 @@ void main() {
 
   test('direct navigation only matches explicit app commands', () {
     expect(
+      appAssistantNavigationCommand('新建'),
+      AppAssistantDestination.newChat,
+    );
+    expect(appAssistantNavigationCommand('搜索'), AppAssistantDestination.search);
+    expect(
+      appAssistantNavigationCommand('创作台'),
+      AppAssistantDestination.creation,
+    );
+    expect(
       appAssistantNavigationCommand('帮我打开个新对话框'),
       AppAssistantDestination.newChat,
     );
@@ -86,6 +95,19 @@ void main() {
       expect(settings.themeMode, isNot(ThemeMode.dark));
       await theme.proposal!.apply!();
       expect(settings.themeMode, ThemeMode.dark);
+      await appAssistantSettingCommand(
+        '浅色',
+        l10n: AppLocalizationsEn(),
+        settings: settings,
+      )!.apply!();
+      expect(settings.themeMode, ThemeMode.light);
+      await settings.setMessageTimestamps(true);
+      await appAssistantSettingCommand(
+        '关时间',
+        l10n: AppLocalizationsEn(),
+        settings: settings,
+      )!.apply!();
+      expect(settings.showMessageTimestamps, isFalse);
 
       expect(
         propose({'action': 'open', 'target': 'new_chat'}).proposal?.destination,

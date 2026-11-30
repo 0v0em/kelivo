@@ -19744,4 +19744,20 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get creationDeleteSelectionBody =>
       '選択した作品と端末のファイルを削除しますか？チャット内のリンクからも開けなくなります。';
+
+  @override
+  String get ryanGlobalModels => 'グローバルモデル';
+
+  @override
+  String get ryanGlobalChatModel => '既定のチャットモデル';
+
+  @override
+  String get ryanGlobalImageModel => '画像モデル';
+
+  @override
+  String get creationDefaultImageEdit => '画像編集モデル';
+
+  @override
+  String get creationDefaultImageEditHelp =>
+      '画像の編集や参照画像を使った生成に使用します。自動にすると対応するモデルが選ばれます。';
 }

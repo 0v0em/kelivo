@@ -243,7 +243,9 @@ class DefaultModelPage extends StatelessWidget {
             onTap: () => Navigator.of(context).maybePop(),
           ),
         ),
-        title: Text(l10n.defaultModelPageTitle),
+        title: Text(
+          AppBrand.isVio ? l10n.ryanGlobalModels : l10n.defaultModelPageTitle,
+        ),
         actions: const [SizedBox(width: 12)],
       ),
       body: ListView(
@@ -251,7 +253,9 @@ class DefaultModelPage extends StatelessWidget {
         children: [
           _ModelCard(
             icon: Lucide.MessageCircle,
-            title: l10n.defaultModelPageChatModelTitle,
+            title: AppBrand.isVio
+                ? l10n.ryanGlobalChatModel
+                : l10n.defaultModelPageChatModelTitle,
             subtitle: l10n.defaultModelPageChatModelSubtitle,
             modelProvider: settings.currentModelProvider,
             modelId: settings.currentModelId,
@@ -269,34 +273,37 @@ class DefaultModelPage extends StatelessWidget {
             },
           ),
           if (AppBrand.isVio) ...[
-            const SizedBox(height: 14),
-            Text(l10n.ryanModelDefaultsHint),
-            const SizedBox(height: 14),
+            for (final slot in const [
+              CreationModelSlot.image,
+              CreationModelSlot.imageEdit,
+              CreationModelSlot.video,
+            ]) ...[
+              const SizedBox(height: 12),
+              _buildCreationCard(context, settings, slot),
+            ],
+            const SizedBox(height: 12),
             SectionCard(
               children: [
-                ExpansionTile(
-                  leading: const Icon(Lucide.Sparkles),
-                  title: Text(l10n.creationTitle),
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
-                  children: [
-                    for (final slot in CreationModelSlot.values)
-                      if (slot != CreationModelSlot.promptEnhance ||
-                          settings.creationModel(slot) != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: _buildCreationCard(context, settings, slot),
-                        ),
-                  ],
-                ),
                 ExpansionTile(
                   leading: const Icon(Lucide.SlidersHorizontal),
                   title: Text(l10n.compressAdvanced),
                   shape: const Border(),
                   collapsedShape: const Border(),
                   childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
-                  children: supportingModels,
+                  children: [
+                    ...supportingModels,
+                    if (settings.creationModel(
+                          CreationModelSlot.promptEnhance,
+                        ) !=
+                        null) ...[
+                      const SizedBox(height: 12),
+                      _buildCreationCard(
+                        context,
+                        settings,
+                        CreationModelSlot.promptEnhance,
+                      ),
+                    ],
+                  ],
                 ),
               ],
             ),
@@ -322,11 +329,16 @@ class DefaultModelPage extends StatelessWidget {
     final selected = settings.creationModel(slot);
     return _ModelCard(
       icon: labels.icon,
-      title: labels.title,
+      title: AppBrand.isVio && slot == CreationModelSlot.image
+          ? l10n.ryanGlobalImageModel
+          : labels.title,
       subtitle: labels.subtitle,
       modelProvider: selected?.providerKey,
       modelId: selected?.modelId,
       disabledWhenUnset: true,
+      unsetLabel: AppBrand.isVio && slot != CreationModelSlot.promptEnhance
+          ? l10n.creationAuto
+          : null,
       onPick: () => pickCreationDefaultModel(context, slot),
       resetTooltip: l10n.defaultModelPageResetDefault,
       onReset: () => settings.setCreationModel(slot, null),
@@ -816,6 +828,7 @@ class _ModelCard extends StatelessWidget {
     this.fallbackProvider,
     this.fallbackModelId,
     this.disabledWhenUnset = false,
+    this.unsetLabel,
     this.showResetWhenUnset = false,
     this.resetTooltip,
     this.onDisable,
@@ -831,6 +844,7 @@ class _ModelCard extends StatelessWidget {
   final String? fallbackProvider;
   final String? fallbackModelId;
   final bool disabledWhenUnset;
+  final String? unsetLabel;
   final bool showResetWhenUnset;
   final String? resetTooltip;
   final VoidCallback onPick;
@@ -878,9 +892,11 @@ class _ModelCard extends StatelessWidget {
 
     // Override display text if using fallback
     if (usingFallback) {
-      modelDisplay = disabledWhenUnset
-          ? l10n.defaultModelPageNotEnabled
-          : l10n.defaultModelPageUseCurrentModel;
+      modelDisplay =
+          unsetLabel ??
+          (disabledWhenUnset
+              ? l10n.defaultModelPageNotEnabled
+              : l10n.defaultModelPageUseCurrentModel);
     }
     final baseBg = context.appColors.surfaceCard;
     return Container(

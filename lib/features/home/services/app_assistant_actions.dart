@@ -37,16 +37,43 @@ enum AppAssistantDestination {
   backup,
   newChat,
   creation,
-  search,
+  search;
+
+  String label(AppLocalizations l10n) => switch (this) {
+    settings => l10n.ryanAssistantSettings,
+    display => l10n.settingsPageDisplay,
+    providers => l10n.settingsPageProviders,
+    voice => l10n.ryanVoiceSettings,
+    backup => l10n.settingsPageBackup,
+    newChat => l10n.ryanDrawerNewChat,
+    creation => l10n.ryanCreationWorkbench,
+    search => l10n.chatHistoryPageSearchTooltip,
+  };
 }
 
-AppAssistantDestination? appAssistantNavigationCommand(String request) {
-  final command = request
-      .trim()
-      .toLowerCase()
-      .replaceFirst(RegExp(r'[。！？.!?]+$'), '')
-      .replaceFirst(RegExp(r'^(?:please\s+|(?:请|麻烦)?你?(?:帮我|给我)?)'), '')
-      .trim();
+String _normalizeAssistantCommand(String text) => text
+    .trim()
+    .toLowerCase()
+    .replaceFirst(RegExp(r'[。！？.!?]+$'), '')
+    .replaceFirst(RegExp(r'^(?:please\s+|(?:请|麻烦)?你?(?:帮我|给我)?)'), '')
+    .trim();
+
+AppAssistantDestination? appAssistantNavigationCommand(
+  String request, [
+  AppLocalizations? l10n,
+]) {
+  final command = _normalizeAssistantCommand(request);
+  if (l10n != null) {
+    for (final destination in [
+      AppAssistantDestination.newChat,
+      AppAssistantDestination.search,
+      AppAssistantDestination.creation,
+    ]) {
+      if (command == _normalizeAssistantCommand(destination.label(l10n))) {
+        return destination;
+      }
+    }
+  }
   if (RegExp(
         r'^(?:(?:新建|创建)(?:一?个)?(?:新的?)?|(?:打开|开启|开始|开)?(?:一?个)?新的?)(?:对话|聊天)(?:框|窗口|页面)?$',
       ).hasMatch(command) ||
@@ -56,13 +83,43 @@ AppAssistantDestination? appAssistantNavigationCommand(String request) {
     return AppAssistantDestination.newChat;
   }
   return switch (command) {
-    '打开创作台' || '进入创作台' || 'open creation' => AppAssistantDestination.creation,
+    '新建' => AppAssistantDestination.newChat,
+    '创作台' ||
+    '打开创作台' ||
+    '进入创作台' ||
+    'open creation' => AppAssistantDestination.creation,
+    '搜索' ||
+    'search' ||
     '打开搜索' ||
     '搜索聊天' ||
     '打开聊天搜索' ||
     'open chat search' => AppAssistantDestination.search,
     _ => null,
   };
+}
+
+AppAssistantProposal? appAssistantSettingCommand(
+  String request, {
+  required AppLocalizations l10n,
+  required SettingsProvider settings,
+}) {
+  final command = _normalizeAssistantCommand(request);
+  final change = switch (command) {
+    '深色' || '深色模式' || 'dark' || 'dark mode' => ('theme', 'dark'),
+    '浅色' || '浅色模式' || 'light' || 'light mode' => ('theme', 'light'),
+    '关时间' || '隐藏时间' || 'hide timestamps' => ('timestamps', false),
+    '开时间' || '显示时间' || 'show timestamps' => ('timestamps', true),
+    _ when command == _normalizeAssistantCommand(l10n.ryanAssistantDark) => (
+      'theme',
+      'dark',
+    ),
+    _ when command == _normalizeAssistantCommand(l10n.ryanAssistantLight) => (
+      'theme',
+      'light',
+    ),
+    _ => null,
+  };
+  return change == null ? null : _setting(change.$1, change.$2, l10n, settings);
 }
 
 final class AppAssistantProposal {
@@ -274,31 +331,22 @@ AppAssistantProposal? _setting(
 
 AppAssistantProposal? _open(String target, AppLocalizations l10n) {
   final page = switch (target) {
-    'settings' => (
-      AppAssistantDestination.settings,
-      l10n.ryanAssistantSettings,
-    ),
-    'display' => (AppAssistantDestination.display, l10n.settingsPageDisplay),
-    'providers' => (
-      AppAssistantDestination.providers,
-      l10n.settingsPageProviders,
-    ),
-    'voice' => (AppAssistantDestination.voice, l10n.ryanVoiceSettings),
-    'backup' => (AppAssistantDestination.backup, l10n.settingsPageBackup),
-    'new_chat' => (AppAssistantDestination.newChat, l10n.ryanDrawerNewChat),
-    'creation' => (
-      AppAssistantDestination.creation,
-      l10n.ryanCreationWorkbench,
-    ),
-    'search' => (AppAssistantDestination.search, l10n.conversationSearchHint),
+    'settings' => AppAssistantDestination.settings,
+    'display' => AppAssistantDestination.display,
+    'providers' => AppAssistantDestination.providers,
+    'voice' => AppAssistantDestination.voice,
+    'backup' => AppAssistantDestination.backup,
+    'new_chat' => AppAssistantDestination.newChat,
+    'creation' => AppAssistantDestination.creation,
+    'search' => AppAssistantDestination.search,
     _ => null,
   };
   return page == null
       ? null
       : AppAssistantProposal(
           label: l10n.ryanAssistantOpen,
-          detail: page.$2,
-          destination: page.$1,
+          detail: page.label(l10n),
+          destination: page,
         );
 }
 

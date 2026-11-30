@@ -20251,4 +20251,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get creationDeleteSelectionBody =>
       'Delete the selected works and their local files? Copies linked in chats will no longer be available.';
+
+  @override
+  String get ryanGlobalModels => 'Global models';
+
+  @override
+  String get ryanGlobalChatModel => 'Default chat model';
+
+  @override
+  String get ryanGlobalImageModel => 'Image model';
+
+  @override
+  String get creationDefaultImageEdit => 'Image editing model';
+
+  @override
+  String get creationDefaultImageEditHelp =>
+      'Used to edit images or create from a reference image. Choose Auto to use a compatible model.';
 }

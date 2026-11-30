@@ -5853,5 +5853,10 @@
   "ryanAssistantWorking": "Değişiklikler uygulanıyor",
   "creationFilterArticles": "Makaleler",
   "creationWorksPage": "Eserler",
-  "creationDeleteSelectionBody": "Seçilen eserler ve yerel dosyaları silinsin mi? Sohbetlerdeki bağlantılardan da artık açılamazlar."
+  "creationDeleteSelectionBody": "Seçilen eserler ve yerel dosyaları silinsin mi? Sohbetlerdeki bağlantılardan da artık açılamazlar.",
+  "ryanGlobalModels": "Genel modeller",
+  "ryanGlobalChatModel": "Varsayılan sohbet modeli",
+  "ryanGlobalImageModel": "Görsel modeli",
+  "creationDefaultImageEdit": "Görsel düzenleme modeli",
+  "creationDefaultImageEditHelp": "Görselleri düzenlemek veya referans görselden üretmek için kullanılır. Otomatik ayar uyumlu bir model seçer."
 }

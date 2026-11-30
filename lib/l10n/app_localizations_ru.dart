@@ -20604,4 +20604,20 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get creationDeleteSelectionBody =>
       'Удалить выбранные работы и их локальные файлы? Ссылки на эти работы в чатах перестанут открываться.';
+
+  @override
+  String get ryanGlobalModels => 'Глобальные модели';
+
+  @override
+  String get ryanGlobalChatModel => 'Модель чата по умолчанию';
+
+  @override
+  String get ryanGlobalImageModel => 'Модель изображений';
+
+  @override
+  String get creationDefaultImageEdit => 'Модель редактирования изображений';
+
+  @override
+  String get creationDefaultImageEditHelp =>
+      'Используется для редактирования изображений и создания по образцу. В автоматическом режиме подбирается совместимая модель.';
 }

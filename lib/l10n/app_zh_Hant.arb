@@ -5853,5 +5853,10 @@
   "ryanAssistantWorking": "正在工作中",
   "creationFilterArticles": "文章",
   "creationWorksPage": "作品",
-  "creationDeleteSelectionBody": "刪除選取的作品和本機檔案？聊天中連結到這些作品的內容也會失效。"
+  "creationDeleteSelectionBody": "刪除選取的作品和本機檔案？聊天中連結到這些作品的內容也會失效。",
+  "ryanGlobalModels": "全域模型",
+  "ryanGlobalChatModel": "聊天預設模型",
+  "ryanGlobalImageModel": "圖片模型",
+  "creationDefaultImageEdit": "圖片編輯模型",
+  "creationDefaultImageEditHelp": "用於修改圖片或依照參考圖創作。自動模式會選擇相容的模型。"
 }

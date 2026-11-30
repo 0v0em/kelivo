@@ -200,27 +200,38 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
     });
   }
 
-  Future<void> _send() async {
-    final request = _input.text.trim();
+  Future<void> _send({String? shortcut}) async {
+    final request = (shortcut ?? _input.text).trim();
     if (_busy || request.isEmpty) return;
-    final destination = appAssistantNavigationCommand(request);
+    final l10n = AppLocalizations.of(context)!;
+    final destination = appAssistantNavigationCommand(request, l10n);
     if (destination != null) {
-      setState(() {
-        _messages.add((text: request, user: true, sendToModel: false));
-        _input.clear();
-      });
-      _revealLatest();
-      await _performOperation(
+      await _runShortcut(
+        request,
+        destination.label(l10n),
         () => widget.onNavigate(destination),
-        recordForModel: false,
+        clearDraft: shortcut == null,
       );
       return;
     }
     final settings = context.read<SettingsProvider>();
+    final setting = appAssistantSettingCommand(
+      request,
+      l10n: l10n,
+      settings: settings,
+    );
+    if (setting != null) {
+      await _runShortcut(
+        request,
+        '${setting.label} · ${setting.detail}',
+        setting.apply!,
+        clearDraft: shortcut == null,
+      );
+      return;
+    }
     final chats = context.read<ChatService>();
     final conversationId = widget.conversationId;
     final assistant = context.read<AssistantProvider>().defaultAssistant;
-    final l10n = AppLocalizations.of(context)!;
     final model = resolveChatModel(settings, assistant: assistant);
     final providerKey = model.providerKey;
     final modelId = model.modelId;
@@ -305,6 +316,20 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
     }
   }
 
+  Future<void> _runShortcut(
+    String command,
+    String resultLabel,
+    Future<void> Function() operation, {
+    required bool clearDraft,
+  }) async {
+    setState(() {
+      _messages.add((text: command, user: true, sendToModel: false));
+      if (clearDraft) _input.clear();
+    });
+    _revealLatest();
+    await _performOperation(operation, resultLabel: resultLabel);
+  }
+
   Future<void> _apply(AppAssistantProposal proposal) async {
     if (_busy || !identical(_proposal, proposal)) return;
     final page = switch (proposal.destination) {
@@ -336,7 +361,7 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
 
   Future<void> _performOperation(
     Future<void> Function() operation, {
-    bool recordForModel = true,
+    String? resultLabel,
   }) async {
     setState(() {
       _busy = true;
@@ -361,10 +386,10 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
       _applying = false;
       _messages.add((
         text: succeeded
-            ? l10n.ryanAssistantApplied
+            ? [l10n.ryanAssistantApplied, ?resultLabel].join(' ')
             : l10n.ryanAssistantActionFailed,
         user: false,
-        sendToModel: recordForModel,
+        sendToModel: resultLabel == null,
       ));
     });
     _revealLatest();
@@ -522,6 +547,29 @@ class _AppAssistantPanelState extends State<_AppAssistantPanel> {
                     l10n.ryanAssistantIntro,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                if (_messages.isEmpty)
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      spacing: 6,
+                      children: [
+                        for (final label in [
+                          AppAssistantDestination.newChat.label(l10n),
+                          AppAssistantDestination.search.label(l10n),
+                          AppAssistantDestination.creation.label(l10n),
+                          l10n.ryanAssistantDark,
+                          l10n.ryanAssistantLight,
+                        ])
+                          ActionChip(
+                            label: Text(label),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: _busy
+                                ? null
+                                : () => unawaited(_send(shortcut: label)),
+                          ),
+                      ],
                     ),
                   ),
                 for (final message in _messages)

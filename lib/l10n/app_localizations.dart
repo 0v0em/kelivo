@@ -35257,6 +35257,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete the selected works and their local files? Copies linked in chats will no longer be available.'**
   String get creationDeleteSelectionBody;
+
+  /// Title of the Ryan settings screen for global default models.
+  ///
+  /// In en, this message translates to:
+  /// **'Global models'**
+  String get ryanGlobalModels;
+
+  /// Label for the global default chat model on the Ryan model settings screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Default chat model'**
+  String get ryanGlobalChatModel;
+
+  /// Label for the global model used to generate images in Ryan.
+  ///
+  /// In en, this message translates to:
+  /// **'Image model'**
+  String get ryanGlobalImageModel;
+
+  /// Label for the default model that edits or transforms a reference image.
+  ///
+  /// In en, this message translates to:
+  /// **'Image editing model'**
+  String get creationDefaultImageEdit;
+
+  /// Explains when the image editing model is used and how automatic selection works.
+  ///
+  /// In en, this message translates to:
+  /// **'Used to edit images or create from a reference image. Choose Auto to use a compatible model.'**
+  String get creationDefaultImageEditHelp;
 }
 
 class _AppLocalizationsDelegate

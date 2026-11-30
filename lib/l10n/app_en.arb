@@ -26211,5 +26211,25 @@
   "creationDeleteSelectionBody": "Delete the selected works and their local files? Copies linked in chats will no longer be available.",
   "@creationDeleteSelectionBody": {
     "description": "Confirmation text before deleting artworks selected together in the Ryan gallery."
+  },
+  "ryanGlobalModels": "Global models",
+  "@ryanGlobalModels": {
+    "description": "Title of the Ryan settings screen for global default models."
+  },
+  "ryanGlobalChatModel": "Default chat model",
+  "@ryanGlobalChatModel": {
+    "description": "Label for the global default chat model on the Ryan model settings screen."
+  },
+  "ryanGlobalImageModel": "Image model",
+  "@ryanGlobalImageModel": {
+    "description": "Label for the global model used to generate images in Ryan."
+  },
+  "creationDefaultImageEdit": "Image editing model",
+  "@creationDefaultImageEdit": {
+    "description": "Label for the default model that edits or transforms a reference image."
+  },
+  "creationDefaultImageEditHelp": "Used to edit images or create from a reference image. Choose Auto to use a compatible model.",
+  "@creationDefaultImageEditHelp": {
+    "description": "Explains when the image editing model is used and how automatic selection works."
   }
 }

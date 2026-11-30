@@ -8,6 +8,7 @@ import 'package:Kelivo/core/models/tool_permission_mode.dart';
 import 'package:Kelivo/utils/mcp_structured_image.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
@@ -369,26 +370,34 @@ class ToolHandlerService {
     }
 
     // Local tools
-    final imageModel =
+    final canOfferImageTool =
         conversationId != null &&
-            !_isTemporaryConversation(conversationId) &&
-            supportsTools &&
-            (assistant?.localToolIds.contains(LocalToolNames.generateImage) ??
-                false)
+        !_isTemporaryConversation(conversationId) &&
+        supportsTools &&
+        (assistant?.localToolIds.contains(LocalToolNames.generateImage) ??
+            false);
+    final imageProvider = AppBrand.isVio ? providerKey : null;
+    final generationLimits = canOfferImageTool
         ? resolveDefaultImageModel(
             settings,
-            onlyProvider: AppBrand.isVio ? providerKey : null,
-          )
+            onlyProvider: imageProvider,
+          )?.capabilities.referenceLimits(const {})
+        : null;
+    final editingLimits = canOfferImageTool
+        ? resolveDefaultImageEditModel(
+            settings,
+            onlyProvider: imageProvider,
+          )?.capabilities.referenceLimits(const {})
         : null;
     toolDefs.addAll(
       LocalToolsService.buildToolDefinitions(
         assistant: assistant,
         supportsTools: supportsTools,
-        imageReferenceLimit: imageModel?.capabilities
-            .referenceLimits(const {})
-            .max,
+        imageReferenceLimit: editingLimits == null
+            ? generationLimits?.max
+            : math.max(editingLimits.max, generationLimits?.max ?? 0),
         minimumImageReferences:
-            imageModel?.capabilities.referenceLimits(const {}).min ?? 0,
+            generationLimits?.min ?? (editingLimits == null ? 0 : 1),
       ).where(
         (definition) =>
             (definition['function'] as Map)['name'] !=
