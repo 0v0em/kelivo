@@ -893,6 +893,7 @@ class ComposerDraftStore extends ChangeNotifier {
       images: [...first.images, ...second.images],
       documents: [...first.documents, ...second.documents],
       uiContext: selectedUiContext ?? first.uiContext ?? second.uiContext,
+      creationMode: first.creationMode ?? second.creationMode,
     );
   }
 

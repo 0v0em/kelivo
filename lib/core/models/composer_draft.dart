@@ -15,6 +15,7 @@ class ComposerDraftInput {
     this.images = const [],
     this.documents = const [],
     this.uiContext,
+    this.creationMode,
   });
 
   final String text;
@@ -24,8 +25,13 @@ class ComposerDraftInput {
   final List<DraftImage> images;
   final List<DocumentAttachment> documents;
   final UiContextAttachment? uiContext;
+  final String? creationMode;
   bool get isEmpty =>
-      text.isEmpty && images.isEmpty && documents.isEmpty && uiContext == null;
+      text.isEmpty &&
+      images.isEmpty &&
+      documents.isEmpty &&
+      uiContext == null &&
+      creationMode == null;
   Iterable<String> get paths sync* {
     for (final image in images) {
       yield image.path;
@@ -43,6 +49,7 @@ class ComposerDraftInput {
     List<DocumentAttachment>? documents,
     UiContextAttachment? uiContext,
     bool clearUiContext = false,
+    String? creationMode,
   }) => ComposerDraftInput(
     text: text ?? this.text,
     quotes: quotes ?? this.quotes,
@@ -51,6 +58,7 @@ class ComposerDraftInput {
     images: images ?? this.images,
     documents: documents ?? this.documents,
     uiContext: clearUiContext ? null : uiContext ?? this.uiContext,
+    creationMode: creationMode ?? this.creationMode,
   );
 
   ChatInputData toInput({DraftSubmission? submission}) => ChatInputData(
@@ -82,6 +90,7 @@ class ComposerDraftInput {
         {'path': doc.path, 'fileName': doc.fileName, 'mime': doc.mime},
     ],
     'uiContext': uiContext?.toJson(),
+    if (creationMode != null) 'creationMode': creationMode,
   };
 
   factory ComposerDraftInput.fromJson(Map<String, dynamic> json) =>
@@ -90,6 +99,7 @@ class ComposerDraftInput {
         quotes: QuoteRef.decodeList(json['quotes']),
         selectionBase: json['selectionBase'] as int,
         selectionExtent: json['selectionExtent'] as int,
+        creationMode: json['creationMode'] as String?,
         images: [
           for (final value in json['images'] as List)
             DraftImage.fromJson(Map<String, dynamic>.from(value as Map)),
@@ -115,6 +125,7 @@ class ComposerDraftInput {
       selectionBase == other.selectionBase &&
       selectionExtent == other.selectionExtent &&
       uiContext == other.uiContext &&
+      creationMode == other.creationMode &&
       images.length == other.images.length &&
       Iterable<int>.generate(
         images.length,

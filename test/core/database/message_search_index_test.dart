@@ -6,6 +6,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'package:Kelivo/core/database/chat_database_repository.dart';
 import 'package:Kelivo/core/models/chat_message.dart';
 import 'package:Kelivo/core/models/conversation.dart';
+import 'package:Kelivo/core/models/message_part.dart';
 
 void main() {
   late Directory root;
@@ -103,6 +104,44 @@ void main() {
     expect(plan, contains('SEARCH p USING INTEGER PRIMARY KEY'));
     expect(plan, isNot(contains('SCAN p')));
   });
+
+  test(
+    'article attachments use visible AI replies and skip private chats',
+    () async {
+      await put(
+        [
+          conversation('c1', versionSelections: const {'first': 0}),
+          conversation('private'),
+        ],
+        [
+          message('first', '').copyWith(
+            parts: const [
+              FilePart(uri: 'file:///draft.md', name: 'draft.md'),
+              FilePart(uri: 'file:///image.png', name: 'image.png'),
+            ],
+          ),
+          message('later', '', groupId: 'first', version: 1).copyWith(
+            parts: const [FilePart(uri: 'file:///wrong.md', name: 'wrong.md')],
+          ),
+          message('user', '', role: 'user').copyWith(
+            parts: const [
+              FilePart(uri: 'file:///upload.md', name: 'upload.md'),
+            ],
+          ),
+          message('temporary', '', conversationId: 'private').copyWith(
+            parts: const [
+              FilePart(uri: 'file:///private.md', name: 'private.md'),
+            ],
+          ),
+        ],
+      );
+      final files = await repository.messageSearch.articleAttachments(
+        excludedConversationIds: const {'private'},
+      );
+      expect(files.map((file) => file.name), ['draft.md']);
+      expect(files.single.messageId, 'first');
+    },
+  );
 
   test('words match by prefix and every word must be in one message', () async {
     await put(

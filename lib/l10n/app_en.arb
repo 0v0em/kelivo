@@ -26127,5 +26127,89 @@
   "ryanAttachmentFiles": "Files",
   "@ryanAttachmentFiles": {
     "description": "Button in the Ryan attachment sheet that opens the file picker to attach documents."
+  },
+  "modelErrorDisconnected": "The connection closed before the full reply arrived. Check your network, then retry or ask the model to continue. If it keeps happening on this provider, switch providers.",
+  "@modelErrorDisconnected": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorNetwork": "Ryan could not reach the provider. Check your internet or proxy, then retry. Try another provider if the connection still fails.",
+  "@modelErrorNetwork": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorTimeout": "The provider took too long to respond. Try a shorter request or a faster model, or wait a moment and retry.",
+  "@modelErrorTimeout": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorLogin": "The provider did not authorize this request. Sign in again or check the API key and model access in provider settings.",
+  "@modelErrorLogin": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorQuota": "The provider reports that the balance or usage allowance is exhausted. Check your plan or balance, or use another provider.",
+  "@modelErrorQuota": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorRate": "The provider is limiting how many requests you can make right now. Wait a moment, then retry once. Switch providers if you need to continue now.",
+  "@modelErrorRate": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorServer": "The provider is busy or has a temporary problem. Wait a moment and retry, or switch to a working provider.",
+  "@modelErrorServer": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorUnavailable": "The model or service address is unavailable on this provider. Check the address and model name in provider settings, or choose another model.",
+  "@modelErrorUnavailable": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorContext": "The model cannot read this much at once. Shorten the message, remove large attachments, or continue in a new chat with a short summary.",
+  "@modelErrorContext": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorParameters": "The model did not accept something in this request. Try sending plain text first. If that works, add files or change options one at a time.",
+  "@modelErrorParameters": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorAttachment": "Ryan or the provider could not process the file. Pick it again, try a smaller file, or remove it and send the message again.",
+  "@modelErrorAttachment": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorResponse": "The provider sent a reply Ryan could not read. Check that the service address and API type match. If they do, retry or switch providers.",
+  "@modelErrorResponse": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorRejected": "The provider declined this request. Review the provider’s content rules, revise the prompt or attachments, and try again.",
+  "@modelErrorRejected": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorDownload": "The result may have been generated, but Ryan could not download it. Check the connection and retry the download if available before generating again.",
+  "@modelErrorDownload": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "modelErrorUnknown": "Ryan could not determine why this request failed. Retry once. If it happens again, try another model or check the request log.",
+  "@modelErrorUnknown": {
+    "description": "User-facing model request error in Ryan. Explains the likely cause in plain language and explains what the user can do next."
+  },
+  "ryanAssistantUnderstanding": "Reading your request",
+  "@ryanAssistantUnderstanding": {
+    "description": "A short status shown on Ryan’s floating app assistant while the current request is in progress."
+  },
+  "ryanAssistantConfirming": "Waiting for you to confirm",
+  "@ryanAssistantConfirming": {
+    "description": "A short status shown on Ryan’s floating app assistant while the current request is in progress."
+  },
+  "ryanAssistantWorking": "Applying changes",
+  "@ryanAssistantWorking": {
+    "description": "A short status shown on Ryan’s floating app assistant while the current request is in progress."
+  },
+  "creationFilterArticles": "Articles",
+  "@creationFilterArticles": {
+    "description": "Accessible label for the article filter icon in the Ryan creation gallery. It shows document attachments from AI replies."
+  },
+  "creationWorksPage": "Works",
+  "@creationWorksPage": {
+    "description": "Title of the mobile Ryan gallery page and accessible tooltip for its icon."
+  },
+  "creationDeleteSelectionBody": "Delete the selected works and their local files? Copies linked in chats will no longer be available.",
+  "@creationDeleteSelectionBody": {
+    "description": "Confirmation text before deleting artworks selected together in the Ryan gallery."
   }
 }

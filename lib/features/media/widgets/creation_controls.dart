@@ -1,4 +1,5 @@
 import '../../../l10n/app_localizations.dart';
+import '../../../core/app_brand.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -168,7 +169,7 @@ class _CreationSearchBoxState extends State<CreationSearchBox> {
           controller: widget.controller,
           focusNode: widget.focusNode,
           autofocus: widget.autofocus,
-          placeholder: widget.hint,
+          placeholder: AppBrand.isVio ? null : widget.hint,
           onChanged: widget.onChanged,
           textInputAction: TextInputAction.search,
           style: TextStyle(fontSize: widget.mobile ? 14 : 13),
@@ -187,6 +188,7 @@ class _CreationSearchBoxState extends State<CreationSearchBox> {
             padding: const EdgeInsetsDirectional.only(start: 10),
             child: Icon(
               Lucide.Search,
+              semanticLabel: widget.hint,
               size: 16,
               color: cs.onSurface.withValues(alpha: .48),
             ),
@@ -203,10 +205,12 @@ class CreationMobileBar extends StatelessWidget {
     required this.leading,
     required this.title,
     this.trailing,
+    this.trailingWidth = 44,
     this.searching = false,
   });
   final Widget leading, title;
   final Widget? trailing;
+  final double trailingWidth;
   final bool searching;
   @override
   Widget build(BuildContext context) => Padding(
@@ -215,9 +219,15 @@ class CreationMobileBar extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 52),
       child: Row(
         children: [
-          SizedBox(width: 44, child: leading),
+          SizedBox(
+            width: searching ? 44 : trailingWidth,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: SizedBox(width: 44, child: leading),
+            ),
+          ),
           Expanded(child: searching ? title : Center(child: title)),
-          SizedBox(width: searching ? 6 : 44, child: trailing),
+          SizedBox(width: searching ? 6 : trailingWidth, child: trailing),
         ],
       ),
     ),

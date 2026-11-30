@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:Kelivo/core/database/app_database.dart';
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/database/business_data.dart';
 import 'package:Kelivo/core/database/business_migration_engine.dart';
 import 'package:Kelivo/core/database/business_repository.dart';
@@ -106,6 +107,14 @@ void main() {
       expect(provider.currentAssistant!.systemPrompt, '测试系统提示词');
       final rows = await repository.readEntities(BusinessEntityKind.assistant);
       expect(rows.map((row) => jsonDecode(row.payload)), assistants);
+      expect(provider.defaultAssistant?.id, 'old-default');
+      if (AppBrand.isVio) {
+        final defaultName = assistants.first['name'];
+        expect(
+          provider.defaultAssistant?.name,
+          defaultName == '默认助手' ? AppBrand.name : defaultName,
+        );
+      }
       await expectHistoryRetained(database);
 
       // Reproduce the reported follow-up actions: select a model, add another

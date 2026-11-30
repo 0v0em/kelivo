@@ -118,39 +118,41 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
           padding: const EdgeInsets.symmetric(horizontal: 0),
           child: SectionCard(
             children: [
-              // Temperature
-              _iosNavRow(
-                context,
-                icon: Lucide.Thermometer,
-                label: 'Temperature',
-                detailText: a.temperature != null
-                    ? a.temperature!.toStringAsFixed(2)
-                    : l10n.assistantEditParameterDisabled,
-                onTap: () => _showTemperatureSheet(context, a),
-              ),
-              _iosDivider(context),
-              // Top P
-              _iosNavRow(
-                context,
-                icon: Lucide.Wand2,
-                label: 'Top P',
-                detailText: a.topP != null
-                    ? a.topP!.toStringAsFixed(2)
-                    : l10n.assistantEditParameterDisabled,
-                onTap: () => _showTopPSheet(context, a),
-              ),
-              _iosDivider(context),
-              // Context messages
-              _iosNavRow(
-                context,
-                icon: Lucide.MessagesSquare,
-                label: l10n.assistantEditContextMessagesTitle,
-                detailText: a.limitContextMessages
-                    ? a.contextMessageSize.toString()
-                    : l10n.assistantEditParameterDisabled2,
-                onTap: () => _showContextMessagesSheet(context, a),
-              ),
-              _iosDivider(context),
+              if (!AppBrand.isVio) ...[
+                // Temperature
+                _iosNavRow(
+                  context,
+                  icon: Lucide.Thermometer,
+                  label: 'Temperature',
+                  detailText: a.temperature != null
+                      ? a.temperature!.toStringAsFixed(2)
+                      : l10n.assistantEditParameterDisabled,
+                  onTap: () => _showTemperatureSheet(context, a),
+                ),
+                _iosDivider(context),
+                // Top P
+                _iosNavRow(
+                  context,
+                  icon: Lucide.Wand2,
+                  label: 'Top P',
+                  detailText: a.topP != null
+                      ? a.topP!.toStringAsFixed(2)
+                      : l10n.assistantEditParameterDisabled,
+                  onTap: () => _showTopPSheet(context, a),
+                ),
+                _iosDivider(context),
+                // Context messages
+                _iosNavRow(
+                  context,
+                  icon: Lucide.MessagesSquare,
+                  label: l10n.assistantEditContextMessagesTitle,
+                  detailText: a.limitContextMessages
+                      ? a.contextMessageSize.toString()
+                      : l10n.assistantEditParameterDisabled2,
+                  onTap: () => _showContextMessagesSheet(context, a),
+                ),
+                _iosDivider(context),
+              ],
               // Thinking / reasoning default
               _iosNavRow(
                 context,
@@ -175,50 +177,53 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
                   );
                 },
               ),
-              _iosDivider(context),
-              // Max tokens
-              _iosNavRow(
-                context,
-                icon: Lucide.Hash,
-                label: l10n.assistantEditMaxTokensTitle,
-                detailText:
-                    a.maxTokens?.toString() ?? l10n.assistantEditMaxTokensHint,
-                onTap: () => _showMaxTokensSheet(context, a),
-              ),
-              _iosDivider(context),
-              AssistantDefaultWorkspaceRow(assistantId: widget.assistantId),
-              _iosDivider(context),
-              // Use assistant avatar
-              _iosSwitchRow(
-                context,
-                icon: Lucide.User,
-                label: l10n.assistantEditUseAssistantAvatarTitle,
-                value: a.useAssistantAvatar,
-                onChanged: (v) => context
-                    .read<AssistantProvider>()
-                    .updateAssistant(a.copyWith(useAssistantAvatar: v)),
-              ),
-              _iosDivider(context),
-              _iosSwitchRow(
-                context,
-                icon: Lucide.CaseSensitive,
-                label: l10n.assistantEditUseAssistantNameTitle,
-                value: a.useAssistantName,
-                onChanged: (v) => context
-                    .read<AssistantProvider>()
-                    .updateAssistant(a.copyWith(useAssistantName: v)),
-              ),
-              _iosDivider(context),
-              // Stream output
-              _iosSwitchRow(
-                context,
-                icon: Lucide.Zap,
-                label: l10n.assistantEditStreamOutputTitle,
-                value: a.streamOutput,
-                onChanged: (v) => context
-                    .read<AssistantProvider>()
-                    .updateAssistant(a.copyWith(streamOutput: v)),
-              ),
+              if (!AppBrand.isVio) ...[
+                _iosDivider(context),
+                // Max tokens
+                _iosNavRow(
+                  context,
+                  icon: Lucide.Hash,
+                  label: l10n.assistantEditMaxTokensTitle,
+                  detailText:
+                      a.maxTokens?.toString() ??
+                      l10n.assistantEditMaxTokensHint,
+                  onTap: () => _showMaxTokensSheet(context, a),
+                ),
+                _iosDivider(context),
+                AssistantDefaultWorkspaceRow(assistantId: widget.assistantId),
+                _iosDivider(context),
+                // Use assistant avatar
+                _iosSwitchRow(
+                  context,
+                  icon: Lucide.User,
+                  label: l10n.assistantEditUseAssistantAvatarTitle,
+                  value: a.useAssistantAvatar,
+                  onChanged: (v) => context
+                      .read<AssistantProvider>()
+                      .updateAssistant(a.copyWith(useAssistantAvatar: v)),
+                ),
+                _iosDivider(context),
+                _iosSwitchRow(
+                  context,
+                  icon: Lucide.CaseSensitive,
+                  label: l10n.assistantEditUseAssistantNameTitle,
+                  value: a.useAssistantName,
+                  onChanged: (v) => context
+                      .read<AssistantProvider>()
+                      .updateAssistant(a.copyWith(useAssistantName: v)),
+                ),
+                _iosDivider(context),
+                // Stream output
+                _iosSwitchRow(
+                  context,
+                  icon: Lucide.Zap,
+                  label: l10n.assistantEditStreamOutputTitle,
+                  value: a.streamOutput,
+                  onChanged: (v) => context
+                      .read<AssistantProvider>()
+                      .updateAssistant(a.copyWith(streamOutput: v)),
+                ),
+              ],
             ],
           ),
         ),
@@ -354,131 +359,134 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        if (!AppBrand.isVio) ...[
+          const SizedBox(height: 16),
 
-        // Chat background (separate iOS card)
-        SectionCard(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Lucide.Image, size: 18, color: cs.onSurface),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l10n.assistantEditChatBackgroundTitle,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: AppFontWeights.semibold,
+          // Chat background (separate iOS card)
+          SectionCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Lucide.Image, size: 18, color: cs.onSurface),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.assistantEditChatBackgroundTitle,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: AppFontWeights.semibold,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              AssistantGradientSettings(assistant: a),
-              if (!a.useGradientBackground) ...[
-                const SizedBox(height: 6),
-                Text(
-                  l10n.assistantEditChatBackgroundDescription,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: cs.onSurface.withValues(alpha: 0.7),
-                  ),
+                  ],
                 ),
                 const SizedBox(height: 8),
-                if ((a.background ?? '').isEmpty) ...[
-                  // Single button when no background (full width)
-                  _TactileRow(
-                    onTap: () => _pickBackground(context, a),
-                    pressedScale: 0.98,
-                    builder: (pressed) {
-                      final bg = context.appColors.surfaceFill;
-                      final overlay = cs.onSurface.withValues(
-                        alpha: isDark ? 0.06 : 0.05,
-                      );
-                      final pressedBg = Color.alphaBlend(overlay, bg);
-                      final iconColor = cs.onSurface.withValues(alpha: 0.75);
-                      final textColor = cs.onSurface.withValues(alpha: 0.9);
-                      return AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        curve: Curves.easeOutCubic,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: pressed ? pressedBg : bg,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: cs.outlineVariant.withValues(alpha: 0.35),
+                AssistantGradientSettings(assistant: a),
+                if (!a.useGradientBackground) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.assistantEditChatBackgroundDescription,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: cs.onSurface.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if ((a.background ?? '').isEmpty) ...[
+                    // Single button when no background (full width)
+                    _TactileRow(
+                      onTap: () => _pickBackground(context, a),
+                      pressedScale: 0.98,
+                      builder: (pressed) {
+                        final bg = context.appColors.surfaceFill;
+                        final overlay = cs.onSurface.withValues(
+                          alpha: isDark ? 0.06 : 0.05,
+                        );
+                        final pressedBg = Color.alphaBlend(overlay, bg);
+                        final iconColor = cs.onSurface.withValues(alpha: 0.75);
+                        final textColor = cs.onSurface.withValues(alpha: 0.9);
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: pressed ? pressedBg : bg,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: cs.outlineVariant.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  left: 2.0,
+                                ), // Material icon spacing
+                                child: Icon(
+                                  Icons.image,
+                                  size: 18,
+                                  color: iconColor,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                l10n.assistantEditChooseImageButton,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: AppFontWeights.semibold,
+                                  color: textColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ] else ...[
+                    // Two buttons when background exists
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _IosButton(
+                            label: l10n.assistantEditChooseImageButton,
+                            icon: Icons.image,
+                            onTap: () => _pickBackground(context, a),
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                left: 2.0,
-                              ), // Material icon spacing
-                              child: Icon(
-                                Icons.image,
-                                size: 18,
-                                color: iconColor,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              l10n.assistantEditChooseImageButton,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: AppFontWeights.semibold,
-                                color: textColor,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _IosButton(
+                            label: l10n.assistantEditClearButton,
+                            icon: Lucide.X,
+                            onTap: () => context
+                                .read<AssistantProvider>()
+                                .updateAssistant(
+                                  a.copyWith(clearBackground: true),
+                                ),
+                          ),
                         ),
-                      );
-                    },
-                  ),
-                ] else ...[
-                  // Two buttons when background exists
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _IosButton(
-                          label: l10n.assistantEditChooseImageButton,
-                          icon: Icons.image,
-                          onTap: () => _pickBackground(context, a),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _IosButton(
-                          label: l10n.assistantEditClearButton,
-                          icon: Lucide.X,
-                          onTap: () =>
-                              context.read<AssistantProvider>().updateAssistant(
-                                a.copyWith(clearBackground: true),
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                if ((a.background ?? '').isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: _BackgroundPreview(path: a.background!),
-                  ),
+                      ],
+                    ),
+                  ],
+                  if ((a.background ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: _BackgroundPreview(path: a.background!),
+                    ),
+                  ],
                 ],
               ],
-            ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

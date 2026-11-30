@@ -201,6 +201,7 @@ class _HomePageState extends State<HomePage>
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   HomeSurface _surface = HomeSurface.chat;
+  bool? _appAssistantExpanded;
   StreamSubscription<ChatNavigationAction>? _navigationSub;
   OpenCreationArtwork? _artworkRequest;
   int _chatNavigationSerial = 0;
@@ -1176,21 +1177,7 @@ class _HomePageState extends State<HomePage>
   void _openAppAssistant() {
     _controller.dismissKeyboard();
     if (!_drawerController.isClosed) unawaited(_drawerController.close());
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => AppAssistantPage(
-          conversationId: _controller.currentConversation?.id,
-          onSelectModel: () {
-            unawaited(showModelSelectSheet(context, controller: _controller));
-          },
-          onConversationDeleted: (id) async {
-            if (mounted && _controller.currentConversation?.id == id) {
-              await _controller.createNewConversationAnimated();
-            }
-          },
-        ),
-      ),
-    );
+    setState(() => _appAssistantExpanded = true);
   }
 
   Widget _buildMobileLayout(
@@ -1259,10 +1246,14 @@ class _HomePageState extends State<HomePage>
         !_controller.isLoadingWindow &&
         _controller.messages.isEmpty;
     final creationAvailable = context.read<MediaCreationController?>() != null;
+    final showAssistant = !creation && !_find.opened && !_controller.selecting;
     return PopScope(
-      canPop: !creation,
+      canPop: !creation && !(showAssistant && _appAssistantExpanded == true),
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && creation && _drawerController.isClosed) {
+        if (didPop || !_drawerController.isClosed) return;
+        if (showAssistant && _appAssistantExpanded == true) {
+          setState(() => _appAssistantExpanded = false);
+        } else if (creation) {
           _openChatSurface();
         }
       },
@@ -1295,7 +1286,9 @@ class _HomePageState extends State<HomePage>
         onNewConversation: () async {
           await _controller.createNewConversationAnimated();
         },
-        onOpenMiniMap: _openMiniMap,
+        onOpenConversationNavigation: AppBrand.isVio
+            ? _openConversationFind
+            : _openMiniMap,
         onCreateNewConversation: () async {
           _openChatSurface();
           await _controller.createNewConversationAnimated();
@@ -1337,17 +1330,31 @@ class _HomePageState extends State<HomePage>
                 onInvertSelection: _controller.invertSelection,
               )
             : null,
-        body: creation
-            ? MediaCreationPage(
-                onOpenDrawer: () => _drawerController.open(),
-                artworkRequest: _artworkRequest,
-                onArtworkOpened: () => setState(() => _artworkRequest = null),
-              )
-            : _chatFindShortcuts(
-                _wrapWithDropTarget(
-                  _buildMobileBody(context, welcome: welcome),
+        body: AppAssistantOverlay(
+          topInset: _chatTopOverlayInset(context),
+          visible: showAssistant,
+          conversationId: _controller.currentConversation?.id,
+          expanded: _appAssistantExpanded,
+          onToggle: () => setState(() {
+            _appAssistantExpanded = _appAssistantExpanded != true;
+          }),
+          onConversationDeleted: (id) async {
+            if (mounted && _controller.currentConversation?.id == id) {
+              await _controller.createNewConversationAnimated();
+            }
+          },
+          child: creation
+              ? MediaCreationPage(
+                  onOpenDrawer: () => _drawerController.open(),
+                  artworkRequest: _artworkRequest,
+                  onArtworkOpened: () => setState(() => _artworkRequest = null),
+                )
+              : _chatFindShortcuts(
+                  _wrapWithDropTarget(
+                    _buildMobileBody(context, welcome: welcome),
+                  ),
                 ),
-              ),
+        ),
       ),
     );
   }

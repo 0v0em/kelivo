@@ -1,4 +1,5 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/app_brand.dart';
 import '../../settings/pages/settings_page.dart';
 import '../../../core/models/usage_event.dart';
 import '../../../core/providers/external_backup_auto_provider.dart';
@@ -74,6 +75,7 @@ class SideDrawer extends StatefulWidget {
     this.onSelectConversation,
     this.onNewConversation,
     this.onOpenCreation,
+    this.onOpenAppAssistant,
     this.onReturnToChat,
     this.creationSelected = false,
     this.closePickerTicker,
@@ -93,6 +95,7 @@ class SideDrawer extends StatefulWidget {
   onSelectConversation;
   final FutureOr<void> Function({bool closeDrawer})? onNewConversation;
   final VoidCallback? onOpenCreation;
+  final VoidCallback? onOpenAppAssistant;
   final VoidCallback? onReturnToChat;
   final bool creationSelected;
   final ValueNotifier<int>? closePickerTicker;
@@ -1547,7 +1550,9 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
       ),
       child: selectionActions ?? (_isDesktop ? userBar : null),
     );
+    final useRyanDrawer = !_isDesktop && widget.onReturnToChat != null;
     final drawerBody = SafeArea(
+      bottom: !useRyanDrawer,
       child: _isDesktop
           ? Column(
               children: [
@@ -1573,13 +1578,14 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                 footer,
               ],
             )
-          : widget.onReturnToChat != null
+          : useRyanDrawer
           ? _buildRyanDrawer(
               chats: list,
               selectionHeader: search,
               selectionFooter: footer,
               backupBanner: banner,
-              assistant: ap.assistants.length > 1 ? assistant : null,
+              defaultAssistant: ap.defaultAssistant,
+              canSwitchAssistant: ap.assistants.length > 1,
               loadingAssistantIds: loadingAssistantIds,
             )
           : MobileSidebarLayout(
@@ -1687,7 +1693,8 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
     required Widget selectionHeader,
     required Widget selectionFooter,
     required Widget backupBanner,
-    required Widget? assistant,
+    required Assistant? defaultAssistant,
+    required bool canSwitchAssistant,
     required Set<String> loadingAssistantIds,
   }) {
     final l10n = AppLocalizations.of(context)!;
@@ -1725,30 +1732,41 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
               child: Column(
                 children: [
                   backupBanner,
-                  if (widget.creationSelected)
-                    entry(
-                      LucideIcons.arrowLeft400,
-                      l10n.ryanReturnToChat,
-                      widget.onReturnToChat,
-                    )
-                  else if (widget.onOpenCreation != null)
-                    entry(
-                      LucideIcons.sparkles400,
-                      l10n.ryanCreationWorkbench,
-                      widget.onOpenCreation,
-                    ),
-                  if (assistant != null)
-                    _MobileAssistantBlock(
-                      header: assistant,
-                      belowList: false,
-                      expanded: _assistantsExpanded,
-                      list: Builder(
-                        builder: (context) => _buildAssistantsList(
-                          context,
-                          loadingAssistantIds: loadingAssistantIds,
-                          inlineMode: true,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: entry(
+                          LucideIcons.settings400,
+                          defaultAssistant?.name ?? AppBrand.name,
+                          defaultAssistant == null
+                              ? null
+                              : () =>
+                                    _openAssistantSettings(defaultAssistant.id),
                         ),
                       ),
+                      if (widget.onOpenAppAssistant != null)
+                        IosIconButton(
+                          icon: LucideIcons.botMessageSquare400,
+                          minSize: 44,
+                          tooltip: l10n.ryanAppAssistant,
+                          onTap: widget.onOpenAppAssistant,
+                        ),
+                      if (canSwitchAssistant)
+                        IosIconButton(
+                          icon: _assistantsExpanded
+                              ? LucideIcons.chevronUp400
+                              : LucideIcons.chevronDown400,
+                          minSize: 44,
+                          tooltip: l10n.sideDrawerChooseAssistantTitle,
+                          onTap: _toggleAssistantPicker,
+                        ),
+                    ],
+                  ),
+                  if (canSwitchAssistant && _assistantsExpanded)
+                    _buildAssistantsList(
+                      context,
+                      loadingAssistantIds: loadingAssistantIds,
+                      inlineMode: true,
                     ),
                 ],
               ),
@@ -1767,6 +1785,19 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                     ),
                   ),
                 ),
+                if (widget.creationSelected || widget.onOpenCreation != null)
+                  IosIconButton(
+                    onTap: widget.creationSelected
+                        ? widget.onReturnToChat
+                        : widget.onOpenCreation,
+                    icon: widget.creationSelected
+                        ? LucideIcons.arrowLeft400
+                        : LucideIcons.sparkles400,
+                    minSize: 44,
+                    tooltip: widget.creationSelected
+                        ? l10n.ryanReturnToChat
+                        : l10n.ryanCreationWorkbench,
+                  ),
                 IosIconButton(
                   icon: LucideIcons.history400,
                   minSize: 44,
@@ -1777,38 +1808,45 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
             ),
           ),
         Expanded(flex: 3, child: chats),
-        if (_selectionMode)
-          selectionFooter
-        else
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-            child: Row(
-              children: [
-                FilledButton.tonalIcon(
-                  onPressed: widget.onNewConversation == null
-                      ? null
-                      : () => widget.onNewConversation?.call(closeDrawer: true),
-                  icon: const Icon(LucideIcons.squarePen400, size: 19),
-                  label: Text(l10n.ryanDrawerNewChat),
-                ),
-                const Spacer(),
-                IosIconButton(
-                  icon: LucideIcons.search400,
-                  minSize: 44,
-                  tooltip: l10n.conversationSearchHint,
-                  onTap: _openSearch,
-                ),
-                IosIconButton(
-                  icon: LucideIcons.settings400,
-                  minSize: 44,
-                  tooltip: l10n.ryanAssistantSettings,
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute(builder: (_) => const SettingsPage()),
+        SafeArea(
+          top: false,
+          minimum: const EdgeInsets.only(bottom: 4),
+          child: _selectionMode
+              ? selectionFooter
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Row(
+                    children: [
+                      FilledButton.tonalIcon(
+                        onPressed: widget.onNewConversation == null
+                            ? null
+                            : () => widget.onNewConversation?.call(
+                                closeDrawer: true,
+                              ),
+                        icon: const Icon(LucideIcons.squarePen400, size: 19),
+                        label: Text(l10n.ryanDrawerNewChat),
+                      ),
+                      const Spacer(),
+                      IosIconButton(
+                        icon: LucideIcons.search400,
+                        minSize: 44,
+                        tooltip: l10n.conversationSearchHint,
+                        onTap: _openSearch,
+                      ),
+                      IosIconButton(
+                        icon: LucideIcons.settings400,
+                        minSize: 44,
+                        tooltip: l10n.ryanAssistantSettings,
+                        onTap: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => const SettingsPage(),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
+        ),
       ],
     );
   }

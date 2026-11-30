@@ -35,6 +35,13 @@ final class MessageSearchSnippet {
   final String text;
 }
 
+typedef ChatArticleAttachment = ({
+  String name,
+  String conversationId,
+  String conversationTitle,
+  String messageId,
+});
+
 /// Full-text index over message text parts.
 ///
 /// The index is derived and disposable. Triggers only queue changed parts;
@@ -254,6 +261,47 @@ final class MessageSearchIndex {
         THEN s.version END,
       MAX(${_groupVersion('MAX(v.version)')}))
   ''';
+
+  Future<List<ChatArticleAttachment>> articleAttachments({
+    required Set<String> excludedConversationIds,
+  }) async {
+    final rows = await _db
+        .customSelect(
+          '''
+WITH selections AS MATERIALIZED (
+  SELECT c.id AS conversation_id, j.key AS group_id, CAST(j.value AS INTEGER) AS version
+  FROM conversation_rows c, json_each(c.version_selections_json) j
+)
+SELECT DISTINCT m.id AS message_id, c.id AS conversation_id, c.title,
+  CASE WHEN json_valid(p.payload) THEN p.payload ->> 'name' END AS name
+FROM message_part_rows p
+JOIN message_rows m ON m.id = p.revision_id
+JOIN conversation_rows c ON c.id = m.conversation_id
+LEFT JOIN selections s ON s.conversation_id = c.id AND s.group_id = $_group
+WHERE p.kind = 'file' AND m.role = 'assistant' AND m.is_streaming = 0
+  AND c.id NOT IN (SELECT value FROM json_each(?))
+  AND coalesce(CASE WHEN json_valid(p.payload) THEN p.payload ->> 'unavailable' END, 0) = 0
+  AND (lower(name) LIKE '%.md' OR lower(name) LIKE '%.markdown'
+    OR lower(name) LIKE '%.txt' OR lower(name) LIKE '%.pdf'
+    OR lower(name) LIKE '%.docx' OR lower(name) LIKE '%.rtf')
+  AND $_visibleRevisionSql
+ORDER BY m.timestamp DESC, m.id DESC, name
+''',
+          variables: [
+            Variable<String>(jsonEncode(excludedConversationIds.toList())),
+          ],
+        )
+        .get();
+    return [
+      for (final row in rows)
+        (
+          name: row.read<String>('name'),
+          conversationId: row.read<String>('conversation_id'),
+          conversationTitle: row.read<String>('title'),
+          messageId: row.read<String>('message_id'),
+        ),
+    ];
+  }
 
   static String _searchSql({required bool scoped}) =>
       '''

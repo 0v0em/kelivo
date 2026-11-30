@@ -20284,4 +20284,83 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ryanAttachmentFiles => 'Dosyalar';
+
+  @override
+  String get modelErrorDisconnected =>
+      'Yanıt tamamlanmadan bağlantı kesildi. Ağınızı kontrol edip tekrar deneyin veya yanıtın devamını isteyin. Tekrarlanırsa sağlayıcıyı değiştirin.';
+
+  @override
+  String get modelErrorNetwork =>
+      'Ryan sağlayıcıya bağlanamadı. Ağınızı veya proxy ayarını kontrol edip yeniden deneyin. Sorun sürerse sağlayıcıyı değiştirin.';
+
+  @override
+  String get modelErrorTimeout =>
+      'Sağlayıcı çok geç yanıt verdi. İsteği kısaltın, daha hızlı bir model seçin veya biraz sonra tekrar deneyin.';
+
+  @override
+  String get modelErrorLogin =>
+      'Sağlayıcı bu isteğe izin vermedi. Tekrar oturum açın veya sağlayıcı ayarlarında API anahtarını ve model erişimini kontrol edin.';
+
+  @override
+  String get modelErrorQuota =>
+      'Sağlayıcı bakiye veya kotanın tükendiğini bildirdi. Planınızı ve bakiyenizi kontrol edin ya da başka bir sağlayıcı seçin.';
+
+  @override
+  String get modelErrorRate =>
+      'Sağlayıcı istek sayısını geçici olarak sınırlıyor. Biraz bekleyip bir kez daha deneyin veya sağlayıcıyı değiştirin.';
+
+  @override
+  String get modelErrorServer =>
+      'Sağlayıcı yoğun veya geçici bir sorun yaşıyor. Biraz bekleyip tekrar deneyin ya da başka bir sağlayıcıya geçin.';
+
+  @override
+  String get modelErrorUnavailable =>
+      'Bu sağlayıcıda model veya hizmet adresi bulunamadı. Ayarlarda adresi ve model adını kontrol edin ya da başka bir model seçin.';
+
+  @override
+  String get modelErrorContext =>
+      'Model bu kadar içeriği tek seferde işleyemiyor. Mesajı kısaltın, büyük ekleri kaldırın ya da kısa bir özetle yeni sohbet açın.';
+
+  @override
+  String get modelErrorParameters =>
+      'Model isteğin bir bölümünü kabul etmedi. Önce yalnızca metin gönderin. Çalışırsa ekleri veya seçenekleri birer birer ekleyin.';
+
+  @override
+  String get modelErrorAttachment =>
+      'Ryan veya sağlayıcı dosyayı işleyemedi. Dosyayı yeniden seçin, daha küçük bir dosya kullanın ya da eki kaldırıp tekrar gönderin.';
+
+  @override
+  String get modelErrorResponse =>
+      'Ryan sağlayıcının yanıtını okuyamadı. Hizmet adresiyle API türünün eşleştiğini kontrol edin, ardından tekrar deneyin veya sağlayıcıyı değiştirin.';
+
+  @override
+  String get modelErrorRejected =>
+      'Sağlayıcı isteği reddetti. İçerik kurallarını kontrol edin, metni veya ekleri düzenleyip yeniden deneyin.';
+
+  @override
+  String get modelErrorDownload =>
+      'Sonuç üretilmiş olabilir ancak Ryan indiremedi. Bağlantıyı kontrol edin, tekrar üretmeden önce indirmeyi yeniden deneyin.';
+
+  @override
+  String get modelErrorUnknown =>
+      'Ryan hatanın nedenini belirleyemedi. Bir kez daha deneyin. Sorun tekrarlanırsa modeli değiştirin veya istek günlüğüne bakın.';
+
+  @override
+  String get ryanAssistantUnderstanding => 'İstek okunuyor';
+
+  @override
+  String get ryanAssistantConfirming => 'Onay bekleniyor';
+
+  @override
+  String get ryanAssistantWorking => 'Değişiklikler uygulanıyor';
+
+  @override
+  String get creationFilterArticles => 'Makaleler';
+
+  @override
+  String get creationWorksPage => 'Eserler';
+
+  @override
+  String get creationDeleteSelectionBody =>
+      'Seçilen eserler ve yerel dosyaları silinsin mi? Sohbetlerdeki bağlantılardan da artık açılamazlar.';
 }

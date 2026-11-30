@@ -46,7 +46,7 @@ class HomeMobileScaffold extends StatelessWidget {
     required this.onDismissKeyboard,
     required this.onSelectConversation,
     required this.onNewConversation,
-    required this.onOpenMiniMap,
+    required this.onOpenConversationNavigation,
     required this.onCreateNewConversation,
     required this.onToggleTemporaryConversation,
     required this.onSelectModel,
@@ -75,7 +75,7 @@ class HomeMobileScaffold extends StatelessWidget {
   final VoidCallback onDismissKeyboard;
   final void Function(String id) onSelectConversation;
   final VoidCallback onNewConversation;
-  final VoidCallback onOpenMiniMap;
+  final VoidCallback onOpenConversationNavigation;
   final Future<void> Function() onCreateNewConversation;
   final Future<void> Function() onToggleTemporaryConversation;
   final VoidCallback onSelectModel;
@@ -112,6 +112,7 @@ class HomeMobileScaffold extends StatelessWidget {
         onReturnToChat: onReturnToChat,
         assistantName: _getAssistantName(context),
         onOpenCreation: onOpenCreation,
+        onOpenAppAssistant: onOpenAppAssistant,
         creationSelected: creationSelected,
         closePickerTicker: assistantPickerCloseTick,
         loadingConversationIds: loadingConversationIds,
@@ -162,6 +163,8 @@ class HomeMobileScaffold extends StatelessWidget {
     final useNewAssistantAvatarUx = context
         .watch<SettingsProvider>()
         .useNewAssistantAvatarUx;
+    final temporarySelected =
+        canToggleTemporaryConversation && temporaryConversationEnabled;
     final conversationTitle = welcome
         ? Text(
             AppBrand.name,
@@ -249,26 +252,21 @@ class HomeMobileScaffold extends StatelessWidget {
         ],
       ),
       actions: [
-        if (!welcome)
+        if (AppBrand.isVio || !welcome)
           IosIconButton(
             size: 20,
             minSize: 44,
-            onTap: onOpenMiniMap,
-            tooltip: l10n.miniMapTooltip,
-            icon: AppBrand.isVio ? LucideIcons.map400 : LucideIcons.map600,
-          ),
-        if (onOpenAppAssistant != null)
-          IosIconButton(
-            icon: LucideIcons.botMessageSquare400,
-            size: 21,
-            minSize: 44,
-            tooltip: l10n.ryanAppAssistant,
-            onTap: onOpenAppAssistant,
+            onTap: welcome ? null : onOpenConversationNavigation,
+            enabled: !welcome,
+            tooltip: AppBrand.isVio
+                ? l10n.conversationFindOpenTooltip
+                : l10n.miniMapTooltip,
+            icon: AppBrand.isVio ? LucideIcons.search400 : LucideIcons.map600,
           ),
         DecoratedBox(
           decoration: BoxDecoration(
             color: AppBrand.isVio
-                ? temporaryConversationEnabled
+                ? temporarySelected
                       ? cs.secondaryContainer
                       : cs.surface
                 : cs.primaryContainer,
@@ -290,11 +288,7 @@ class HomeMobileScaffold extends StatelessWidget {
                 ? l10n.temporaryChatToggleTooltip
                 : l10n.titleForLocale,
             icon: AppBrand.isVio
-                ? temporaryConversationEnabled
-                      ? LucideIcons.hatGlasses400
-                      : canToggleTemporaryConversation
-                      ? LucideIcons.messageCircleDashed400
-                      : LucideIcons.messageCirclePlus400
+                ? LucideIcons.plus400
                 : canToggleTemporaryConversation &&
                       !temporaryConversationEnabled
                 ? LucideIcons.messageCircleDashed600
@@ -325,18 +319,6 @@ class HomeMobileScaffold extends StatelessWidget {
   ) {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
-    if (AppBrand.isVio) {
-      return AnimatedTextSwap(
-        text: modelDisplay == null
-            ? l10n.ryanNoActiveModel
-            : providerName == null
-            ? modelDisplay
-            : '$modelDisplay ($providerName)',
-        style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      );
-    }
     return Tooltip(
       message: l10n.chatInputBarSelectModelTooltip,
       child: Semantics(
@@ -352,16 +334,18 @@ class HomeMobileScaffold extends StatelessWidget {
                 Flexible(
                   child: AnimatedTextSwap(
                     text: modelDisplay == null
-                        ? l10n.chatInputBarSelectModelTooltip
+                        ? AppBrand.isVio
+                              ? l10n.ryanNoActiveModel
+                              : l10n.chatInputBarSelectModelTooltip
                         : providerName == null
                         ? modelDisplay
                         : '$modelDisplay ($providerName)',
                     style: TextStyle(
                       fontSize: 12,
-                      color: modelDisplay == null
+                      color: !AppBrand.isVio && modelDisplay == null
                           ? cs.primary
                           : cs.onSurfaceVariant,
-                      fontWeight: AppFontWeights.medium,
+                      fontWeight: AppBrand.isVio ? null : AppFontWeights.medium,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -369,7 +353,9 @@ class HomeMobileScaffold extends StatelessWidget {
                 ),
                 const SizedBox(width: 3),
                 Icon(
-                  LucideIcons.chevronDown600,
+                  AppBrand.isVio
+                      ? LucideIcons.chevronDown400
+                      : LucideIcons.chevronDown600,
                   size: 13,
                   color: cs.onSurfaceVariant,
                 ),

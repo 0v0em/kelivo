@@ -110,6 +110,7 @@ void main() {
               showUserAvatar: false,
               onCopy: () => copied++,
               onEdit: () => edited++,
+              onMore: () {},
             ),
           ),
         ),
@@ -121,6 +122,8 @@ void main() {
       final bubble = find.byKey(
         const ValueKey('user-message-text-bubble:user-edit-popup'),
       );
+      final rowRight = tester.getTopRight(find.byType(ChatMessageWidget)).dx;
+      expect(tester.getTopRight(bubble).dx, rowRight - 16);
 
       await tester.longPress(bubble);
       await tester.pumpAndSettle();

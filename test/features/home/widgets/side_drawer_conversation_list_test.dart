@@ -19,7 +19,9 @@ import 'package:Kelivo/features/search/controllers/conversation_search_controlle
 import 'package:Kelivo/features/search/pages/conversation_search_page.dart';
 import 'package:Kelivo/features/search/widgets/conversation_search_list.dart';
 import 'package:Kelivo/features/home/widgets/conversation_title_builder.dart';
+import 'package:Kelivo/features/home/widgets/mobile_chat_welcome.dart';
 import 'package:Kelivo/features/home/pages/home_mobile_layout.dart';
+import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/shared/animations/status_animation.dart';
 import 'package:Kelivo/shared/animations/widgets.dart';
 import 'package:Kelivo/shared/widgets/interactive_drawer.dart';
@@ -32,6 +34,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:provider/provider.dart';
@@ -190,6 +193,9 @@ void main() {
     bool creationSelected = false,
     ValueListenable<ChatCreationDraft>? creationDraft,
     ModelDisplayInfo? Function(ChatCreationDraft)? previewModel,
+    ValueNotifier<bool>? temporaryMode,
+    VoidCallback? onSelectModel,
+    VoidCallback? onOpenConversationNavigation,
     SettingsProvider? settingsProvider,
     FutureOr<void> Function(String id, {bool closeDrawer})?
     onSelectConversation,
@@ -209,7 +215,11 @@ void main() {
     final scaffoldKey = GlobalKey<ScaffoldState>();
     final closeTick = ValueNotifier(0);
     addTearDown(closeTick.dispose);
-    Widget materialFor(Locale currentLocale, Set<String> loadingIds) {
+    Widget materialFor(
+      Locale currentLocale,
+      Set<String> loadingIds, {
+      bool temporary = false,
+    }) {
       return MaterialApp(
         locale: currentLocale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -233,14 +243,24 @@ void main() {
                   onDismissKeyboard: () {},
                   onSelectConversation: (id) => onSelectConversation?.call(id),
                   onNewConversation: () {},
-                  onOpenMiniMap: () {},
+                  onOpenConversationNavigation:
+                      onOpenConversationNavigation ?? () {},
                   onCreateNewConversation: () async {},
-                  onToggleTemporaryConversation: () async {},
-                  onSelectModel: () {},
-                  canToggleTemporaryConversation: false,
-                  temporaryConversationEnabled: false,
+                  onToggleTemporaryConversation: () async {
+                    if (temporaryMode != null) temporaryMode.value = !temporary;
+                  },
+                  onSelectModel: onSelectModel ?? () {},
+                  canToggleTemporaryConversation: temporaryMode != null,
+                  temporaryConversationEnabled: temporary,
                   onOpenSearchResult: onOpenSearchResult ?? (_, _, _) async {},
-                  body: const SizedBox.expand(),
+                  welcome: temporaryMode != null,
+                  body: temporaryMode == null
+                      ? const SizedBox.expand()
+                      : MobileChatWelcome(
+                          temporary: temporary,
+                          topInset: kToolbarHeight,
+                          bottomInset: 60,
+                        ),
                 ),
               )
             : Scaffold(
@@ -261,11 +281,18 @@ void main() {
     }
 
     Widget withLoadingIds(Locale currentLocale) {
+      Widget build(Set<String> ids) => temporaryMode == null
+          ? materialFor(currentLocale, ids)
+          : ValueListenableBuilder<bool>(
+              valueListenable: temporaryMode,
+              builder: (_, temporary, _) =>
+                  materialFor(currentLocale, ids, temporary: temporary),
+            );
       return loadingConversationIds == null
-          ? materialFor(currentLocale, const {})
+          ? build(const {})
           : ValueListenableBuilder<Set<String>>(
               valueListenable: loadingConversationIds,
-              builder: (_, ids, __) => materialFor(currentLocale, ids),
+              builder: (_, ids, _) => build(ids),
             );
     }
 
@@ -350,6 +377,15 @@ void main() {
       expect(find.text(labels.ryanDrawerHome), findsNothing);
       expect(find.text(labels.ryanDrawerTools), findsNothing);
       expect(find.text(labels.ryanAppAssistant), findsNothing);
+      final drawerRyan = find.descendant(
+        of: find.byType(SideDrawer),
+        matching: find.text(AppBrand.name),
+      );
+      final workbench = find.byTooltip(labels.ryanCreationWorkbench);
+      expect(
+        tester.getCenter(drawerRyan).dy,
+        lessThan(tester.getCenter(workbench).dy),
+      );
       expect(
         find.descendant(
           of: find.byType(SideDrawer),
@@ -357,12 +393,12 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(find.text(labels.ryanCreationWorkbench));
+      await tester.tap(workbench);
       expect(opened, 1);
 
       await mount(inCreation: true);
-      expect(find.text(labels.ryanCreationWorkbench), findsNothing);
-      await tester.tap(find.text(labels.ryanReturnToChat));
+      expect(workbench, findsNothing);
+      await tester.tap(find.byTooltip(labels.ryanReturnToChat));
       expect(returned, 1);
       await tester.pumpWidget(const SizedBox());
     },
@@ -773,6 +809,8 @@ void main() {
     final service = createService();
     await tester.runAsync(() => service.createConversation(title: 'Open chat'));
     final drawer = InteractiveDrawerController();
+    var modelPicks = 0;
+    var navigationOpened = 0;
     final draft = ValueNotifier<ChatCreationDraft>((
       mode: null,
       referenceCount: 0,
@@ -783,6 +821,8 @@ void main() {
       tester,
       service,
       mobileDrawer: drawer,
+      onSelectModel: () => modelPicks++,
+      onOpenConversationNavigation: () => navigationOpened++,
       creationDraft: draft,
       previewModel: (value) => switch (value.mode) {
         MediaMode.image => const ModelDisplayInfo(
@@ -797,12 +837,23 @@ void main() {
       },
     );
     final l10n = AppLocalizations.of(tester.element(find.byType(AppBar)))!;
-    final select = find.text(l10n.chatInputBarSelectModelTooltip);
+    if (AppBrand.isVio) {
+      expect(find.byTooltip(l10n.miniMapTooltip), findsNothing);
+      await tester.tap(find.byTooltip(l10n.conversationFindOpenTooltip));
+      expect(navigationOpened, 1);
+    }
+    final select = find.text(
+      AppBrand.isVio
+          ? l10n.ryanNoActiveModel
+          : l10n.chatInputBarSelectModelTooltip,
+    );
     expect(select, findsOneWidget);
     draft.value = (mode: MediaMode.image, referenceCount: 0);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('image-model (Photo line)'), findsOneWidget);
+    await tester.tap(find.text('image-model (Photo line)'));
+    expect(modelPicks, 1);
     draft.value = (mode: MediaMode.video, referenceCount: 0);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -812,6 +863,67 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(select, findsOneWidget);
   });
+
+  testWidgets(
+    'Ryan aligns the two welcome states and uses one temporary toggle',
+    (tester) async {
+      final service = createService();
+      final drawer = InteractiveDrawerController();
+      final temporary = ValueNotifier(false);
+      addTearDown(drawer.dispose);
+      addTearDown(temporary.dispose);
+      await pumpDrawer(
+        tester,
+        service,
+        locale: const Locale('zh'),
+        mobileDrawer: drawer,
+        temporaryMode: temporary,
+      );
+
+      final l10n = AppLocalizations.of(tester.element(find.byType(AppBar)))!;
+      final toggle = find.byTooltip(l10n.temporaryChatToggleTooltip);
+      final search = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is IosIconButton && widget.icon == LucideIcons.search400,
+        ),
+      );
+      expect(tester.widget<IosIconButton>(search).enabled, isFalse);
+      final welcome = find.byType(MobileChatWelcome);
+      final ordinaryTitle = find.text(l10n.ryanWelcomeTitle);
+      final ordinaryIcon = find.descendant(
+        of: welcome,
+        matching: find.byType(Image),
+      );
+      final titleCenter = tester.getCenter(ordinaryTitle);
+      final iconCenter = tester.getCenter(ordinaryIcon);
+      final switchCenter = tester.getCenter(toggle);
+      final switchIcon = find.descendant(
+        of: toggle,
+        matching: find.byIcon(LucideIcons.plus400),
+      );
+      expect(switchIcon, findsOneWidget);
+
+      await tester.tap(toggle);
+      await tester.pump();
+      expect(temporary.value, isTrue);
+      expect(switchIcon, findsOneWidget);
+      expect(tester.getCenter(toggle), switchCenter);
+      expect(tester.getCenter(find.text(l10n.temporaryChatTitle)), titleCenter);
+      final temporaryIcon = find.descendant(
+        of: welcome,
+        matching: find.byIcon(Lucide.HatGlasses),
+      );
+      expect(tester.getCenter(temporaryIcon), iconCenter);
+
+      await tester.tap(toggle);
+      await tester.pump();
+      expect(temporary.value, isFalse);
+      expect(tester.getCenter(ordinaryTitle), titleCenter);
+    },
+    skip: !AppBrand.isVio,
+  );
 
   testWidgets('the open chat header rebuilds only for its own title', (
     tester,

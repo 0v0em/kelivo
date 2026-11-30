@@ -19543,4 +19543,83 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ryanAttachmentFiles => '파일';
+
+  @override
+  String get modelErrorDisconnected =>
+      '답변을 받는 중 연결이 끊겼습니다. 네트워크를 확인하고 다시 시도하거나 답변을 이어 달라고 요청하세요. 반복되면 제공업체를 바꾸세요.';
+
+  @override
+  String get modelErrorNetwork =>
+      'Ryan이 제공업체에 연결하지 못했습니다. 네트워크나 프록시를 확인하고 다시 시도하세요. 계속 실패하면 제공업체를 바꾸세요.';
+
+  @override
+  String get modelErrorTimeout =>
+      '제공업체 응답이 너무 오래 걸렸습니다. 요청을 줄이거나 더 빠른 모델을 사용하거나 잠시 후 다시 시도하세요.';
+
+  @override
+  String get modelErrorLogin =>
+      '제공업체에서 이 요청을 승인하지 않았습니다. 다시 로그인하거나 제공업체 설정에서 API 키와 모델 권한을 확인하세요.';
+
+  @override
+  String get modelErrorQuota =>
+      '제공업체에서 잔액 또는 사용 한도가 부족하다고 응답했습니다. 요금제나 잔액을 확인하거나 다른 제공업체를 이용하세요.';
+
+  @override
+  String get modelErrorRate =>
+      '제공업체에서 요청 횟수를 일시적으로 제한하고 있습니다. 잠시 후 한 번 다시 시도하거나 제공업체를 바꾸세요.';
+
+  @override
+  String get modelErrorServer =>
+      '제공업체가 혼잡하거나 일시적인 문제가 발생했습니다. 잠시 후 다시 시도하거나 다른 제공업체를 이용하세요.';
+
+  @override
+  String get modelErrorUnavailable =>
+      '이 제공업체에서 모델이나 서비스 주소를 찾을 수 없습니다. 설정에서 주소와 모델 이름을 확인하거나 다른 모델을 선택하세요.';
+
+  @override
+  String get modelErrorContext =>
+      '모델이 한 번에 처리할 수 있는 양을 넘었습니다. 메시지를 줄이거나 큰 첨부를 빼거나 짧게 요약해 새 대화를 시작하세요.';
+
+  @override
+  String get modelErrorParameters =>
+      '모델이 요청에 포함된 내용이나 설정을 일부 받아들이지 않았습니다. 먼저 텍스트만 보내고 성공하면 첨부와 옵션을 하나씩 추가하세요.';
+
+  @override
+  String get modelErrorAttachment =>
+      'Ryan 또는 제공업체에서 파일을 처리하지 못했습니다. 파일을 다시 선택하거나 더 작은 파일로 바꾸거나 첨부 없이 보내세요.';
+
+  @override
+  String get modelErrorResponse =>
+      'Ryan이 제공업체의 응답을 읽지 못했습니다. 서비스 주소와 API 유형이 맞는지 확인한 뒤 다시 시도하거나 제공업체를 바꾸세요.';
+
+  @override
+  String get modelErrorRejected =>
+      '제공업체가 요청을 거절했습니다. 콘텐츠 규칙을 확인하고 프롬프트나 첨부를 수정한 뒤 다시 시도하세요.';
+
+  @override
+  String get modelErrorDownload =>
+      '결과가 생성됐을 수 있지만 Ryan이 다운로드하지 못했습니다. 네트워크를 확인하고 재생성 전에 다운로드를 다시 시도하세요.';
+
+  @override
+  String get modelErrorUnknown =>
+      'Ryan이 실패 원인을 확인하지 못했습니다. 한 번 다시 시도하고 반복되면 모델을 바꾸거나 요청 로그를 확인하세요.';
+
+  @override
+  String get ryanAssistantUnderstanding => '요청 이해 중';
+
+  @override
+  String get ryanAssistantConfirming => '확인 대기 중';
+
+  @override
+  String get ryanAssistantWorking => '변경 적용 중';
+
+  @override
+  String get creationFilterArticles => '글';
+
+  @override
+  String get creationWorksPage => '작품';
+
+  @override
+  String get creationDeleteSelectionBody =>
+      '선택한 작품과 기기의 파일을 삭제할까요? 채팅에서 연결된 작품도 열 수 없게 됩니다.';
 }

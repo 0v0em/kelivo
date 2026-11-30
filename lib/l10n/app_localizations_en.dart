@@ -20172,4 +20172,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ryanAttachmentFiles => 'Files';
+
+  @override
+  String get modelErrorDisconnected =>
+      'The connection closed before the full reply arrived. Check your network, then retry or ask the model to continue. If it keeps happening on this provider, switch providers.';
+
+  @override
+  String get modelErrorNetwork =>
+      'Ryan could not reach the provider. Check your internet or proxy, then retry. Try another provider if the connection still fails.';
+
+  @override
+  String get modelErrorTimeout =>
+      'The provider took too long to respond. Try a shorter request or a faster model, or wait a moment and retry.';
+
+  @override
+  String get modelErrorLogin =>
+      'The provider did not authorize this request. Sign in again or check the API key and model access in provider settings.';
+
+  @override
+  String get modelErrorQuota =>
+      'The provider reports that the balance or usage allowance is exhausted. Check your plan or balance, or use another provider.';
+
+  @override
+  String get modelErrorRate =>
+      'The provider is limiting how many requests you can make right now. Wait a moment, then retry once. Switch providers if you need to continue now.';
+
+  @override
+  String get modelErrorServer =>
+      'The provider is busy or has a temporary problem. Wait a moment and retry, or switch to a working provider.';
+
+  @override
+  String get modelErrorUnavailable =>
+      'The model or service address is unavailable on this provider. Check the address and model name in provider settings, or choose another model.';
+
+  @override
+  String get modelErrorContext =>
+      'The model cannot read this much at once. Shorten the message, remove large attachments, or continue in a new chat with a short summary.';
+
+  @override
+  String get modelErrorParameters =>
+      'The model did not accept something in this request. Try sending plain text first. If that works, add files or change options one at a time.';
+
+  @override
+  String get modelErrorAttachment =>
+      'Ryan or the provider could not process the file. Pick it again, try a smaller file, or remove it and send the message again.';
+
+  @override
+  String get modelErrorResponse =>
+      'The provider sent a reply Ryan could not read. Check that the service address and API type match. If they do, retry or switch providers.';
+
+  @override
+  String get modelErrorRejected =>
+      'The provider declined this request. Review the provider’s content rules, revise the prompt or attachments, and try again.';
+
+  @override
+  String get modelErrorDownload =>
+      'The result may have been generated, but Ryan could not download it. Check the connection and retry the download if available before generating again.';
+
+  @override
+  String get modelErrorUnknown =>
+      'Ryan could not determine why this request failed. Retry once. If it happens again, try another model or check the request log.';
+
+  @override
+  String get ryanAssistantUnderstanding => 'Reading your request';
+
+  @override
+  String get ryanAssistantConfirming => 'Waiting for you to confirm';
+
+  @override
+  String get ryanAssistantWorking => 'Applying changes';
+
+  @override
+  String get creationFilterArticles => 'Articles';
+
+  @override
+  String get creationWorksPage => 'Works';
+
+  @override
+  String get creationDeleteSelectionBody =>
+      'Delete the selected works and their local files? Copies linked in chats will no longer be available.';
 }

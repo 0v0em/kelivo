@@ -1,6 +1,7 @@
 import '../services/chat_image_routing.dart';
 import '../../../shared/utils/attachment_read_labels.dart';
 import '../../../core/app_brand.dart';
+import '../../../core/services/api/model_error_guidance.dart';
 import '../../../core/models/context_compression_task.dart'
     show CompressionRequestPreview;
 import '../../chat/widgets/context_compression_status.dart';
@@ -519,7 +520,9 @@ class HomePageController extends ChangeNotifier {
   bool _creationDraftUpdateQueued = false;
 
   ChatCreationDraft _currentCreationDraft() {
-    final mode = parseChatCreation(_inputController.text).mode?.mediaMode;
+    final mode = _mediaController
+        .creationModeFor(_inputController.text)
+        ?.mediaMode;
     return (
       mode: mode,
       referenceCount: mode == null
@@ -997,7 +1000,10 @@ class HomePageController extends ChangeNotifier {
     };
     showAppSnackBar(
       _context,
-      message: l10n.backgroundTaskFailed(taskName, error.toString()),
+      message: l10n.backgroundTaskFailed(
+        taskName,
+        AppBrand.isVio ? modelErrorGuidance(error, l10n) : error.toString(),
+      ),
       type: NotificationType.error,
     );
   }
@@ -1102,7 +1108,9 @@ class HomePageController extends ChangeNotifier {
     if (error.contains('context_budget_exceeded')) {
       return l10n.contextBudgetExceeded;
     }
-    return '${l10n.generationInterrupted}: $error';
+    return AppBrand.isVio
+        ? modelErrorGuidance(error, l10n)
+        : '${l10n.generationInterrupted}: $error';
   }
 
   void _initializeScrollController() {

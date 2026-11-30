@@ -1,5 +1,6 @@
 import '../../../core/models/usage_event.dart';
 import '../../../core/app_brand.dart';
+import '../../../core/services/api/model_error_guidance.dart';
 import '../services/chat_image_routing.dart';
 import '../utils/model_display_helper.dart';
 import '../services/composer_document_route.dart';
@@ -3603,7 +3604,8 @@ class ChatActions {
           )
         : null;
     final mediaBatchFailure = e is ChatMediaGenerationFailed;
-    var errorText = oauthFailure || mediaBatchFailure ? '' : e.toString();
+    final diagnostic = e.toString();
+    var errorText = oauthFailure || mediaBatchFailure ? '' : diagnostic;
     if (e is ImageContextBudgetException && contextProvider.mounted) {
       errorText = formatImageContextBudgetError(
         e,
@@ -3611,12 +3613,22 @@ class ChatActions {
       );
     } else if (!oauthFailure && !mediaBatchFailure && contextProvider.mounted) {
       if (AppLocalizations.of(contextProvider) case final l10n?) {
-        errorText = formatImageGenerationError(
+        final imageError = formatImageGenerationError(
           e,
           config: state.ctx.config,
           l10n: l10n,
         );
+        errorText = !AppBrand.isVio
+            ? imageError
+            : imageError == diagnostic
+            ? modelErrorGuidance(e, l10n)
+            : l10n.imageGenerationComplexityErrorHint;
       }
+    } else if (AppBrand.isVio && !oauthFailure && !mediaBatchFailure) {
+      errorText = modelErrorGuidance(
+        e,
+        lookupAppLocalizations(const Locale('en')),
+      );
     }
     final tier = state.ctx.serviceTier;
     final speedL10n = tier != null && contextProvider.mounted
@@ -3717,15 +3729,15 @@ class ChatActions {
             _conversationStreams.remove(conversationId);
           }
           if (!oauthFailure && !mediaBatchFailure && truncation == null) {
-            if (isCompressionCapacityError(errorText) &&
+            if (isCompressionCapacityError(diagnostic) &&
                 onContextOverflow != null) {
               onContextOverflow!(
                 errorMessage,
-                errorText,
+                AppBrand.isVio ? diagnostic : errorText,
                 _assistantPartsForState(state),
               );
             } else {
-              onStreamError?.call(errorText);
+              onStreamError?.call(AppBrand.isVio ? diagnostic : errorText);
             }
           }
           onStreamFinished?.call(conversationId);

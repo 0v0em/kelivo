@@ -37,7 +37,16 @@ class MobileChatWelcome extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (temporary)
-                  Icon(Lucide.HatGlasses, color: colors.onSurface, size: 42)
+                  SizedBox.square(
+                    dimension: 84,
+                    child: Center(
+                      child: Icon(
+                        Lucide.HatGlasses,
+                        color: colors.onSurface,
+                        size: 42,
+                      ),
+                    ),
+                  )
                 else
                   ColorFiltered(
                     colorFilter: ColorFilter.mode(
@@ -87,15 +96,28 @@ class MobileChatWelcome extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  temporary
-                      ? l10n.temporaryChatEmptyMessage
-                      : l10n.ryanWelcomeHint,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: 1.45,
-                  ),
+                Stack(
+                  alignment: Alignment.topCenter,
+                  children: [
+                    for (final (hint, visible) in [
+                      (l10n.ryanWelcomeHint, !temporary),
+                      (l10n.temporaryChatEmptyMessage, temporary),
+                    ])
+                      Visibility(
+                        visible: visible,
+                        maintainState: true,
+                        maintainAnimation: true,
+                        maintainSize: true,
+                        child: Text(
+                          hint,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 if (footer case final action?) ...[
                   const SizedBox(height: 14),

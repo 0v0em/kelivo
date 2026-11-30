@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/database/app_database.dart';
 import 'package:Kelivo/core/database/business_settings_router.dart';
 import 'package:Kelivo/core/database/media_repository.dart';
@@ -1287,6 +1288,62 @@ void main() {
   );
 
   testWidgets(
+    'Ryan creation gallery places icon filters and resizes with pinch',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await _pumpCreationGallery(tester, desktop: false, count: 6);
+      expect(find.byType(CreationComposer), findsOneWidget);
+      await tester.tap(find.byTooltip('Works'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CreationComposer), findsNothing);
+      final gallery = find.byType(CreationGallery);
+      final grid = find.descendant(
+        of: gallery,
+        matching: find.byType(GridView),
+      );
+      final l10n = AppLocalizations.of(tester.element(gallery))!;
+      final centers = [
+        for (final label in [
+          l10n.creationFilterImages,
+          l10n.creationFilterVideos,
+          l10n.creationFilterArticles,
+          l10n.creationFilterFavorites,
+        ])
+          tester
+              .getCenter(
+                find.descendant(of: gallery, matching: find.byTooltip(label)),
+              )
+              .dx,
+      ];
+      expect(centers, orderedEquals([...centers]..sort()));
+      int columns() =>
+          (tester.widget<GridView>(grid).gridDelegate
+                  as SliverGridDelegateWithFixedCrossAxisCount)
+              .crossAxisCount;
+      expect(columns(), 3);
+      final center = tester.getTopLeft(grid) + const Offset(195, 90);
+      final first = await tester.startGesture(center - const Offset(60, 0));
+      final second = await tester.startGesture(center + const Offset(60, 0));
+      await first.moveBy(const Offset(32, 0));
+      await second.moveBy(const Offset(-32, 0));
+      await tester.pump();
+      expect(columns(), greaterThan(3));
+      await first.moveBy(const Offset(-90, 0));
+      await second.moveBy(const Offset(90, 0));
+      await tester.pump();
+      expect(columns(), lessThan(3));
+      await first.up();
+      await second.up();
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    skip: !AppBrand.isVio,
+  );
+
+  testWidgets(
     'rapid desktop artwork hover and leaving the conversation retire all controls',
     (tester) async {
       await _pumpCreationGallery(
@@ -1425,6 +1482,130 @@ void main() {
     expect(cancelled, isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Ryan creation model picker swipes between providers', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final media = await _pumpCreationGallery(
+      tester,
+      desktop: false,
+      seedTopic: false,
+    );
+    const secondModel = 'gpt-image-other-provider';
+    await tester.runAsync(() async {
+      await media.settings.setProviderConfig(
+        'other-image-provider',
+        _provider.copyWith(
+          id: 'other-image-provider',
+          name: 'Other Images',
+          models: [secondModel],
+        ),
+      );
+    });
+    await tester.pumpAndSettle();
+    final initialModel = media.model!.spec.displayName;
+    await tester.tap(find.text(initialModel).hitTestable().last);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    final list = find.descendant(of: sheet, matching: find.byType(ListView));
+    final other = find.descendant(
+      of: sheet,
+      matching: find.widgetWithText(IosCardPress, secondModel),
+    );
+    expect(other, findsNothing);
+
+    await tester.drag(list, const Offset(-240, 0));
+    await tester.pumpAndSettle();
+    expect(other, findsOneWidget);
+    await tester.drag(list, const Offset(240, 0));
+    await tester.pumpAndSettle();
+    expect(other, findsNothing);
+
+    final search = find.descendant(
+      of: sheet,
+      matching: find.byType(EditableText),
+    );
+    await tester.enterText(search, secondModel);
+    await tester.pumpAndSettle();
+    expect(other, findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, skip: !AppBrand.isVio);
+
+  testWidgets(
+    'Ryan works long press selects a rectangle and double tap reorders',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final media = await _pumpCreationGallery(
+        tester,
+        desktop: false,
+        count: 6,
+      );
+      await tester.tap(find.byTooltip('Works'));
+      await tester.pumpAndSettle();
+      final gallery = find.byType(CreationGallery);
+      final tiles = find.descendant(
+        of: gallery,
+        matching: find.byType(CreationArtworkTile),
+      );
+      final labels = AppLocalizations.of(tester.element(gallery))!;
+      final firstCenter = tester.getCenter(tiles.at(0));
+      final lastCenter = tester.getCenter(tiles.at(4));
+      final grid = find.descendant(
+        of: gallery,
+        matching: find.byType(GridView),
+      );
+      await tester.drag(grid, const Offset(-50, 0));
+      expect(find.byTooltip(labels.sideDrawerSelectionSelectAll), findsNothing);
+
+      final hold = await tester.startGesture(firstCenter);
+      await tester.pump(const Duration(milliseconds: 550));
+      await hold.moveTo(lastCenter);
+      await tester.pump();
+      await hold.up();
+      await tester.pumpAndSettle();
+      expect(find.text(labels.sideDrawerSelectionTitle(4)), findsOneWidget);
+      await tester.tap(find.byTooltip(labels.sideDrawerSelectionSelectAll));
+      await tester.pump();
+      expect(find.text(labels.sideDrawerSelectionTitle(6)), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+
+      final order = media
+          .galleryItems(CreationGalleryFilter.all, '')
+          .map((item) => item.id)
+          .toList();
+      final from = tester.getCenter(tiles.at(0));
+      final to = tester.getCenter(tiles.at(1));
+      await tester.tapAt(from);
+      await tester.pump(const Duration(milliseconds: 60));
+      final drag = await tester.startGesture(from);
+      await tester.pump();
+      await drag.moveTo(to);
+      await tester.pump();
+      await tester.runAsync(() async {
+        await drag.up();
+        await media.preferences.flushPendingWrites();
+      });
+      await tester.pumpAndSettle();
+      expect(
+        media
+            .galleryItems(CreationGalleryFilter.all, '')
+            .take(2)
+            .map((item) => item.id),
+        [order[1], order[0]],
+      );
+      expect(find.byType(InteractiveViewer), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    skip: !AppBrand.isVio,
+  );
 
   testWidgets(
     'mobile model picker uses available height, filters in place and drags closed',

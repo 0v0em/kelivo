@@ -17,6 +17,8 @@ import '../../../core/database/app_database.dart';
 import '../../../core/models/media_creation.dart';
 import '../../../core/models/provider_oauth.dart';
 import '../../../core/services/media/media_request.dart';
+import '../../../core/app_brand.dart';
+import '../../../core/services/api/model_error_guidance.dart';
 import '../../../core/services/media/fal_batch_state.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../desktop/desktop_context_menu.dart';
@@ -1167,6 +1169,13 @@ String? creationFailureMessage(
   Map<String, Object?> details,
 ) {
   final message = details['message']?.toString();
+  if (AppBrand.isVio) {
+    final kind = MediaFailureKind.values.asNameMap()[details['kind']];
+    return modelErrorGuidance(
+      kind == null ? message ?? '' : MediaFailure(kind, message ?? ''),
+      l10n,
+    );
+  }
   if (details['kind'] != MediaFailureKind.paymentRequired.name) return message;
   return [
     if (message != null && message.isNotEmpty) message,

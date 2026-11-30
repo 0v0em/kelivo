@@ -851,7 +851,9 @@ class _ChatMediaFailure extends StatelessWidget {
         ? l10n.chatCreationVideoUnavailable
         : l10n.creationChatImageUnavailable;
     final description = batch.status == GenerationStatus.interrupted
-        ? l10n.creationInterrupted
+        ? l10n.creationInterruptedHelp
+        : AppBrand.isVio
+        ? creationFailureMessage(l10n, details)
         : kind == MediaFailureKind.paymentRequired.name
         ? l10n.creationPaymentHint
         : kind != null && !network

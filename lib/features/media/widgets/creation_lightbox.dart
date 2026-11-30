@@ -1623,11 +1623,18 @@ Future<void> _copyArtwork(BuildContext context, GenerationItemRow item) =>
 Future<void> shareCreationArtwork(
   BuildContext context,
   GenerationItemRow item,
+) => shareCreationArtworks(context, [item]);
+
+Future<void> shareCreationArtworks(
+  BuildContext context,
+  Iterable<GenerationItemRow> items,
 ) => _runArtworkAction(context, () async {
   final box = context.findRenderObject() as RenderBox?;
   await SharePlus.instance.share(
     ShareParams(
-      files: [XFile(_filePath(item), mimeType: item.mime)],
+      files: [
+        for (final item in items) XFile(_filePath(item), mimeType: item.mime),
+      ],
       sharePositionOrigin: box == null
           ? null
           : box.localToGlobal(Offset.zero) & box.size,

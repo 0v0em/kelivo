@@ -13,6 +13,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import '../../../core/services/chat/prompt_transformer.dart';
+import '../../../core/app_brand.dart';
 import '../../../core/services/memory/memory_prompts.dart';
 import 'package:provider/provider.dart';
 import 'package:syncfusion_flutter_core/theme.dart';
@@ -348,8 +349,19 @@ class _AssistantSettingsEditPageState extends State<AssistantSettingsEditPage>
     }
 
     final allTabs = _assistantEditTabSpecs(context, assistant.id);
-    final visibleTabs = _visibleAssistantEditTabs(allTabs, settings);
-    final useOutline = settings.mobileAssistantDetailOutlineEnabled;
+    final visibleTabs = AppBrand.isVio
+        ? allTabs
+              .where(
+                (tab) => const {
+                  assistantEditTabBasic,
+                  assistantEditTabPrompts,
+                  assistantEditTabMemory,
+                }.contains(tab.id),
+              )
+              .toList()
+        : _visibleAssistantEditTabs(allTabs, settings);
+    final useOutline =
+        !AppBrand.isVio && settings.mobileAssistantDetailOutlineEnabled;
     if (!useOutline) {
       _syncTabController(visibleTabs.length);
     }
@@ -371,23 +383,24 @@ class _AssistantSettingsEditPageState extends State<AssistantSettingsEditPage>
               : l10n.assistantEditPageTitle,
         ),
         actions: [
-          Tooltip(
-            message: l10n.assistantEditTabLayoutTooltip,
-            child: IosIconButton(
-              icon: Lucide.Settings2,
-              color: cs.onSurface,
-              size: 21,
-              minSize: 44,
-              semanticLabel: l10n.assistantEditTabLayoutTooltip,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const _AssistantTabLayoutPage(),
-                  ),
-                );
-              },
+          if (!AppBrand.isVio)
+            Tooltip(
+              message: l10n.assistantEditTabLayoutTooltip,
+              child: IosIconButton(
+                icon: Lucide.Settings2,
+                color: cs.onSurface,
+                size: 21,
+                minSize: 44,
+                semanticLabel: l10n.assistantEditTabLayoutTooltip,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const _AssistantTabLayoutPage(),
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
           const SizedBox(width: 8),
         ],
         bottom: useOutline

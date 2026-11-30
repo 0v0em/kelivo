@@ -4594,7 +4594,11 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       target: target,
     );
     var child = switch (target) {
-      ChatBubbleStyleTarget.user => _buildUserMessage(),
+      ChatBubbleStyleTarget.user => Align(
+        alignment: Alignment.topRight,
+        heightFactor: 1,
+        child: _buildUserMessage(),
+      ),
       ChatBubbleStyleTarget.thinkingToolCard => _buildToolMessage(),
       ChatBubbleStyleTarget.assistant => PageStorage(
         bucket: widget.timelineStorage ?? _localTimelineStorage,

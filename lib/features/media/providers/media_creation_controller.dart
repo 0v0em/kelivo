@@ -106,6 +106,11 @@ class MediaCreationController extends ChangeNotifier {
     this.fetchFalEndpoint = FalModelDiscovery.fetchEndpoint,
   }) {
     _options.addAll(_readOptions());
+    _galleryOrder =
+        preferences.getStringList(
+          BusinessKeyRegistry.creationGalleryOrderKey,
+        ) ??
+        const [];
     _topicsSubscription = runner.repository.watchTopics().listen((topics) {
       _topics = topics;
       _topicsById = {for (final topic in topics) topic.id: topic};
@@ -253,6 +258,7 @@ class MediaCreationController extends ChangeNotifier {
   }
 
   int get galleryCount => _readyItems.length;
+  List<String> _galleryOrder = const [];
   GenerationItemRow? item(String id) => _itemsById[id];
 
   List<GenerationItemRow> galleryItems(
@@ -261,7 +267,7 @@ class MediaCreationController extends ChangeNotifier {
     String? Function(String conversationId)? conversationTitle,
   }) {
     final term = query.trim().toLowerCase();
-    return _readyItems.where((item) {
+    final matches = _readyItems.where((item) {
       final matches = switch (filter) {
         CreationGalleryFilter.all => true,
         CreationGalleryFilter.images => item.mode == MediaMode.image,
@@ -280,7 +286,34 @@ class MediaCreationController extends ChangeNotifier {
       return parent.prompt.toLowerCase().contains(term) ||
           (title?.toLowerCase().contains(term) ?? false);
     }).toList();
+    if (_galleryOrder.isEmpty) return matches;
+    final byId = {for (final item in matches) item.id: item};
+    final ordered = [
+      for (final id in _galleryOrder)
+        if (byId.remove(id) case final item?) item,
+    ];
+    return [...byId.values, ...ordered];
   }
+
+  Future<void> reorderGalleryItem(String id, String targetId) =>
+      preferences.runExclusiveMutation(() async {
+        final order = galleryItems(
+          CreationGalleryFilter.all,
+          '',
+        ).map((item) => item.id).toList();
+        final from = order.indexOf(id);
+        final to = order.indexOf(targetId);
+        if (from < 0 || to < 0 || from == to) return;
+        order.removeAt(from);
+        order.insert(to, id);
+        await preferences.setStringList(
+          BusinessKeyRegistry.creationGalleryOrderKey,
+          order,
+        );
+        if (_disposed) return;
+        _galleryOrder = order;
+        notifyListeners();
+      });
 
   List<GenerationItemRow?> coverCells(String topicId) => [
     for (final batch in batchesFor(topicId).reversed) ...[

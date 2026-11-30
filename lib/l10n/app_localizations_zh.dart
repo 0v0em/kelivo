@@ -18971,13 +18971,82 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ryanReturnToChat => '返回聊天';
 
   @override
-  String get ryanAttachmentPhotos => '相册';
+  String get ryanAttachmentPhotos => '图片';
 
   @override
   String get ryanAttachmentCamera => '相机';
 
   @override
   String get ryanAttachmentFiles => '文件';
+
+  @override
+  String get modelErrorDisconnected =>
+      '回复还没收完，连接就断了。检查网络后重试，或让模型接着回答。如果这条线路经常中断，换一条线路。';
+
+  @override
+  String get modelErrorNetwork => 'Ryan 连不上服务商。检查网络或代理后重试。仍然连不上时，可以换一个供应商。';
+
+  @override
+  String get modelErrorTimeout => '等了太久，服务商还没回完。缩短提问、换一个更快的模型，或稍等再试。';
+
+  @override
+  String get modelErrorLogin => '服务商没有授权这次请求。重新登录，或到供应商设置检查 API 密钥和模型权限。';
+
+  @override
+  String get modelErrorQuota => '服务商提示余额或用量额度不足。检查套餐和余额，或换一个供应商。';
+
+  @override
+  String get modelErrorRate => '这条线路暂时限制请求次数。稍等片刻再试一次，着急用就换一条线路。';
+
+  @override
+  String get modelErrorServer => '服务商繁忙，或暂时出了故障。稍等再试，也可以换一条能用的线路。';
+
+  @override
+  String get modelErrorUnavailable => '这条线路找不到该模型或接口。到供应商设置核对服务地址和模型名称，或换一个模型。';
+
+  @override
+  String get modelErrorContext =>
+      '这次要读的内容太多，超出了模型能处理的长度。缩短消息、去掉大附件，或带上简短摘要开个新对话。';
+
+  @override
+  String get modelErrorParameters =>
+      '这个模型不接受本次请求中的某些内容或设置。先试着只发文字，成功后再逐个加附件或调整选项。';
+
+  @override
+  String get modelErrorAttachment =>
+      '附件太大，或 Ryan 和服务商无法读取。重新选择文件、换一个小一点的版本，或去掉附件再发送。';
+
+  @override
+  String get modelErrorResponse =>
+      '服务商返回的内容 Ryan 读不懂。检查供应商的服务地址和接口类型是否匹配，确认后重试或换线路。';
+
+  @override
+  String get modelErrorRejected => '服务商拒绝了这次请求。检查它的内容规则，调整描述或附件后再试。';
+
+  @override
+  String get modelErrorDownload =>
+      '可能已经生成成功，但 Ryan 没能下载结果。先检查网络，如果有重新下载选项就先试它，再考虑重新生成。';
+
+  @override
+  String get modelErrorUnknown => 'Ryan 暂时无法确定失败原因。先重试一次。如果还是失败，换一个模型或查看请求日志。';
+
+  @override
+  String get ryanAssistantUnderstanding => '正在理解';
+
+  @override
+  String get ryanAssistantConfirming => '等待确认';
+
+  @override
+  String get ryanAssistantWorking => '正在工作中';
+
+  @override
+  String get creationFilterArticles => '文章';
+
+  @override
+  String get creationWorksPage => '作品';
+
+  @override
+  String get creationDeleteSelectionBody => '删除选中的作品和本地文件？聊天里链接到这些作品的内容也会失效。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37947,13 +38016,82 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ryanReturnToChat => '返回聊天';
 
   @override
-  String get ryanAttachmentPhotos => '相册';
+  String get ryanAttachmentPhotos => '图片';
 
   @override
   String get ryanAttachmentCamera => '相机';
 
   @override
   String get ryanAttachmentFiles => '文件';
+
+  @override
+  String get modelErrorDisconnected =>
+      '回复还没收完，连接就断了。检查网络后重试，或让模型接着回答。如果这条线路经常中断，换一条线路。';
+
+  @override
+  String get modelErrorNetwork => 'Ryan 连不上服务商。检查网络或代理后重试。仍然连不上时，可以换一个供应商。';
+
+  @override
+  String get modelErrorTimeout => '等了太久，服务商还没回完。缩短提问、换一个更快的模型，或稍等再试。';
+
+  @override
+  String get modelErrorLogin => '服务商没有授权这次请求。重新登录，或到供应商设置检查 API 密钥和模型权限。';
+
+  @override
+  String get modelErrorQuota => '服务商提示余额或用量额度不足。检查套餐和余额，或换一个供应商。';
+
+  @override
+  String get modelErrorRate => '这条线路暂时限制请求次数。稍等片刻再试一次，着急用就换一条线路。';
+
+  @override
+  String get modelErrorServer => '服务商繁忙，或暂时出了故障。稍等再试，也可以换一条能用的线路。';
+
+  @override
+  String get modelErrorUnavailable => '这条线路找不到该模型或接口。到供应商设置核对服务地址和模型名称，或换一个模型。';
+
+  @override
+  String get modelErrorContext =>
+      '这次要读的内容太多，超出了模型能处理的长度。缩短消息、去掉大附件，或带上简短摘要开个新对话。';
+
+  @override
+  String get modelErrorParameters =>
+      '这个模型不接受本次请求中的某些内容或设置。先试着只发文字，成功后再逐个加附件或调整选项。';
+
+  @override
+  String get modelErrorAttachment =>
+      '附件太大，或 Ryan 和服务商无法读取。重新选择文件、换一个小一点的版本，或去掉附件再发送。';
+
+  @override
+  String get modelErrorResponse =>
+      '服务商返回的内容 Ryan 读不懂。检查供应商的服务地址和接口类型是否匹配，确认后重试或换线路。';
+
+  @override
+  String get modelErrorRejected => '服务商拒绝了这次请求。检查它的内容规则，调整描述或附件后再试。';
+
+  @override
+  String get modelErrorDownload =>
+      '可能已经生成成功，但 Ryan 没能下载结果。先检查网络，如果有重新下载选项就先试它，再考虑重新生成。';
+
+  @override
+  String get modelErrorUnknown => 'Ryan 暂时无法确定失败原因。先重试一次。如果还是失败，换一个模型或查看请求日志。';
+
+  @override
+  String get ryanAssistantUnderstanding => '正在理解';
+
+  @override
+  String get ryanAssistantConfirming => '等待确认';
+
+  @override
+  String get ryanAssistantWorking => '正在工作中';
+
+  @override
+  String get creationFilterArticles => '文章';
+
+  @override
+  String get creationWorksPage => '作品';
+
+  @override
+  String get creationDeleteSelectionBody => '删除选中的作品和本地文件？聊天里链接到这些作品的内容也会失效。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -56991,11 +57129,80 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ryanReturnToChat => '返回聊天';
 
   @override
-  String get ryanAttachmentPhotos => '相簿';
+  String get ryanAttachmentPhotos => '圖片';
 
   @override
   String get ryanAttachmentCamera => '相機';
 
   @override
   String get ryanAttachmentFiles => '檔案';
+
+  @override
+  String get modelErrorDisconnected =>
+      '回覆還沒收完，連線就中斷了。檢查網路後重試，或請模型接續回答。如果這條線路經常中斷，請更換線路。';
+
+  @override
+  String get modelErrorNetwork => 'Ryan 連不上服務商。檢查網路或代理後重試。仍然連不上時，可以更換供應商。';
+
+  @override
+  String get modelErrorTimeout => '等了太久，服務商還沒回完。縮短提問、換一個更快的模型，或稍後重試。';
+
+  @override
+  String get modelErrorLogin => '服務商沒有授權這次請求。重新登入，或到供應商設定檢查 API 金鑰和模型權限。';
+
+  @override
+  String get modelErrorQuota => '服務商提示餘額或用量額度不足。檢查方案和餘額，或更換供應商。';
+
+  @override
+  String get modelErrorRate => '這條線路暫時限制請求次數。稍等片刻再試一次，急用時請更換線路。';
+
+  @override
+  String get modelErrorServer => '服務商繁忙，或暫時出了故障。稍後重試，也可以換一條可用的線路。';
+
+  @override
+  String get modelErrorUnavailable => '這條線路找不到該模型或介面。到供應商設定核對服務網址和模型名稱，或更換模型。';
+
+  @override
+  String get modelErrorContext =>
+      '這次要讀的內容太多，超出了模型能處理的長度。縮短訊息、移除大附件，或帶上簡短摘要開新對話。';
+
+  @override
+  String get modelErrorParameters =>
+      '這個模型不接受本次請求中的某些內容或設定。先試著只傳文字，成功後再逐個加入附件或調整選項。';
+
+  @override
+  String get modelErrorAttachment =>
+      '附件太大，或 Ryan 和服務商無法讀取。重新選擇檔案、換一個小一點的版本，或移除附件再傳送。';
+
+  @override
+  String get modelErrorResponse =>
+      '服務商傳回的內容 Ryan 無法讀取。檢查供應商的服務網址和介面類型是否相符，確認後重試或更換線路。';
+
+  @override
+  String get modelErrorRejected => '服務商拒絕了這次請求。檢查它的內容規則，調整描述或附件後重試。';
+
+  @override
+  String get modelErrorDownload =>
+      '可能已經產生成功，但 Ryan 沒能下載結果。先檢查網路，如果有重新下載選項就先試它，再考慮重新產生。';
+
+  @override
+  String get modelErrorUnknown => 'Ryan 暫時無法確定失敗原因。先重試一次。如果還是失敗，換一個模型或查看請求記錄。';
+
+  @override
+  String get ryanAssistantUnderstanding => '正在理解';
+
+  @override
+  String get ryanAssistantConfirming => '等待確認';
+
+  @override
+  String get ryanAssistantWorking => '正在工作中';
+
+  @override
+  String get creationFilterArticles => '文章';
+
+  @override
+  String get creationWorksPage => '作品';
+
+  @override
+  String get creationDeleteSelectionBody => '刪除選取的作品和本機檔案？聊天中連結到這些作品的內容也會失效。';
 }

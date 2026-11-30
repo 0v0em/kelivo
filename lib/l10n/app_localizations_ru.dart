@@ -20525,4 +20525,83 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ryanAttachmentFiles => 'Файлы';
+
+  @override
+  String get modelErrorDisconnected =>
+      'Соединение прервалось до получения полного ответа. Проверьте сеть и повторите запрос или попросите продолжить. Если сбой повторяется, смените поставщика.';
+
+  @override
+  String get modelErrorNetwork =>
+      'Ryan не смог подключиться к поставщику. Проверьте сеть или прокси и повторите попытку. Если соединение не удаётся, смените поставщика.';
+
+  @override
+  String get modelErrorTimeout =>
+      'Поставщик отвечает слишком долго. Сократите запрос, выберите более быструю модель или повторите попытку чуть позже.';
+
+  @override
+  String get modelErrorLogin =>
+      'Поставщик не авторизовал запрос. Войдите снова или проверьте ключ API и доступ к модели в настройках поставщика.';
+
+  @override
+  String get modelErrorQuota =>
+      'Поставщик сообщает об исчерпанном балансе или лимите. Проверьте тариф и баланс либо смените поставщика.';
+
+  @override
+  String get modelErrorRate =>
+      'Поставщик временно ограничивает число запросов. Подождите немного и повторите попытку или смените поставщика.';
+
+  @override
+  String get modelErrorServer =>
+      'Поставщик перегружен или временно недоступен. Подождите и повторите попытку либо смените поставщика.';
+
+  @override
+  String get modelErrorUnavailable =>
+      'Модель или адрес недоступны у поставщика. Проверьте адрес и название модели в настройках либо выберите другую модель.';
+
+  @override
+  String get modelErrorContext =>
+      'Модель не может обработать столько текста за раз. Сократите сообщение, уберите большие вложения или начните новый чат с кратким резюме.';
+
+  @override
+  String get modelErrorParameters =>
+      'Модель не приняла часть запроса. Сначала отправьте только текст. Если он проходит, добавляйте вложения и настройки по одному.';
+
+  @override
+  String get modelErrorAttachment =>
+      'Ryan или поставщик не смог обработать файл. Выберите его снова, замените меньшим файлом или отправьте без вложения.';
+
+  @override
+  String get modelErrorResponse =>
+      'Ryan не смог прочитать ответ поставщика. Проверьте соответствие адреса и типа API. Затем повторите попытку или смените поставщика.';
+
+  @override
+  String get modelErrorRejected =>
+      'Поставщик отклонил запрос. Сверьтесь с его правилами, измените текст или вложения и повторите попытку.';
+
+  @override
+  String get modelErrorDownload =>
+      'Результат мог быть создан, но Ryan не смог его скачать. Проверьте сеть и попробуйте скачать снова до повторной генерации.';
+
+  @override
+  String get modelErrorUnknown =>
+      'Ryan не смог определить причину сбоя. Повторите попытку один раз. Если сбой повторится, смените модель или проверьте журнал запросов.';
+
+  @override
+  String get ryanAssistantUnderstanding => 'Читаю запрос';
+
+  @override
+  String get ryanAssistantConfirming => 'Ожидаю подтверждения';
+
+  @override
+  String get ryanAssistantWorking => 'Применяю изменения';
+
+  @override
+  String get creationFilterArticles => 'Статьи';
+
+  @override
+  String get creationWorksPage => 'Работы';
+
+  @override
+  String get creationDeleteSelectionBody =>
+      'Удалить выбранные работы и их локальные файлы? Ссылки на эти работы в чатах перестанут открываться.';
 }

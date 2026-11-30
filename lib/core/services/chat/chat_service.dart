@@ -1567,6 +1567,17 @@ class ChatService extends ChangeNotifier {
     return _repo.messageSearch.snippets(hits, tokens);
   }
 
+  Future<List<ChatArticleAttachment>> listArticleAttachments() async {
+    if (!_initialized) return const [];
+    return _repo.timelineReader.messageSearch.articleAttachments(
+      excludedConversationIds: {
+        ..._unpublishedForks,
+        ..._temporaryConversationIds,
+        ..._discardedTemporaryConversationIds,
+      },
+    );
+  }
+
   /// Text parts written since the search index last caught up.
   Future<int> pendingSearchIndexParts() async =>
       _initialized ? _repo.messageSearch.pendingCount() : 0;

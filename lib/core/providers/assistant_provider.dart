@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import '../../utils/sandbox_path_resolver.dart';
+import '../app_brand.dart';
 import '../database/business_preferences.dart';
 import '../database/business_data.dart'
     show businessJsonWorkerThreshold, needsBusinessJsonWorker;
@@ -32,6 +33,8 @@ class AssistantProvider extends ChangeNotifier {
   bool _isLoaded = false;
 
   List<Assistant> get assistants => List.unmodifiable(_assistants);
+  Assistant? get defaultAssistant =>
+      getById(_orphanedAssistantId ?? '') ?? _assistants.firstOrNull;
   String? get currentAssistantId => currentAssistant?.id;
   Assistant? get currentAssistant {
     final idx = _assistants.indexWhere((a) => a.id == _currentAssistantId);
@@ -110,6 +113,19 @@ class AssistantProvider extends ChangeNotifier {
       _currentAssistantId = _assistants.firstOrNull?.id;
     }
     await _ensureOrphanedAssistant();
+    if (defaultAssistant case final assistant? when AppBrand.isVio) {
+      final legacyName = AppLocalizations.supportedLocales.any(
+        (locale) =>
+            lookupAppLocalizations(
+              locale,
+            ).assistantProviderDefaultAssistantName ==
+            assistant.name,
+      );
+      if (legacyName) {
+        final index = _assistants.indexOf(assistant);
+        _assistants[index] = assistant.copyWith(name: AppBrand.name);
+      }
+    }
     if (_currentAssistantId != null && savedValue != _currentAssistantId) {
       await preferences.setString(_currentAssistantKey, _currentAssistantId!);
     }
@@ -140,7 +156,9 @@ class AssistantProvider extends ChangeNotifier {
 
   Assistant _defaultAssistant(AppLocalizations l10n) => Assistant(
     id: const Uuid().v4(),
-    name: l10n.assistantProviderDefaultAssistantName,
+    name: AppBrand.isVio
+        ? AppBrand.name
+        : l10n.assistantProviderDefaultAssistantName,
     systemPrompt: '',
     temperature: null,
     topP: null,
@@ -155,18 +173,20 @@ class AssistantProvider extends ChangeNotifier {
     // 1) 默认助手
     _assistants.add(_defaultAssistant(l10n));
     // 2) 示例助手（带提示词模板）
-    _assistants.add(
-      Assistant(
-        id: const Uuid().v4(),
-        name: l10n.assistantProviderSampleAssistantName,
-        systemPrompt: l10n.assistantProviderSampleAssistantSystemPrompt(
-          '{model_name}',
+    if (!AppBrand.isVio) {
+      _assistants.add(
+        Assistant(
+          id: const Uuid().v4(),
+          name: l10n.assistantProviderSampleAssistantName,
+          systemPrompt: l10n.assistantProviderSampleAssistantSystemPrompt(
+            '{model_name}',
+          ),
+          temperature: null,
+          topP: null,
+          limitContextMessages: false,
         ),
-        temperature: null,
-        topP: null,
-        limitContextMessages: false,
-      ),
-    );
+      );
+    }
     await _persist();
     // Set current assistant if not set
     if (_currentAssistantId == null && _assistants.isNotEmpty) {
@@ -325,9 +345,7 @@ class AssistantProvider extends ChangeNotifier {
   /// deleting that assistant assigns another existing assistant.
   Assistant? resolveConversationAssistant(String? assistantId) {
     if (assistantId == null) return currentAssistant;
-    return getById(assistantId) ??
-        getById(_orphanedAssistantId ?? '') ??
-        _assistants.firstOrNull;
+    return getById(assistantId) ?? defaultAssistant;
   }
 
   // Lightweight accessor so callers don't depend on Assistant.presetMessages symbol

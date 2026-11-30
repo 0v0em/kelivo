@@ -51,6 +51,7 @@ void main() {
     double? backgroundOpacity,
     VoidCallback? onMore,
     VoidCallback? onSelectModel,
+    Future<ChatInputSubmissionResult> Function(ChatInputData)? onSend,
     bool welcomeLayout = false,
   }) async {
     final settings = (await tester.runAsync(() async {
@@ -90,7 +91,9 @@ void main() {
                           backgroundOpacity ??
                           SettingsProvider
                               .defaultChatInputBackgroundOpacityLight,
-                      onSend: (_) async => ChatInputSubmissionResult.rejected,
+                      onSend:
+                          onSend ??
+                          (_) async => ChatInputSubmissionResult.rejected,
                     ),
                   ),
                 ),
@@ -135,13 +138,20 @@ void main() {
       expect(find.text('Send'), findsNothing);
       await tester.tap(find.byTooltip('Add an attachment'));
       expect(attachments, 1);
-      expect(find.byIcon(LucideIcons.globe400), findsOneWidget);
-      await tester.tap(find.byTooltip('Select Model'));
-      expect(modelPicks, 1);
+      expect(find.byTooltip('Select Model'), findsNothing);
+      expect(find.byIcon(LucideIcons.globe400), findsNothing);
+
+      final create = find.byTooltip('Create');
+      final upload = find.byIcon(LucideIcons.fileUp400);
+      final createX = tester.getCenter(create).dx;
+      final uploadX = tester.getCenter(upload).dx;
+      expect(createX, lessThan(uploadX));
 
       final editor = find.byType(LongMessageEditor);
       final original = tester.state(editor);
       await tester.tap(editor);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+      addTearDown(tester.view.resetViewInsets);
       await tester.enterText(find.byType(EditableText), 'Hello Ryan');
       await tester.pumpAndSettle();
       expect(controller.text, 'Hello Ryan');
@@ -149,9 +159,13 @@ void main() {
       expect(focusNode.hasFocus, isTrue);
       expect(find.text('Send'), findsNothing);
       expect(find.byTooltip('Send'), findsOneWidget);
-      expect(find.byIcon(LucideIcons.globe400), findsOneWidget);
-      await tester.tap(find.byTooltip('Select Model'));
-      expect(modelPicks, 2);
+      expect(find.byTooltip('Select Model'), findsNothing);
+      expect(find.byIcon(LucideIcons.globe400), findsNothing);
+      expect(tester.getCenter(create).dx, createX);
+      expect(tester.getCenter(upload).dx, uploadX);
+      await tester.tap(find.byTooltip('Add an attachment'));
+      expect(attachments, 2);
+      expect(modelPicks, 0);
 
       await tester.enterText(find.byType(EditableText), '');
       await tester.pumpAndSettle();
@@ -179,30 +193,55 @@ void main() {
       addTearDown(focusNode.dispose);
       var attachments = 0;
 
-      await pumpBar(tester, controller, focusNode, onMore: () => attachments++);
+      String? sentText;
+      await pumpBar(
+        tester,
+        controller,
+        focusNode,
+        onMore: () => attachments++,
+        onSend: (input) async {
+          sentText = input.text;
+          return ChatInputSubmissionResult.sent;
+        },
+      );
       expect(find.text('Model'), findsNothing);
       expect(find.text('Send'), findsNothing);
       expect(find.byTooltip('Send'), findsOneWidget);
       await tester.tap(find.byTooltip('Add an attachment'));
       await tester.tap(find.byTooltip('Create'));
       await tester.pumpAndSettle();
-      expect(find.text('Default Model'), findsOneWidget);
+      expect(find.text('Default Model'), findsNothing);
+      expect(
+        tester.getCenter(find.text('Image')).dy,
+        tester.getCenter(find.text('Video')).dy,
+      );
+      expect(
+        tester.getCenter(find.text('Image')).dx,
+        lessThan(tester.getCenter(find.text('Video')).dx),
+      );
+      expect(find.byIcon(LucideIcons.circleAlert), findsNothing);
       await tester.tap(find.text('Video'));
       await tester.pumpAndSettle();
       expect(attachments, 1);
-      expect(controller.text, 'Video: ');
-      controller.text = 'Video: Ocean at sunset';
+      expect(controller.text, isEmpty);
+      expect(find.byIcon(LucideIcons.video400), findsOneWidget);
+      controller.text = 'Ocean at sunset';
       await tester.pump();
       await tester.tap(find.byTooltip('Create'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Image'));
       await tester.pumpAndSettle();
-      expect(controller.text, 'Image: Ocean at sunset');
+      expect(controller.text, 'Ocean at sunset');
+      expect(find.byIcon(LucideIcons.imagePlus400), findsOneWidget);
       await tester.tap(find.byTooltip('Create'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Default Model'));
+      await tester.tap(find.text('Image'));
       await tester.pumpAndSettle();
-      expect(controller.text, 'Default Model: Ocean at sunset');
+      expect(find.byIcon(LucideIcons.sparkles400), findsOneWidget);
+      expect(controller.text, 'Ocean at sunset');
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pumpAndSettle();
+      expect(sentText, 'Ocean at sunset');
       expect(tester.takeException(), isNull);
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),

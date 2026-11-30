@@ -1,4 +1,5 @@
 import 'creation_reference_actions.dart';
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'dart:math' as math;
 
@@ -8,13 +9,16 @@ import 'package:flutter/rendering.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_brand.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/database/message_search_index.dart';
 import '../../../core/models/media_creation.dart';
 import '../../../core/services/chat/chat_service.dart';
 import '../../../desktop/hotkeys/chat_action_bus.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_tactile.dart';
+import '../../../shared/widgets/snackbar.dart';
 import '../../../shared/widgets/sliding_segmented_tabs.dart';
 import '../../../theme/app_font_weights.dart';
 import '../providers/media_creation_controller.dart';
@@ -48,6 +52,26 @@ class _CreationGalleryState extends State<CreationGallery> {
   CreationGalleryFilter _filter = CreationGalleryFilter.all;
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
+  final _touchPositions = <int, Offset>{};
+  double? _pinchStartSpan;
+  int _pinchStartColumns = 3;
+  int _mobileColumns = 3;
+  bool _showArticles = false;
+  final _gridKey = GlobalKey();
+  final _gridScroll = ScrollController();
+  final _selected = <String>{};
+  bool _selecting = false;
+  bool _deleting = false;
+  int? _rectangleAnchor;
+  bool _rectangleAdds = true;
+  Set<String> _beforeRectangle = const {};
+  String? _reorderId;
+  int? _reorderPointer;
+  String? _reorderTarget;
+  Offset? _reorderAnchor;
+  Offset? _dragPosition;
+  bool _suppressPreview = false;
+  Timer? _edgeScroll;
   OpenCreationArtwork? _opened;
 
   @override
@@ -56,6 +80,7 @@ class _CreationGalleryState extends State<CreationGallery> {
     if (widget.artworkRequest != null &&
         widget.artworkRequest != oldWidget.artworkRequest) {
       _filter = CreationGalleryFilter.all;
+      _showArticles = false;
       _search.clear();
     }
   }
@@ -64,7 +89,310 @@ class _CreationGalleryState extends State<CreationGallery> {
   void dispose() {
     _search.dispose();
     _searchFocus.dispose();
+    _gridScroll.dispose();
+    _edgeScroll?.cancel();
     super.dispose();
+  }
+
+  void _setSelecting(bool value) {
+    if (_selecting == value) return;
+    setState(() {
+      _selecting = value;
+      if (!value) _selected.clear();
+    });
+  }
+
+  Widget _buildSelectionActions(
+    AppLocalizations labels,
+    MediaCreationController media,
+    List<GenerationItemRow> items,
+    List<GenerationItemRow> selected,
+  ) {
+    final all = selected.length == items.length;
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              labels.sideDrawerSelectionTitle(selected.length),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          IosIconButton(
+            icon: LucideIcons.listChecks400,
+            minSize: 44,
+            tooltip: all
+                ? labels.sideDrawerSelectionDeselectAll
+                : labels.sideDrawerSelectionSelectAll,
+            onTap: _deleting
+                ? null
+                : () => setState(() {
+                    if (all) {
+                      _selected.clear();
+                    } else {
+                      _selected.addAll(items.map((item) => item.id));
+                    }
+                  }),
+          ),
+          IosIconButton(
+            icon: LucideIcons.share2400,
+            minSize: 44,
+            tooltip: labels.creationShare,
+            onTap: _deleting || selected.isEmpty
+                ? null
+                : () => shareCreationArtworks(context, selected),
+          ),
+          IosIconButton(
+            icon: LucideIcons.trash2400,
+            minSize: 44,
+            tooltip: labels.chatHistoryPageDelete,
+            onTap: _deleting || selected.isEmpty
+                ? null
+                : () => _deleteSelection(media, selected),
+          ),
+          IosIconButton(
+            icon: LucideIcons.x400,
+            minSize: 44,
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            onTap: _deleting ? null : () => _setSelecting(false),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _deleteSelection(
+    MediaCreationController media,
+    List<GenerationItemRow> items,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.sideDrawerSelectionTitle(items.length)),
+        content: Text(l10n.creationDeleteSelectionBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(MaterialLocalizations.of(dialog).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l10n.chatHistoryPageDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _deleting = true);
+    var failed = false;
+    for (final item in items) {
+      try {
+        await media.deleteItem(item);
+        _selected.remove(item.id);
+      } catch (_) {
+        failed = true;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _deleting = false);
+    if (_selected.isEmpty) _setSelecting(false);
+    if (failed) {
+      showAppSnackBar(
+        context,
+        message: l10n.creationActionFailed,
+        type: NotificationType.error,
+      );
+    }
+  }
+
+  int? _gridIndex(Offset position, int itemCount) {
+    final box = _gridKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !_gridScroll.hasClients || itemCount == 0) {
+      return null;
+    }
+    final point = box.globalToLocal(position);
+    final stride = (box.size.width - 14) / _mobileColumns;
+    if (stride <= 0) return null;
+    final fromLeft = Directionality.of(context) == TextDirection.ltr
+        ? point.dx
+        : box.size.width - point.dx;
+    final row = ((point.dy + _gridScroll.offset) / stride).floor();
+    final column = ((fromLeft - 10) / stride).floor().clamp(
+      0,
+      _mobileColumns - 1,
+    );
+    return (row * _mobileColumns + column).clamp(0, itemCount - 1);
+  }
+
+  void _updateRectangle(List<GenerationItemRow> items, Offset position) {
+    final start = _rectangleAnchor;
+    final end = _gridIndex(position, items.length);
+    if (start == null || end == null) return;
+    _dragPosition = position;
+    final firstRow = math.min(start ~/ _mobileColumns, end ~/ _mobileColumns);
+    final lastRow = math.max(start ~/ _mobileColumns, end ~/ _mobileColumns);
+    final firstColumn = math.min(start % _mobileColumns, end % _mobileColumns);
+    final lastColumn = math.max(start % _mobileColumns, end % _mobileColumns);
+    setState(() {
+      _selected
+        ..clear()
+        ..addAll(_beforeRectangle);
+      for (var row = firstRow; row <= lastRow; row++) {
+        for (var column = firstColumn; column <= lastColumn; column++) {
+          final index = row * _mobileColumns + column;
+          if (index >= items.length) continue;
+          final id = items[index].id;
+          if (_rectangleAdds) {
+            _selected.add(id);
+          } else {
+            _selected.remove(id);
+          }
+        }
+      }
+    });
+  }
+
+  void _startRectangle(
+    int index,
+    List<GenerationItemRow> items,
+    Offset position,
+  ) {
+    if (_deleting || _reorderId != null || _touchPositions.length > 1) return;
+    _beforeRectangle = Set.of(_selected);
+    _rectangleAdds = !_selected.contains(items[index].id);
+    _rectangleAnchor = index;
+    _setSelecting(true);
+    _updateRectangle(items, position);
+  }
+
+  void _scrollAtDragEdge(List<GenerationItemRow> items) {
+    if (_edgeScroll != null) return;
+    _edgeScroll = Timer.periodic(const Duration(milliseconds: 24), (_) {
+      final box = _gridKey.currentContext?.findRenderObject();
+      final position = _dragPosition;
+      if (box is! RenderBox || position == null || !_gridScroll.hasClients) {
+        return;
+      }
+      final y = box.globalToLocal(position).dy;
+      final step = y < 48
+          ? -12
+          : y > box.size.height - 48
+          ? 12
+          : 0;
+      if (step == 0) return;
+      final offset = (_gridScroll.offset + step).clamp(
+        0.0,
+        _gridScroll.position.maxScrollExtent,
+      );
+      if (offset == _gridScroll.offset) return;
+      _gridScroll.jumpTo(offset);
+      if (_rectangleAnchor != null) {
+        _updateRectangle(items, position);
+      } else if (_reorderId != null) {
+        _updateReorder(items, position);
+      }
+    });
+  }
+
+  void _finishGesture() {
+    _edgeScroll?.cancel();
+    _edgeScroll = null;
+    setState(() {
+      _rectangleAnchor = null;
+      _dragPosition = null;
+      _reorderId = null;
+      _reorderPointer = null;
+      _reorderTarget = null;
+      _reorderAnchor = null;
+    });
+  }
+
+  void _updateReorder(List<GenerationItemRow> items, Offset position) {
+    final index = _gridIndex(position, items.length);
+    setState(() {
+      _dragPosition = position;
+      _reorderTarget = index == null ? null : items[index].id;
+    });
+  }
+
+  void _gridPointer(
+    PointerEvent event,
+    MediaCreationController media,
+    List<GenerationItemRow> items,
+  ) {
+    _updatePinch(event);
+    final source = _reorderId;
+    if (source == null) return;
+    if (_touchPositions.length > 1 || event is PointerCancelEvent) {
+      _finishGesture();
+      return;
+    }
+    if (event is PointerDownEvent) {
+      _reorderPointer = event.pointer;
+      _reorderAnchor = event.position;
+    } else if (event is PointerMoveEvent && event.pointer == _reorderPointer) {
+      _updateReorder(items, event.position);
+      _scrollAtDragEdge(items);
+    } else if (event is PointerUpEvent && event.pointer == _reorderPointer) {
+      final target = _reorderTarget;
+      final anchor = _reorderAnchor;
+      if (anchor != null && (event.position - anchor).distance < 8) {
+        _reorderPointer = null;
+        return;
+      }
+      _suppressPreview = true;
+      _finishGesture();
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _suppressPreview = false,
+      );
+      if (target != null && target != source) {
+        unawaited(
+          media.reorderGalleryItem(source, target).catchError((Object error) {
+            if (mounted) {
+              showAppSnackBar(
+                context,
+                message: AppLocalizations.of(context)!.creationActionFailed,
+                type: NotificationType.error,
+              );
+            }
+          }),
+        );
+      }
+    }
+  }
+
+  void _updatePinch(PointerEvent event) {
+    final wasPinching = _touchPositions.length >= 2;
+    if (event is PointerUpEvent || event is PointerCancelEvent) {
+      _touchPositions.remove(event.pointer);
+      if (_touchPositions.length < 2) _pinchStartSpan = null;
+      if (wasPinching && _touchPositions.length < 2) setState(() {});
+      return;
+    }
+    if (event is PointerMoveEvent &&
+        !_touchPositions.containsKey(event.pointer)) {
+      return;
+    }
+    _touchPositions[event.pointer] = event.position;
+    if (_rectangleAnchor != null) return;
+    if (!wasPinching && _touchPositions.length == 2) setState(() {});
+    if (_touchPositions.length > 2) _pinchStartSpan = null;
+    if (_touchPositions.length != 2) return;
+    final span =
+        (_touchPositions.values.first - _touchPositions.values.last).distance;
+    if (span < 8) return;
+    if (_pinchStartSpan == null) {
+      _pinchStartSpan = span;
+      _pinchStartColumns = _mobileColumns;
+      return;
+    }
+    final steps = (math.log(span / _pinchStartSpan!) / math.log(1.28)).round();
+    final columns = (_pinchStartColumns - steps).clamp(1, 6);
+    if (columns != _mobileColumns) setState(() => _mobileColumns = columns);
   }
 
   @override
@@ -98,14 +426,20 @@ class _CreationGalleryState extends State<CreationGallery> {
       }
     }
     final colors = Theme.of(context).colorScheme;
+    final mobileRecords = AppBrand.isVio && !widget.desktop;
+    final selectedItems = items
+        .where((item) => _selected.contains(item.id))
+        .toList();
     final labels = [
       l10n.creationFilterAll,
       l10n.creationFilterImages,
       l10n.creationFilterVideos,
       l10n.creationFilterFavorites,
     ];
-    void setFilter(int index) =>
-        setState(() => _filter = CreationGalleryFilter.values[index]);
+    void setFilter(int index) => setState(() {
+      _showArticles = false;
+      _filter = CreationGalleryFilter.values[index];
+    });
     final tabs = SlidingSegmentedTabs(
       height: 28,
       compact: true,
@@ -125,248 +459,513 @@ class _CreationGalleryState extends State<CreationGallery> {
       overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: 15, fontWeight: AppFontWeights.semibold),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (widget.desktop)
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 16, 0),
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final heading = Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (widget.onToggleRail case final toggle?)
-                      IosIconButton(
-                        icon: Lucide.panelLeft,
-                        tooltip: l10n.creationTopics,
-                        onTap: toggle,
-                      ),
-                    Flexible(child: title),
-                  ],
-                );
-                if (box.maxWidth < 540) {
-                  return Column(
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_deleting) _setSelecting(false);
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.desktop)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 16, 0),
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final heading = Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      SizedBox(
-                        height: 48,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: heading,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(flex: 2, child: search),
-                          ],
+                      if (widget.onToggleRail case final toggle?)
+                        IosIconButton(
+                          icon: Lucide.panelLeft,
+                          tooltip: l10n.creationTopics,
+                          onTap: toggle,
                         ),
-                      ),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: SizedBox(width: 210, child: tabs),
-                      ),
+                      Flexible(child: title),
                     ],
                   );
-                }
-                return SizedBox(
-                  height: 52,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Flexible(child: heading),
-                            const SizedBox(width: 12),
-                            SizedBox(width: 195, child: tabs),
-                          ],
-                        ),
-                      ),
-                      ListenableBuilder(
-                        listenable: _searchFocus,
-                        child: search,
-                        builder: (context, child) => AnimatedContainer(
-                          duration: handoffDuration(context, 200),
-                          curve: handoffCurve,
-                          width: box.maxWidth < 670
-                              ? 162
-                              : _searchFocus.hasFocus
-                              ? 280
-                              : 220,
-                          child: child,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          )
-        else
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: Row(
-              children: [
-                for (final (i, label) in labels.indexed)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 6),
-                    child: Semantics(
-                      selected: _filter.index == i,
-                      button: true,
-                      child: IosCardPress(
-                        baseColor: _filter.index == i
-                            ? colors.onSurface
-                            : context.appColors.surfaceFill,
-                        duration: handoffDuration(context, 160),
-                        focusable: true,
-                        borderRadius: BorderRadius.circular(16),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        onTap: () => setFilter(i),
-                        child: SizedBox(
-                          height: 32,
+                  if (box.maxWidth < 540) {
+                    return Column(
+                      children: [
+                        SizedBox(
+                          height: 48,
                           child: Row(
                             children: [
-                              if (i == 3) ...[
-                                Icon(
-                                  LucideIcons.star,
-                                  size: 13,
-                                  color: _filter.index == i
-                                      ? colors.surface
-                                      : colors.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 5),
-                              ],
-                              Text(
-                                label,
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: _filter.index == i
-                                      ? colors.surface
-                                      : colors.onSurfaceVariant,
+                              Expanded(
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: heading,
                                 ),
                               ),
+                              const SizedBox(width: 12),
+                              Expanded(flex: 2, child: search),
                             ],
                           ),
                         ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        Expanded(
-          child: items.isEmpty
-              ? SingleChildScrollView(
-                  padding: EdgeInsets.only(
-                    top: widget.desktop ? 96 : 48,
-                    bottom: CreationDockInset.bottomOf(context, 140),
-                  ),
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _filter == CreationGalleryFilter.favorites
-                              ? LucideIcons.star300
-                              : LucideIcons.images300,
-                          color: colors.onSurface.withValues(alpha: .42),
-                          size: widget.desktop ? 56 : 48,
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: SizedBox(width: 210, child: tabs),
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          query.trim().isNotEmpty
-                              ? l10n.creationGalleryNoResults
-                              : _filter == CreationGalleryFilter.favorites
-                              ? l10n.creationFavoritesEmpty
-                              : media.galleryCount == 0
-                              ? l10n.creationGalleryEmpty
-                              : l10n.creationGalleryNoResults,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
+                      ],
+                    );
+                  }
+                  return SizedBox(
+                    height: 52,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Flexible(child: heading),
+                              const SizedBox(width: 12),
+                              SizedBox(width: 195, child: tabs),
+                            ],
+                          ),
+                        ),
+                        ListenableBuilder(
+                          listenable: _searchFocus,
+                          child: search,
+                          builder: (context, child) => AnimatedContainer(
+                            duration: handoffDuration(context, 200),
+                            curve: handoffCurve,
+                            width: box.maxWidth < 670
+                                ? 162
+                                : _searchFocus.hasFocus
+                                ? 280
+                                : 220,
+                            child: child,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                )
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    final columns = widget.desktop
-                        ? ((constraints.maxWidth - 48) ~/ 170).clamp(2, 4)
-                        : 3;
-                    return GridView.builder(
-                      key: ValueKey((_filter, query)),
-                      padding: EdgeInsets.fromLTRB(
-                        widget.desktop ? 24 : 10,
-                        widget.desktop ? 8 : 0,
-                        widget.desktop ? 24 : 10,
-                        CreationDockInset.bottomOf(context, 168),
+                  );
+                },
+              ),
+            )
+          else if (AppBrand.isVio)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 7),
+              child: Row(
+                children: [
+                  for (final (filter, icon, label) in [
+                    (
+                      CreationGalleryFilter.images,
+                      LucideIcons.image400,
+                      l10n.creationFilterImages,
+                    ),
+                    (
+                      CreationGalleryFilter.videos,
+                      LucideIcons.video400,
+                      l10n.creationFilterVideos,
+                    ),
+                    (
+                      null,
+                      LucideIcons.fileText400,
+                      l10n.creationFilterArticles,
+                    ),
+                    (
+                      CreationGalleryFilter.favorites,
+                      LucideIcons.heart400,
+                      l10n.creationFilterFavorites,
+                    ),
+                  ]) ...[
+                    if (filter == CreationGalleryFilter.favorites)
+                      const Spacer(),
+                    Semantics(
+                      selected: filter == null
+                          ? _showArticles
+                          : !_showArticles && _filter == filter,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          color:
+                              (filter == null
+                                  ? _showArticles
+                                  : !_showArticles && _filter == filter)
+                              ? colors.secondaryContainer
+                              : Colors.transparent,
+                        ),
+                        child: IosIconButton(
+                          icon: icon,
+                          minSize: 44,
+                          size: 20,
+                          tooltip: label,
+                          onTap: _deleting
+                              ? null
+                              : () {
+                                  _finishGesture();
+                                  _setSelecting(false);
+                                  setState(() {
+                                    if (filter == null) {
+                                      _showArticles = !_showArticles;
+                                      _filter = CreationGalleryFilter.all;
+                                    } else {
+                                      _filter =
+                                          !_showArticles && _filter == filter
+                                          ? CreationGalleryFilter.all
+                                          : filter;
+                                      _showArticles = false;
+                                    }
+                                  });
+                                },
+                        ),
                       ),
-                      gridDelegate: !widget.desktop
-                          ? const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              mainAxisSpacing: 6,
-                              crossAxisSpacing: 6,
-                            )
-                          : _MasonryDelegate(
-                              columns: columns,
-                              ratios: [
-                                for (final item in items) _galleryRatio(item),
+                    ),
+                  ],
+                ],
+              ),
+            )
+          else
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Row(
+                children: [
+                  for (final (i, label) in labels.indexed)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 6),
+                      child: Semantics(
+                        selected: _filter.index == i,
+                        button: true,
+                        child: IosCardPress(
+                          baseColor: _filter.index == i
+                              ? colors.onSurface
+                              : context.appColors.surfaceFill,
+                          duration: handoffDuration(context, 160),
+                          focusable: true,
+                          borderRadius: BorderRadius.circular(16),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          onTap: () => setFilter(i),
+                          child: SizedBox(
+                            height: 32,
+                            child: Row(
+                              children: [
+                                if (i == 3) ...[
+                                  Icon(
+                                    LucideIcons.star,
+                                    size: 13,
+                                    color: _filter.index == i
+                                        ? colors.surface
+                                        : colors.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 5),
+                                ],
+                                Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: _filter.index == i
+                                        ? colors.surface
+                                        : colors.onSurfaceVariant,
+                                  ),
+                                ),
                               ],
                             ),
-                      itemCount: items.length,
-                      itemBuilder: (context, index) {
-                        final item = items[index];
-                        final batch = media.batch(item.batchId);
-                        final conversationId = batch?.conversationId;
-                        final title = conversationId == null
-                            ? null
-                            : conversationTitle(conversationId);
-                        return CreationArtworkTile(
-                          item: item,
-                          galleryTile: true,
-                          desktop: widget.desktop,
-                          showSource: batch?.source == GenerationSource.chat,
-                          sourceLabel: batch?.topicId == null
-                              ? title != null && title.trim().isNotEmpty
-                                    ? l10n.creationChatSource(title)
-                                    : l10n.creationRecentChat
-                              : media.topic(batch!.topicId!)?.title,
-                          onMenu: (anchor) => showCreationArtworkMenu(
-                            galleryContext,
-                            item,
-                            desktop: widget.desktop,
-                            gallery: items,
-                            onOpenTopic: widget.onOpenTopic,
-                            anchor: anchor,
                           ),
-                          onOpen: () => showCreationLightbox(
-                            galleryContext,
-                            item,
-                            desktop: widget.desktop,
-                            gallery: items,
-                            onOpenTopic: widget.onOpenTopic,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: _showArticles
+                ? _CreationArticles(chat: chat, query: query)
+                : items.isEmpty
+                ? SingleChildScrollView(
+                    padding: EdgeInsets.only(
+                      top: widget.desktop ? 96 : 48,
+                      bottom: mobileRecords
+                          ? 12
+                          : CreationDockInset.bottomOf(context, 140),
+                    ),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _filter == CreationGalleryFilter.favorites
+                                ? AppBrand.isVio
+                                      ? LucideIcons.heart400
+                                      : LucideIcons.star300
+                                : LucideIcons.images300,
+                            color: colors.onSurface.withValues(alpha: .42),
+                            size: widget.desktop ? 56 : 48,
                           ),
-                          onEdit: () => showCreationLightbox(
-                            galleryContext,
-                            item,
-                            desktop: widget.desktop,
-                            gallery: items,
-                            onOpenTopic: widget.onOpenTopic,
-                            startEditing: true,
+                          const SizedBox(height: 12),
+                          Text(
+                            query.trim().isNotEmpty
+                                ? l10n.creationGalleryNoResults
+                                : _filter == CreationGalleryFilter.favorites
+                                ? l10n.creationFavoritesEmpty
+                                : media.galleryCount == 0
+                                ? l10n.creationGalleryEmpty
+                                : l10n.creationGalleryNoResults,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        );
-                      },
-                    );
-                  },
-                ),
-        ),
-      ],
+                        ],
+                      ),
+                    ),
+                  )
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = widget.desktop
+                          ? ((constraints.maxWidth - 48) ~/ 170).clamp(2, 4)
+                          : _mobileColumns;
+                      final grid = GridView.builder(
+                        key: ValueKey((_filter, query)),
+                        controller: mobileRecords ? _gridScroll : null,
+                        physics:
+                            _touchPositions.length >= 2 ||
+                                _rectangleAnchor != null ||
+                                _reorderId != null
+                            ? const NeverScrollableScrollPhysics()
+                            : null,
+                        padding: EdgeInsets.fromLTRB(
+                          widget.desktop ? 24 : 10,
+                          widget.desktop ? 8 : 0,
+                          widget.desktop ? 24 : 10,
+                          mobileRecords
+                              ? 8
+                              : CreationDockInset.bottomOf(context, 168),
+                        ),
+                        gridDelegate: !widget.desktop
+                            ? SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: columns,
+                                mainAxisSpacing: 6,
+                                crossAxisSpacing: 6,
+                              )
+                            : _MasonryDelegate(
+                                columns: columns,
+                                ratios: [
+                                  for (final item in items) _galleryRatio(item),
+                                ],
+                              ),
+                        itemCount: items.length,
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          final batch = media.batch(item.batchId);
+                          final conversationId = batch?.conversationId;
+                          final title = conversationId == null
+                              ? null
+                              : conversationTitle(conversationId);
+                          return CreationArtworkTile(
+                            key: ValueKey(item.id),
+                            item: item,
+                            galleryTile: true,
+                            desktop: widget.desktop,
+                            marked: _selecting
+                                ? _selected.contains(item.id)
+                                : null,
+                            dragTarget: _reorderTarget == item.id,
+                            onSelectStart: mobileRecords && !_deleting
+                                ? (details) => _startRectangle(
+                                    index,
+                                    items,
+                                    details.globalPosition,
+                                  )
+                                : null,
+                            onSelectUpdate: mobileRecords && !_deleting
+                                ? (details) {
+                                    if (_rectangleAnchor == null) return;
+                                    _updateRectangle(
+                                      items,
+                                      details.globalPosition,
+                                    );
+                                    _scrollAtDragEdge(items);
+                                  }
+                                : null,
+                            onSelectEnd: mobileRecords && !_deleting
+                                ? (_) {
+                                    if (_rectangleAnchor != null) {
+                                      _finishGesture();
+                                    }
+                                  }
+                                : null,
+                            onReorderStart: mobileRecords && !_selecting
+                                ? (details) => setState(() {
+                                    _reorderId = item.id;
+                                    _reorderPointer =
+                                        _touchPositions.keys.firstOrNull;
+                                    _reorderAnchor = details.globalPosition;
+                                    _dragPosition = details.globalPosition;
+                                    _reorderTarget = item.id;
+                                  })
+                                : null,
+                            showSource: batch?.source == GenerationSource.chat,
+                            sourceLabel: batch?.topicId == null
+                                ? title != null && title.trim().isNotEmpty
+                                      ? l10n.creationChatSource(title)
+                                      : l10n.creationRecentChat
+                                : media.topic(batch!.topicId!)?.title,
+                            onMenu: (anchor) => showCreationArtworkMenu(
+                              galleryContext,
+                              item,
+                              desktop: widget.desktop,
+                              gallery: items,
+                              onOpenTopic: widget.onOpenTopic,
+                              anchor: anchor,
+                            ),
+                            onOpen: () {
+                              if (_deleting || _suppressPreview) return;
+                              if (_reorderId != null) {
+                                if (_reorderPointer == null) _finishGesture();
+                              } else if (_selecting) {
+                                setState(() {
+                                  if (!_selected.add(item.id)) {
+                                    _selected.remove(item.id);
+                                  }
+                                });
+                              } else {
+                                showCreationLightbox(
+                                  galleryContext,
+                                  item,
+                                  desktop: widget.desktop,
+                                  gallery: items,
+                                  onOpenTopic: widget.onOpenTopic,
+                                );
+                              }
+                            },
+                            onEdit: () => showCreationLightbox(
+                              galleryContext,
+                              item,
+                              desktop: widget.desktop,
+                              gallery: items,
+                              onOpenTopic: widget.onOpenTopic,
+                              startEditing: true,
+                            ),
+                          );
+                        },
+                      );
+                      final dragItem = _reorderId == null
+                          ? null
+                          : media.item(_reorderId!);
+                      final dragBox = _gridKey.currentContext
+                          ?.findRenderObject();
+                      final point =
+                          dragBox is RenderBox && _dragPosition != null
+                          ? dragBox.globalToLocal(_dragPosition!)
+                          : null;
+                      return !mobileRecords
+                          ? grid
+                          : Listener(
+                              key: _gridKey,
+                              onPointerDown: (event) =>
+                                  _gridPointer(event, media, items),
+                              onPointerMove: (event) =>
+                                  _gridPointer(event, media, items),
+                              onPointerUp: (event) =>
+                                  _gridPointer(event, media, items),
+                              onPointerCancel: (event) =>
+                                  _gridPointer(event, media, items),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  grid,
+                                  if (dragItem != null && point != null)
+                                    Positioned(
+                                      left: point.dx - 33,
+                                      top: point.dy - 42,
+                                      width: 66,
+                                      height: 66,
+                                      child: IgnorePointer(
+                                        child: Opacity(
+                                          opacity: .82,
+                                          child: ClipRRect(
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                            child: CreationMediaCover(
+                                              dragItem,
+                                              thumbnail: true,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            );
+                    },
+                  ),
+          ),
+          if (_selecting)
+            _buildSelectionActions(l10n, media, items, selectedItems),
+        ],
+      ),
+    );
+  }
+}
+
+class _CreationArticles extends StatefulWidget {
+  const _CreationArticles({required this.chat, required this.query});
+
+  final ChatService? chat;
+  final String query;
+
+  @override
+  State<_CreationArticles> createState() => _CreationArticlesState();
+}
+
+class _CreationArticlesState extends State<_CreationArticles> {
+  late final _articles = widget.chat?.listArticleAttachments();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final query = widget.query.trim().toLowerCase();
+    return FutureBuilder<List<ChatArticleAttachment>>(
+      future: _articles,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final articles = [
+          for (final file in snapshot.data ?? const <ChatArticleAttachment>[])
+            if (file.name.toLowerCase().contains(query) ||
+                file.conversationTitle.toLowerCase().contains(query))
+              file,
+        ];
+        if (snapshot.hasError || articles.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              snapshot.hasError
+                  ? l10n.creationActionFailed
+                  : l10n.creationGalleryNoResults,
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.only(bottom: 8),
+          itemCount: articles.length,
+          itemBuilder: (context, index) {
+            final file = articles[index];
+            return ListTile(
+              leading: const Icon(LucideIcons.fileText400),
+              title: Text(
+                file.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                file.conversationTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              onTap: () => ChatActionBus.instance.fireNavigation(
+                OpenConversationMessage(file.conversationId, file.messageId),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -393,6 +992,12 @@ class CreationArtworkTile extends StatefulWidget {
     this.onMenu,
     this.onEdit,
     this.showSource = false,
+    this.marked,
+    this.dragTarget = false,
+    this.onSelectStart,
+    this.onSelectUpdate,
+    this.onSelectEnd,
+    this.onReorderStart,
   });
 
   final GenerationItemRow item;
@@ -403,6 +1008,12 @@ class CreationArtworkTile extends StatefulWidget {
   final ValueChanged<Rect?>? onMenu;
   final VoidCallback? onEdit;
   final bool showSource;
+  final bool? marked;
+  final bool dragTarget;
+  final GestureLongPressStartCallback? onSelectStart;
+  final GestureLongPressMoveUpdateCallback? onSelectUpdate;
+  final GestureLongPressEndCallback? onSelectEnd;
+  final GestureTapDownCallback? onReorderStart;
 
   @override
   State<CreationArtworkTile> createState() => _CreationArtworkTileState();
@@ -450,10 +1061,16 @@ class _CreationArtworkTileState extends State<CreationArtworkTile> {
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
           onTap: widget.onOpen,
+          onDoubleTapDown: widget.onReorderStart,
           onSecondaryTapDown: widget.desktop
               ? (details) => openMenu(details.globalPosition & Size.zero)
               : null,
-          onLongPress: widget.desktop ? null : openMenu,
+          onLongPress: widget.desktop || widget.onSelectStart != null
+              ? null
+              : openMenu,
+          onLongPressStart: widget.onSelectStart,
+          onLongPressMoveUpdate: widget.onSelectUpdate,
+          onLongPressEnd: widget.onSelectEnd,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(
               widget.galleryTile
@@ -466,6 +1083,34 @@ class _CreationArtworkTileState extends State<CreationArtworkTile> {
               fit: StackFit.expand,
               children: [
                 CreationMediaCover(item, thumbnail: widget.galleryTile),
+                if (widget.marked == true || widget.dragTarget)
+                  IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.black12,
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 3,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                if (widget.marked case final selected?)
+                  PositionedDirectional(
+                    top: 6,
+                    end: 6,
+                    child: Icon(
+                      selected
+                          ? LucideIcons.circleCheck400
+                          : LucideIcons.circle400,
+                      size: 20,
+                      color: Colors.white,
+                      shadows: const [
+                        Shadow(color: Colors.black87, blurRadius: 4),
+                      ],
+                    ),
+                  ),
                 if (widget.desktop)
                   Align(
                     alignment: Alignment.bottomCenter,
@@ -557,7 +1202,9 @@ class _CreationArtworkTileState extends State<CreationArtworkTile> {
                                       ),
                                     ),
                                     button(
-                                      item.favorite
+                                      AppBrand.isVio
+                                          ? LucideIcons.heart400
+                                          : item.favorite
                                           ? LucideIcons.starOff
                                           : LucideIcons.star,
                                       item.favorite
@@ -643,7 +1290,9 @@ class _CreationArtworkTileState extends State<CreationArtworkTile> {
                         child: Padding(
                           padding: EdgeInsets.all(5),
                           child: Icon(
-                            LucideIcons.star,
+                            AppBrand.isVio
+                                ? LucideIcons.heart400
+                                : LucideIcons.star,
                             color: Color(0xffffd86b),
                             size: 13,
                           ),

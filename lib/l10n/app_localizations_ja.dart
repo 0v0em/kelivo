@@ -19665,4 +19665,83 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ryanAttachmentFiles => 'ファイル';
+
+  @override
+  String get modelErrorDisconnected =>
+      '回答を受信し終える前に接続が切れました。通信を確認して再試行するか、続きを頼んでください。繰り返す場合は提供元を変更してください。';
+
+  @override
+  String get modelErrorNetwork =>
+      'Ryan は提供元に接続できませんでした。通信やプロキシを確認して再試行してください。つながらなければ提供元を変更してください。';
+
+  @override
+  String get modelErrorTimeout =>
+      '提供元の応答に時間がかかりすぎました。入力を短くするか、速いモデルに変えるか、少し待って再試行してください。';
+
+  @override
+  String get modelErrorLogin =>
+      '提供元がリクエストを許可しませんでした。再ログインするか、提供元の設定で API キーとモデルの利用権限を確認してください。';
+
+  @override
+  String get modelErrorQuota =>
+      '提供元から残高または利用枠が足りないと報告されました。プランや残高を確認するか、別の提供元を使ってください。';
+
+  @override
+  String get modelErrorRate =>
+      '提供元が一時的にリクエスト数を制限しています。少し待ってから再試行するか、別の提供元を選んでください。';
+
+  @override
+  String get modelErrorServer =>
+      '提供元が混み合っているか、一時的な障害が発生しています。少し待って再試行するか、別の提供元に変更してください。';
+
+  @override
+  String get modelErrorUnavailable =>
+      'この提供元でモデルや接続先が利用できません。設定でアドレスとモデル名を確認するか、別のモデルを選んでください。';
+
+  @override
+  String get modelErrorContext =>
+      'モデルが一度に読める量を超えました。入力を短くするか、大きな添付を外すか、要約を添えて新しいチャットを始めてください。';
+
+  @override
+  String get modelErrorParameters =>
+      'モデルがリクエストの内容や設定の一部を受け付けませんでした。まずテキストだけを送り、成功したら添付や設定を一つずつ追加してください。';
+
+  @override
+  String get modelErrorAttachment =>
+      'ファイルが大きすぎるか、Ryan または提供元が読み込めませんでした。選び直すか、小さいファイルを使うか、添付を外して送信してください。';
+
+  @override
+  String get modelErrorResponse =>
+      'Ryan が提供元の応答を読み取れませんでした。接続先と API の種類が一致するか確認し、再試行するか提供元を変更してください。';
+
+  @override
+  String get modelErrorRejected =>
+      '提供元がリクエストを拒否しました。提供元のルールを確認し、入力や添付を見直してから再試行してください。';
+
+  @override
+  String get modelErrorDownload =>
+      '生成は完了した可能性がありますが、Ryan が結果をダウンロードできませんでした。通信を確認し、再生成の前にダウンロードを再試行してください。';
+
+  @override
+  String get modelErrorUnknown =>
+      'Ryan は失敗の原因を特定できませんでした。一度再試行し、繰り返す場合は別のモデルを使うかリクエストログを確認してください。';
+
+  @override
+  String get ryanAssistantUnderstanding => '依頼を確認中';
+
+  @override
+  String get ryanAssistantConfirming => '確認待ち';
+
+  @override
+  String get ryanAssistantWorking => '変更を適用中';
+
+  @override
+  String get creationFilterArticles => '記事';
+
+  @override
+  String get creationWorksPage => '作品';
+
+  @override
+  String get creationDeleteSelectionBody =>
+      '選択した作品と端末のファイルを削除しますか？チャット内のリンクからも開けなくなります。';
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_brand.dart';
 import '../../icons/lucide_adapter.dart';
 import '../../l10n/app_localizations.dart';
 import 'ios_tactile.dart';
@@ -18,6 +19,7 @@ class _FeatureHelpButtonState extends State<FeatureHelpButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (AppBrand.isVio) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     return Tooltip(

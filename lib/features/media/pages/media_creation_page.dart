@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_brand.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/models/media_creation.dart';
 import '../../../desktop/hotkeys/chat_action_bus.dart';
@@ -82,16 +83,30 @@ class _MediaCreationPageState extends State<MediaCreationPage> {
     final searchHint = _gallery
         ? l10n.creationSearchGallery
         : l10n.creationSearchTopics;
+    final worksOnly = AppBrand.isVio && _gallery;
+    void switchPage(bool works) => setState(() {
+      _gallery = works;
+      _searching = false;
+      _query = '';
+    });
+    final gallery = CreationGallery(
+      desktop: false,
+      mobileQuery: _query,
+      artworkRequest: widget.artworkRequest,
+      onArtworkOpened: widget.onArtworkOpened,
+      onOpenTopic: (id, batch) => _openTopic(id, batch: batch),
+    );
     return CreationSurface(
       child: SafeArea(
-        bottom: false,
+        bottom: worksOnly,
         child: Column(
           children: [
             CreationMobileBar(
               searching: _searching,
+              trailingWidth: AppBrand.isVio && !worksOnly ? 88 : 44,
               leading: IosIconButton(
-                icon: _searching ? Lucide.ArrowLeft : null,
-                builder: _searching
+                icon: _searching || worksOnly ? Lucide.ArrowLeft : null,
+                builder: _searching || worksOnly
                     ? null
                     : (color) => SvgPicture.asset(
                         'assets/icons/list.svg',
@@ -101,7 +116,7 @@ class _MediaCreationPageState extends State<MediaCreationPage> {
                       ),
                 visualSize: 44,
                 minSize: 44,
-                tooltip: _searching
+                tooltip: _searching || worksOnly
                     ? MaterialLocalizations.of(context).backButtonTooltip
                     : MaterialLocalizations.of(context).showMenuTooltip,
                 onTap: _searching
@@ -109,6 +124,8 @@ class _MediaCreationPageState extends State<MediaCreationPage> {
                         _searching = false;
                         _query = '';
                       })
+                    : worksOnly
+                    ? () => switchPage(false)
                     : widget.onOpenDrawer,
               ),
               title: _searching
@@ -119,7 +136,7 @@ class _MediaCreationPageState extends State<MediaCreationPage> {
                       onChanged: (value) => setState(() => _query = value),
                     )
                   : Text(
-                      l10n.creationTitle,
+                      worksOnly ? l10n.creationWorksPage : l10n.creationTitle,
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -127,50 +144,58 @@ class _MediaCreationPageState extends State<MediaCreationPage> {
                     ),
               trailing: _searching
                   ? null
-                  : IosIconButton(
-                      icon: Lucide.Search,
-                      size: 20,
-                      minSize: 44,
-                      tooltip: searchHint,
-                      onTap: () => setState(() => _searching = true),
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (AppBrand.isVio && !worksOnly)
+                          IosIconButton(
+                            icon: LucideIcons.images400,
+                            size: 20,
+                            minSize: 44,
+                            tooltip: l10n.creationWorksPage,
+                            onTap: () => switchPage(true),
+                          ),
+                        IosIconButton(
+                          icon: Lucide.Search,
+                          size: 20,
+                          minSize: 44,
+                          tooltip: searchHint,
+                          onTap: () => setState(() => _searching = true),
+                        ),
+                      ],
                     ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: SlidingSegmentedTabs(
-                index: _gallery ? 1 : 0,
-                height: 38,
-                tabs: [
-                  SegmentedTab(label: l10n.creationTopics),
-                  SegmentedTab(label: l10n.creationGallery),
-                ],
-                onChanged: (index) => setState(() {
-                  _gallery = index == 1;
-                  _searching = false;
-                  _query = '';
-                }),
+            if (!AppBrand.isVio)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: SlidingSegmentedTabs(
+                  index: _gallery ? 1 : 0,
+                  height: 38,
+                  tabs: [
+                    SegmentedTab(label: l10n.creationTopics),
+                    SegmentedTab(label: l10n.creationGallery),
+                  ],
+                  onChanged: (index) => switchPage(index == 1),
+                ),
               ),
-            ),
             Expanded(
-              child: CreationComposerStack(
-                desktop: false,
-                composer: CreationComposer(desktop: false, onSent: _openTopic),
-                content: _gallery
-                    ? CreationGallery(
+              child: worksOnly
+                  ? gallery
+                  : CreationComposerStack(
+                      desktop: false,
+                      composer: CreationComposer(
                         desktop: false,
-                        mobileQuery: _query,
-                        artworkRequest: widget.artworkRequest,
-                        onArtworkOpened: widget.onArtworkOpened,
-                        onOpenTopic: (id, batch) =>
-                            _openTopic(id, batch: batch),
-                      )
-                    : _MobileTopics(
-                        query: _query,
-                        items: topics,
-                        display: media.topicView,
-                        onOpen: _openTopic,
+                        onSent: _openTopic,
                       ),
-              ),
+                      content: _gallery
+                          ? gallery
+                          : _MobileTopics(
+                              query: _query,
+                              items: topics,
+                              display: media.topicView,
+                              onOpen: _openTopic,
+                            ),
+                    ),
             ),
           ],
         ),
@@ -207,41 +232,44 @@ class _MobileTopics extends StatelessWidget {
         );
     return CustomScrollView(
       slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          sliver: SliverToBoxAdapter(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.creationAllTopicCount(items.length),
-                    style: TextStyle(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.onSurface.withValues(alpha: .42),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+        if (!AppBrand.isVio || items.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            sliver: SliverToBoxAdapter(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.creationAllTopicCount(items.length),
+                      style: TextStyle(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: .42),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-                Builder(
-                  builder: (anchor) => IosIconButton(
-                    icon: creationTopicViewIcon(display),
-                    size: 18,
-                    minSize: 36,
-                    tooltip: l10n.creationDisplayAndGames,
-                    onTap: () =>
-                        showCreationDisplayMenu(anchor, desktop: false),
+                  Builder(
+                    builder: (anchor) => IosIconButton(
+                      icon: creationTopicViewIcon(display),
+                      size: 18,
+                      minSize: 36,
+                      tooltip: l10n.creationDisplayAndGames,
+                      onTap: () =>
+                          showCreationDisplayMenu(anchor, desktop: false),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
         if (items.isEmpty)
           SliverFillRemaining(
             child: query.trim().isEmpty
-                ? const CreationEmptyState()
+                ? AppBrand.isVio
+                      ? const SizedBox.shrink()
+                      : const CreationEmptyState()
                 : Align(
                     alignment: Alignment.topCenter,
                     child: Padding(

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import '../../../core/app_brand.dart';
 import '../../../core/models/media_creation.dart';
 import '../../../core/models/model_spec.dart';
 import '../../../core/services/media/media_models.dart';
@@ -206,7 +207,7 @@ Future<ModelSelection?> showModelSelector(
   String? initialModelId,
   bool allowInherit = false,
   String? inheritLabel,
-  bool pageByProvider = false,
+  bool pageByProvider = AppBrand.isVio,
 }) async {
   if (_modelSelectorOpen) return null;
   _modelSelectorOpen = true;
@@ -1126,9 +1127,12 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet>
                         style: TextStyle(color: cs.onSurface),
                         cursorColor: cs.primary,
                         decoration: InputDecoration(
-                          hintText: l10n.modelSelectSheetSearchHint,
+                          hintText: AppBrand.isVio
+                              ? null
+                              : l10n.modelSelectSheetSearchHint,
                           prefixIcon: Icon(
                             Lucide.Search,
+                            semanticLabel: l10n.modelSelectSheetSearchHint,
                             size: 18,
                             color: cs.onSurface.withValues(
                               alpha: _isLoading ? 0.35 : 0.6,

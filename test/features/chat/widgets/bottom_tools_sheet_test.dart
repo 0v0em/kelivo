@@ -203,7 +203,7 @@ void main() {
     return AppLocalizations.of(tester.element(find.byType(Scaffold)))!;
   }
 
-  testWidgets('Ryan attachment panel orders gallery, camera and files', (
+  testWidgets('Ryan attachment panel orders files, photos and camera', (
     tester,
   ) async {
     final picked = <String>[];
@@ -225,9 +225,9 @@ void main() {
       ),
     );
     final icons = [
+      find.byIcon(LucideIcons.fileUp400),
       find.byIcon(LucideIcons.imagePlus400),
       find.byIcon(LucideIcons.camera400),
-      find.byIcon(LucideIcons.fileUp400),
     ];
     for (final icon in icons) {
       await tester.tap(icon);
@@ -241,7 +241,7 @@ void main() {
       tester.getCenter(icons[1]).dx,
       lessThan(tester.getCenter(icons[2]).dx),
     );
-    expect(picked, ['gallery', 'camera', 'files']);
+    expect(picked, ['files', 'gallery', 'camera']);
   });
 
   testWidgets('more sheet retains browser entry with a window icon', (

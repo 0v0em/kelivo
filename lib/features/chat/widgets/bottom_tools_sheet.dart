@@ -206,6 +206,12 @@ class BottomToolsSheet extends StatelessWidget {
         Row(
           spacing: 8,
           children: [
+            if (onUpload != null)
+              roundedAction(
+                icon: LucideIcons.fileUp400,
+                label: l10n.ryanAttachmentFiles,
+                onTap: onUpload,
+              ),
             if (onPhotos != null)
               roundedAction(
                 icon: LucideIcons.imagePlus400,
@@ -217,12 +223,6 @@ class BottomToolsSheet extends StatelessWidget {
                 icon: LucideIcons.camera400,
                 label: l10n.ryanAttachmentCamera,
                 onTap: onCamera,
-              ),
-            if (onUpload != null)
-              roundedAction(
-                icon: LucideIcons.fileUp400,
-                label: l10n.ryanAttachmentFiles,
-                onTap: onUpload,
               ),
           ],
         ),
