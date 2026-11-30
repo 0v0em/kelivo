@@ -206,6 +206,7 @@ Future<ModelSelection?> showModelSelector(
   String? initialModelId,
   bool allowInherit = false,
   String? inheritLabel,
+  bool pageByProvider = false,
 }) async {
   if (_modelSelectorOpen) return null;
   _modelSelectorOpen = true;
@@ -242,6 +243,7 @@ Future<ModelSelection?> showModelSelector(
         initialModelId: initialModelId,
         allowInherit: allowInherit,
         inheritLabel: inheritLabel,
+        pageByProvider: pageByProvider,
       ),
     );
   } finally {
@@ -325,6 +327,7 @@ Future<void> showModelSelectSheet(
   final sel = await showModelSelector(
     context,
     allowImageModels: true,
+    pageByProvider: true,
     // The model this chat actually sends with, whichever layer it came from.
     initialProviderKey: resolved.providerKey,
     initialModelId: resolved.modelId,
@@ -362,6 +365,7 @@ class _ModelSelectSheet extends StatefulWidget {
     this.initialModelId,
     this.allowInherit = false,
     this.inheritLabel,
+    required this.pageByProvider,
   });
   final String? limitProviderKey;
   final CreationModelSlot? creationSlot;
@@ -370,11 +374,13 @@ class _ModelSelectSheet extends StatefulWidget {
   final String? initialModelId;
   final bool allowInherit;
   final String? inheritLabel;
+  final bool pageByProvider;
   @override
   State<_ModelSelectSheet> createState() => _ModelSelectSheetState();
 }
 
-class _ModelSelectSheetState extends State<_ModelSelectSheet> {
+class _ModelSelectSheetState extends State<_ModelSelectSheet>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _search = TextEditingController();
   final DraggableScrollableController _sheetCtrl =
       DraggableScrollableController();
@@ -396,6 +402,108 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
   // static const double _currentSelectionScrollMargin = 10;
   String _lastQuery = '';
   String? _activeProviderKey;
+  String? _browseProviderKey;
+  bool _favoritesOpen = false;
+  double _swipeDistance = 0;
+  double _slideDirection = 1;
+  late final _pageSlide = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 210),
+    value: 1,
+  );
+
+  bool get _pagesEnabled =>
+      widget.pageByProvider && widget.limitProviderKey == null;
+
+  List<String> get _visibleProviderKeys {
+    final query = _search.text.trim();
+    if (!_pagesEnabled || query.isEmpty) return _orderedKeys;
+    return [
+      for (final key in _orderedKeys)
+        if (_groups[key] case final group?)
+          if (_providerMatchesSearch(query, group.name) ||
+              group.items.any(
+                (item) => _matchesSearch(query, item, group.name),
+              ))
+            key,
+    ];
+  }
+
+  String? get _displayedProvider {
+    if (!_pagesEnabled || _favoritesOpen) return null;
+    final keys = _visibleProviderKeys;
+    return keys.contains(_browseProviderKey)
+        ? _browseProviderKey
+        : keys.firstOrNull;
+  }
+
+  void _browseProvider(String providerKey) {
+    final keys = _visibleProviderKeys;
+    final target = keys.indexOf(providerKey);
+    final current = keys.indexOf(_displayedProvider ?? '');
+    if (target < 0 || target == current) return;
+    if (_itemScrollController.isAttached) {
+      _itemScrollController.jumpTo(index: 0);
+    }
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    _slideDirection = (target > current) == rtl ? -1 : 1;
+    setState(() {
+      _browseProviderKey = providerKey;
+      _favoritesOpen = false;
+      _activeProviderKey = null;
+    });
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      _pageSlide.forward(from: 0);
+    }
+  }
+
+  void _finishProviderSwipe(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (_swipeDistance.abs() < 42 && velocity.abs() < 300) return;
+    final keys = _visibleProviderKeys;
+    if (_favoritesOpen) {
+      final key = keys.contains(_browseProviderKey)
+          ? _browseProviderKey
+          : keys.firstOrNull;
+      if (key != null) _browseProvider(key);
+      return;
+    }
+    final index = keys.indexOf(_displayedProvider ?? '');
+    final delta = velocity.abs() >= 300 ? velocity : _swipeDistance;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final forward = rtl ? delta > 0 : delta < 0;
+    final next = index + (forward ? 1 : -1);
+    if (next >= 0 && next < keys.length) _browseProvider(keys[next]);
+  }
+
+  Widget _buildModelList(BuildContext context) {
+    final content = _buildContent(context);
+    if (!_pagesEnabled || !_favoritesOpen && _visibleProviderKeys.length < 2) {
+      return content;
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragStart: (_) => _swipeDistance = 0,
+      onHorizontalDragUpdate: (details) => _swipeDistance += details.delta.dx,
+      onHorizontalDragEnd: _finishProviderSwipe,
+      child: ClipRect(
+        child: AnimatedBuilder(
+          animation: _pageSlide,
+          child: content,
+          builder: (_, child) => Transform.translate(
+            offset: Offset(
+              32 *
+                  _slideDirection *
+                  (1 - Curves.easeOutCubic.transform(_pageSlide.value)),
+              0,
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
   int _stickySwitchDirection = 1;
   bool _activeProviderUpdateScheduled = false;
   double _listViewportHeight = 0;
@@ -497,6 +605,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
           _orderedKeys = result.orderedKeys;
           _isLoading = false;
           _activeProviderKey = null;
+          _browseProviderKey = currentKey.split('::').first;
         });
         _scheduleAutoScrollToCurrent();
       }
@@ -554,6 +663,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
       _orderedKeys = result.orderedKeys;
       _isLoading = false;
       _activeProviderKey = null;
+      _browseProviderKey = currentKey.split('::').first;
     });
     _scheduleAutoScrollToCurrent();
   }
@@ -777,6 +887,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
     _search.dispose();
     _sheetCtrl.dispose();
     _providerTabsController.dispose();
+    _pageSlide.dispose();
     super.dispose();
   }
 
@@ -988,6 +1099,16 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
                         enabled: !_isLoading,
                         onChanged: (_) {
                           final q = _search.text.trim();
+                          if (_pagesEnabled) {
+                            if (_itemScrollController.isAttached) {
+                              _itemScrollController.jumpTo(index: 0);
+                            }
+                            setState(() {
+                              _favoritesOpen = false;
+                              _activeProviderKey = null;
+                            });
+                            return;
+                          }
                           final enteringSearch =
                               _lastQuery.isEmpty && q.isNotEmpty;
                           setState(() {});
@@ -1090,7 +1211,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
                 color: context.overlaySurface,
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator())
-                    : _buildContent(context),
+                    : _buildModelList(context),
               ),
             ),
             if (minHeight >= minContentHeight - 32)
@@ -1119,7 +1240,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
 
     // Offered above everything else, and only when not searching: it is an
     // action, not a search result.
-    if (widget.allowInherit && query.isEmpty) {
+    if (widget.allowInherit && query.isEmpty && !_favoritesOpen) {
       _rows.add(
         _InheritRow(
           widget.inheritLabel ?? l10n.modelSelectSheetFollowAssistant,
@@ -1127,7 +1248,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
       );
     }
 
-    if (widget.limitProviderKey == null) {
+    if (widget.limitProviderKey == null && (!_pagesEnabled || _favoritesOpen)) {
       final settings = context.watch<SettingsProvider>();
       final pinned = settings.pinnedModels;
       if (pinned.isNotEmpty) {
@@ -1170,7 +1291,11 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
       }
     }
 
-    for (final pk in _orderedKeys) {
+    final current = _displayedProvider;
+    final pageKeys = !_pagesEnabled
+        ? _orderedKeys
+        : [if (current != null) current];
+    for (final pk in pageKeys) {
       final g = _groups[pk]!;
       List<_ModelItem> items;
       if (query.isEmpty) {
@@ -1197,7 +1322,11 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
       }
     }
 
-    if (_rows.isEmpty) return const SizedBox.shrink();
+    if (_rows.isEmpty) {
+      return _pagesEnabled && query.isNotEmpty
+          ? Center(child: Text(l10n.modelListNoMatch))
+          : const SizedBox.shrink();
+    }
 
     _scheduleActiveProviderUpdate();
 
@@ -1253,24 +1382,21 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
     // Bottom provider tabs (ordered per ProvidersPage order)
     final List<Widget> providerTabs = <Widget>[];
     if (widget.limitProviderKey == null && !_isLoading) {
-      String? selectedProviderKey;
-      // Find which provider currently holds the selected model
-      _groups.forEach((pk, group) {
-        if (selectedProviderKey == null && group.items.any((m) => m.selected)) {
-          selectedProviderKey = pk;
-        }
-      });
-      _providerTabKeys.removeWhere((key, _) => !_orderedKeys.contains(key));
-      for (final k in _orderedKeys) {
+      final selected = _pagesEnabled
+          ? _displayedProvider
+          : _groups.entries
+                .where(
+                  (entry) => entry.value.items.any((model) => model.selected),
+                )
+                .firstOrNull
+                ?.key;
+      final keys = _visibleProviderKeys;
+      _providerTabKeys.removeWhere((key, _) => !keys.contains(key));
+      for (final k in keys) {
         final g = _groups[k];
         if (g != null) {
           providerTabs.add(
-            _providerTab(
-              context,
-              k,
-              g.name,
-              selected: k == selectedProviderKey,
-            ),
+            _providerTab(context, k, g.name, selected: k == selected),
           );
         }
       }
@@ -1616,6 +1742,10 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
   }
 
   Future<void> _jumpToProvider(String pk) async {
+    if (_pagesEnabled) {
+      _browseProvider(pk);
+      return;
+    }
     // Expand sheet first if needed
     await _expandSheetIfNeeded(_maxSize);
 
@@ -1643,6 +1773,17 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet> {
 
   Future<void> _jumpToFavorites() async {
     if (widget.limitProviderKey != null) return;
+    if (_pagesEnabled) {
+      if (_itemScrollController.isAttached) {
+        _itemScrollController.jumpTo(index: 0);
+      }
+      setState(() {
+        _search.clear();
+        _favoritesOpen = true;
+        _activeProviderKey = null;
+      });
+      return;
+    }
     // Expand sheet first to reveal more content
     await _expandSheetIfNeeded(_maxSize);
 

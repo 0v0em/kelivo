@@ -5756,5 +5756,7 @@
   "chatCreationImageConnectionFailed": "圖片連線失敗",
   "chatCreationVideoConnectionFailed": "影片連線失敗",
   "chatCreationViewDetails": "查看詳情",
-  "chatCreationVideoUnavailable": "影片生成失敗"
+  "chatCreationVideoUnavailable": "影片生成失敗",
+  "providerDetailPageAddModelManually": "手動新增",
+  "creationFalMergedCatalogHint": "點「＋」瀏覽 fal 模型，也可以手動輸入端點 ID。"
 }

@@ -25823,5 +25823,13 @@
   "chatCreationVideoUnavailable": "Video unavailable",
   "@chatCreationVideoUnavailable": {
     "description": "Short title for a failed video generation."
+  },
+  "providerDetailPageAddModelManually": "Add manually",
+  "@providerDetailPageAddModelManually": {
+    "description": "Button to enter a model ID manually instead of choosing from the fetched list."
+  },
+  "creationFalMergedCatalogHint": "Tap + to browse the fal catalog or enter an endpoint ID.",
+  "@creationFalMergedCatalogHint": {
+    "description": "Explains the single add-model button in the mobile fal provider page."
   }
 }

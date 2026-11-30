@@ -1,3 +1,4 @@
+import '../../../shared/widgets/ios_text_button.dart';
 import '../../../core/utils/provider_url.dart';
 import '../utils/provider_test_failure.dart';
 import '../widgets/provider_test_details.dart';
@@ -1079,7 +1080,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
             top: 16,
             left: 16,
             right: 16,
-            child: FalCatalogNotice(),
+            child: FalCatalogNotice(mergedAdd: true),
           ),
         if (models.isEmpty)
           Center(
@@ -1104,7 +1105,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
             header: cfg.isFal
                 ? const Padding(
                     padding: EdgeInsets.only(bottom: 10),
-                    child: FalCatalogNotice(),
+                    child: FalCatalogNotice(mergedAdd: true),
                   )
                 : null,
             padding: EdgeInsets.fromLTRB(
@@ -2092,30 +2093,12 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
               Flexible(
                 fit: FlexFit.loose,
                 child: _buildActionToolbarButton(
-                  label: l10n.providerDetailPageFetchModelsButton,
-                  icon: Lucide.Boxes,
-                  showLabel: !compact,
-                  padding: compact ? iconButtonPadding : textButtonPadding,
-                  colorScheme: cs,
-                  outlined: true,
-                  onTap: () => _showModelPicker(context),
-                ),
-              ),
-              SizedBox(width: itemGap),
-              Flexible(
-                fit: FlexFit.loose,
-                child: _buildActionToolbarButton(
-                  label: l10n.providerDetailPageAddNewModelButton,
+                  label: l10n.modelDetailSheetAddModel,
                   icon: Lucide.Plus,
                   showLabel: !compact,
                   padding: compact ? iconButtonPadding : textButtonPadding,
                   colorScheme: cs,
-                  onTap: () async {
-                    await showCreateModelSpecPage(
-                      context,
-                      providerKey: widget.keyName,
-                    );
-                  },
+                  onTap: () => _showModelPicker(context),
                 ),
               ),
               if (hasModels) ...[
@@ -2979,8 +2962,18 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
       widget.keyName,
       defaultName: widget.displayName,
     );
+    Future<void> addManually() async {
+      if (!context.mounted) return;
+      await showCreateModelSpecPage(context, providerKey: widget.keyName);
+    }
+
     if (cfg.isFal) {
-      await showFalModelPicker(context, cfg, desktop: false);
+      await showFalModelPicker(
+        context,
+        cfg,
+        desktop: false,
+        onManualAdd: addManually,
+      );
       return;
     }
     String query = '';
@@ -2991,7 +2984,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
     // Collapsed state per group in the selector dialog
     final Map<String, bool> collapsed = <String, bool>{};
 
-    await showModalBottomSheet(
+    final manual = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: context.overlaySurface,
@@ -3093,12 +3086,25 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          l10n.modelDetailSheetAddModel,
-                          style: Theme.of(ctx).textTheme.titleMedium,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  l10n.modelDetailSheetAddModel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(ctx).textTheme.titleMedium,
+                                ),
+                              ),
+                              IosTextButton(
+                                label: l10n.providerDetailPageAddModelManually,
+                                onPressed: () => Navigator.of(ctx).pop(true),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 8),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: TextField(
@@ -3650,6 +3656,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
         );
       },
     );
+    if (manual == true) await addManually();
   }
 }
 

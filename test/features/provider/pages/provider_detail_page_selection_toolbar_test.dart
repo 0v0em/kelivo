@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
+import 'package:Kelivo/features/model/pages/model_spec_edit_page.dart';
 import 'package:Kelivo/features/provider/pages/provider_detail_page.dart';
 import 'package:Kelivo/features/provider/widgets/provider_avatar.dart';
 import 'package:Kelivo/icons/lucide_adapter.dart';
@@ -97,6 +98,49 @@ Future<void> _pumpSelectedToolbar(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('one Add model button opens discovery and manual entry', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final settings = await _createSettings(tester);
+    addTearDown(settings.dispose);
+    await tester.pumpWidget(
+      _buildHarness(
+        settings: settings,
+        locale: const Locale('en'),
+        child: const ProviderDetailPage(
+          keyName: 'TestProvider',
+          displayName: 'Test Provider',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(ProviderDetailPage)),
+    )!;
+    await tester.tap(find.text(l10n.providerDetailPageModelsTitle));
+    await tester.pumpAndSettle();
+    expect(
+      find.byTooltip(l10n.providerDetailPageFetchModelsButton),
+      findsNothing,
+    );
+    await tester.tap(find.byTooltip(l10n.modelDetailSheetAddModel));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(ModelSpecEditPage), findsNothing);
+    await tester.tap(find.text(l10n.providerDetailPageAddModelManually));
+    await tester.pumpAndSettle();
+    final page = tester.widget<ModelSpecEditPage>(
+      find.byType(ModelSpecEditPage),
+    );
+    expect(page.providerKey, 'TestProvider');
+    expect(page.isNew, isTrue);
+  });
 
   testWidgets(
     'mobile provider LobeHub dialog restores and switches icon style',

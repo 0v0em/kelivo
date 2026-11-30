@@ -97,6 +97,7 @@ Future<void> _pumpModelSelector(
   String? initialProviderKey,
   String? initialModelId,
   CreationModelSlot? creationSlot,
+  bool pageByProvider = false,
   TextScaler textScaler = TextScaler.noScaling,
   ValueChanged<ModelSelection?>? onSelected,
   NotificationListenerCallback<ScrollUpdateNotification>? onScrollUpdate,
@@ -133,6 +134,7 @@ Future<void> _pumpModelSelector(
                     creationSlot: creationSlot,
                     initialProviderKey: initialProviderKey,
                     initialModelId: initialModelId,
+                    pageByProvider: pageByProvider,
                   );
                   onSelected?.call(selection);
                 },
@@ -200,6 +202,67 @@ Future<void> _dismissModelSelector(WidgetTester tester) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+    'chat model picker swipes providers sideways and searches across them',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      tester.view.physicalSize = const Size(390, 690);
+      tester.view.devicePixelRatio = 1;
+      try {
+        final settings = await _settingsWithOnlyTestProviders(tester);
+        await _pumpModelSelector(
+          tester,
+          settings: settings,
+          pageByProvider: true,
+        );
+        await tester.pumpAndSettle();
+        final list = find.byKey(const ValueKey('model-selector-list'));
+        expect(_providerTabSelected(tester, 'provider-0'), isTrue);
+        expect(find.text('provider-0-model-00'), findsOneWidget);
+        expect(find.text('provider-1-model-00'), findsNothing);
+
+        await tester.drag(list, const Offset(0, -180));
+        await tester.pumpAndSettle();
+        expect(_providerTabSelected(tester, 'provider-0'), isTrue);
+        expect(find.text('provider-1-model-00'), findsNothing);
+
+        await tester.drag(list, const Offset(-220, 0));
+        await tester.pumpAndSettle();
+        expect(_providerTabSelected(tester, 'provider-1'), isTrue);
+        expect(find.text('provider-1-model-00'), findsOneWidget);
+        expect(find.text('provider-0-model-00'), findsNothing);
+
+        await tester.drag(list, const Offset(220, 0));
+        await tester.pumpAndSettle();
+        expect(_providerTabSelected(tester, 'provider-0'), isTrue);
+
+        final secondTab = find.byKey(
+          const ValueKey('model-selector-provider-tab-provider-1'),
+        );
+        await tester.ensureVisible(secondTab);
+        await tester.pumpAndSettle();
+        await tester.tap(secondTab);
+        await tester.pumpAndSettle();
+        expect(_providerTabSelected(tester, 'provider-1'), isTrue);
+        expect(find.text('provider-1-model-00'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), 'provider-3-model-00');
+        await tester.pumpAndSettle();
+        expect(_providerTabSelected(tester, 'provider-3'), isTrue);
+        expect(
+          find.descendant(of: list, matching: find.text('provider-3-model-00')),
+          findsOneWidget,
+        );
+        expect(find.text('provider-1-model-00'), findsNothing);
+      } finally {
+        await _dismissModelSelector(tester);
+        debugDefaultTargetPlatformOverride = null;
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      }
+    },
+  );
 
   testWidgets(
     'dragging the model sheet header expands above its opening height',

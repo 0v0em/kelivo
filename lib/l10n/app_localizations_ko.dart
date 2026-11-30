@@ -19308,4 +19308,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get chatCreationVideoUnavailable => '동영상을 만들지 못했어요';
+
+  @override
+  String get providerDetailPageAddModelManually => '직접 추가';
+
+  @override
+  String get creationFalMergedCatalogHint =>
+      '＋를 눌러 fal 모델을 보거나 엔드포인트 ID를 입력하세요.';
 }

@@ -34673,6 +34673,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Video unavailable'**
   String get chatCreationVideoUnavailable;
+
+  /// Button to enter a model ID manually instead of choosing from the fetched list.
+  ///
+  /// In en, this message translates to:
+  /// **'Add manually'**
+  String get providerDetailPageAddModelManually;
+
+  /// Explains the single add-model button in the mobile fal provider page.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap + to browse the fal catalog or enter an endpoint ID.'**
+  String get creationFalMergedCatalogHint;
 }
 
 class _AppLocalizationsDelegate

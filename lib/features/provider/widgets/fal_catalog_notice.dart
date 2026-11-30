@@ -14,11 +14,14 @@ String falCatalogErrorMessage(AppLocalizations l10n, Object error) =>
     };
 
 class FalCatalogNotice extends StatelessWidget {
-  const FalCatalogNotice({super.key});
+  const FalCatalogNotice({super.key, this.mergedAdd = false});
+
+  final bool mergedAdd;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
@@ -31,7 +34,9 @@ class FalCatalogNotice extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              AppLocalizations.of(context)!.creationFalCatalogHint,
+              mergedAdd
+                  ? l10n.creationFalMergedCatalogHint
+                  : l10n.creationFalCatalogHint,
               style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
             ),
           ),

@@ -18748,6 +18748,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatCreationVideoUnavailable => '视频生成失败';
+
+  @override
+  String get providerDetailPageAddModelManually => '手动添加';
+
+  @override
+  String get creationFalMergedCatalogHint => '点「＋」浏览 fal 模型，也可以手动输入端点 ID。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37494,6 +37500,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get chatCreationVideoUnavailable => '视频生成失败';
+
+  @override
+  String get providerDetailPageAddModelManually => '手动添加';
+
+  @override
+  String get creationFalMergedCatalogHint => '点「＋」浏览 fal 模型，也可以手动输入端点 ID。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -56309,4 +56321,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get chatCreationVideoUnavailable => '影片生成失敗';
+
+  @override
+  String get providerDetailPageAddModelManually => '手動新增';
+
+  @override
+  String get creationFalMergedCatalogHint => '點「＋」瀏覽 fal 模型，也可以手動輸入端點 ID。';
 }

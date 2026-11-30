@@ -5756,5 +5756,7 @@
   "chatCreationImageConnectionFailed": "Görsel bağlantısı başarısız",
   "chatCreationVideoConnectionFailed": "Video bağlantısı başarısız",
   "chatCreationViewDetails": "Ayrıntıları gör",
-  "chatCreationVideoUnavailable": "Video oluşturulamadı"
+  "chatCreationVideoUnavailable": "Video oluşturulamadı",
+  "providerDetailPageAddModelManually": "Elle ekle",
+  "creationFalMergedCatalogHint": "Fal kataloğuna göz atmak veya uç nokta kimliği girmek için + düğmesine dokunun."
 }

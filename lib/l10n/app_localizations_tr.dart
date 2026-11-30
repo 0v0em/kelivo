@@ -20034,4 +20034,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get chatCreationVideoUnavailable => 'Video oluşturulamadı';
+
+  @override
+  String get providerDetailPageAddModelManually => 'Elle ekle';
+
+  @override
+  String get creationFalMergedCatalogHint =>
+      'Fal kataloğuna göz atmak veya uç nokta kimliği girmek için + düğmesine dokunun.';
 }

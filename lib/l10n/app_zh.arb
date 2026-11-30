@@ -7058,5 +7058,7 @@
   "chatCreationImageConnectionFailed": "图片连接失败",
   "chatCreationVideoConnectionFailed": "视频连接失败",
   "chatCreationViewDetails": "查看详情",
-  "chatCreationVideoUnavailable": "视频生成失败"
+  "chatCreationVideoUnavailable": "视频生成失败",
+  "providerDetailPageAddModelManually": "手动添加",
+  "creationFalMergedCatalogHint": "点「＋」浏览 fal 模型，也可以手动输入端点 ID。"
 }

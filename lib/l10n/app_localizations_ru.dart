@@ -20277,4 +20277,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatCreationVideoUnavailable => 'Видео недоступно';
+
+  @override
+  String get providerDetailPageAddModelManually => 'Добавить вручную';
+
+  @override
+  String get creationFalMergedCatalogHint =>
+      'Нажмите «+», чтобы открыть каталог fal или ввести идентификатор эндпоинта.';
 }

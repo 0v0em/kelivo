@@ -1,3 +1,4 @@
+import '../../../shared/widgets/ios_text_button.dart';
 import 'dart:async';
 
 import 'package:dio/dio.dart' show CancelToken;
@@ -25,6 +26,7 @@ Future<void> showFalModelPicker(
   BuildContext context,
   ProviderConfig config, {
   required bool desktop,
+  Future<void> Function()? onManualAdd,
 }) async {
   final lifetime = CancelToken();
   final client = providerHttpClient(
@@ -33,22 +35,27 @@ Future<void> showFalModelPicker(
     cancelToken: lifetime,
     timeout: const Duration(seconds: 15),
   );
-  final picker = FalModelPicker(
+  final catalog = FalModelDiscovery.forProvider(client, config);
+  Widget picker(BuildContext routeContext) => FalModelPicker(
     config: config,
     desktop: desktop,
-    catalog: FalModelDiscovery.forProvider(client, config),
+    catalog: catalog,
+    onManualAdd: onManualAdd == null
+        ? null
+        : () => Navigator.of(routeContext).pop(true),
   );
+  bool? manual;
   try {
     if (desktop) {
-      await showDialog<void>(
+      manual = await showDialog<bool>(
         context: context,
         builder: (context) => Dialog(
           backgroundColor: context.overlaySurface,
-          child: SizedBox(width: 590, height: 580, child: picker),
+          child: SizedBox(width: 590, height: 580, child: picker(context)),
         ),
       );
     } else {
-      await showFormSheet<void>(
+      manual = await showFormSheet<bool>(
         context,
         builder: (context) => Padding(
           padding: EdgeInsets.only(
@@ -58,7 +65,7 @@ Future<void> showFalModelPicker(
             top: false,
             child: SizedBox(
               height: MediaQuery.sizeOf(context).height * .72,
-              child: picker,
+              child: picker(context),
             ),
           ),
         ),
@@ -68,6 +75,7 @@ Future<void> showFalModelPicker(
     lifetime.cancel();
     client.close();
   }
+  if (manual == true) await onManualAdd?.call();
 }
 
 class FalModelPicker extends StatefulWidget {
@@ -76,10 +84,12 @@ class FalModelPicker extends StatefulWidget {
     required this.config,
     required this.desktop,
     required this.catalog,
+    this.onManualAdd,
   });
   final ProviderConfig config;
   final bool desktop;
   final FalModelDiscovery catalog;
+  final VoidCallback? onManualAdd;
   @override
   State<FalModelPicker> createState() => _FalModelPickerState();
 }
@@ -244,9 +254,16 @@ class _FalModelPickerState extends State<FalModelPicker> {
               Expanded(
                 child: Text(
                   l10n.providerDetailPageModelsTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
+              if (widget.onManualAdd != null)
+                IosTextButton(
+                  label: l10n.providerDetailPageAddModelManually,
+                  onPressed: widget.onManualAdd,
+                ),
               IosIconButton(
                 icon: LucideIcons.x,
                 tooltip: l10n.commonClose,

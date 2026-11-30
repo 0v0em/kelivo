@@ -5756,5 +5756,7 @@
   "chatCreationImageConnectionFailed": "Не удалось подключиться для создания изображения",
   "chatCreationVideoConnectionFailed": "Не удалось подключиться для создания видео",
   "chatCreationViewDetails": "Подробнее",
-  "chatCreationVideoUnavailable": "Видео недоступно"
+  "chatCreationVideoUnavailable": "Видео недоступно",
+  "providerDetailPageAddModelManually": "Добавить вручную",
+  "creationFalMergedCatalogHint": "Нажмите «+», чтобы открыть каталог fal или ввести идентификатор эндпоинта."
 }

@@ -19923,4 +19923,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatCreationVideoUnavailable => 'Video unavailable';
+
+  @override
+  String get providerDetailPageAddModelManually => 'Add manually';
+
+  @override
+  String get creationFalMergedCatalogHint =>
+      'Tap + to browse the fal catalog or enter an endpoint ID.';
 }

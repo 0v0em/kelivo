@@ -5756,5 +5756,7 @@
   "chatCreationImageConnectionFailed": "이미지 생성에 연결하지 못했어요",
   "chatCreationVideoConnectionFailed": "동영상 생성에 연결하지 못했어요",
   "chatCreationViewDetails": "자세히 보기",
-  "chatCreationVideoUnavailable": "동영상을 만들지 못했어요"
+  "chatCreationVideoUnavailable": "동영상을 만들지 못했어요",
+  "providerDetailPageAddModelManually": "직접 추가",
+  "creationFalMergedCatalogHint": "＋를 눌러 fal 모델을 보거나 엔드포인트 ID를 입력하세요."
 }
