@@ -9,6 +9,7 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/providers/update_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_switch.dart';
+import '../../../shared/widgets/ios_settings_rows.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/section_card.dart';
 import '../../../theme/app_semantic_colors.dart';
@@ -38,55 +39,64 @@ class UpdateSettingsSection extends StatelessWidget {
             ),
           ),
         ),
-        SectionCard(
-          radius: 16,
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              _CheckRow(check: u.check, update: u),
-              Divider(height: 1, color: context.appColors.hairline),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l.appUpdateAuto,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
+        if (UpdateProvider.androidReleases != null)
+          SectionCard(
+            radius: 16,
+            child: IosNavRow(
+              label: l.appUpdateReleaseLink,
+              onTap: u.openRelease,
+            ),
+          )
+        else
+          SectionCard(
+            radius: 16,
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                _CheckRow(check: u.check, update: u),
+                Divider(height: 1, color: context.appColors.hairline),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l.appUpdateAuto,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
-                          ),
-                          Text(
-                            l.appUpdateAutoHint,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: cs.onSurfaceVariant,
+                            Text(
+                              l.appUpdateAutoHint,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: cs.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    IosSwitch(
-                      value: auto,
-                      onChanged: context
-                          .read<SettingsProvider>()
-                          .setAutoCheckAppUpdates,
-                      semanticLabel: l.appUpdateAuto,
-                    ),
-                  ],
+                      const SizedBox(width: 12),
+                      IosSwitch(
+                        value: auto,
+                        onChanged: context
+                            .read<SettingsProvider>()
+                            .setAutoCheckAppUpdates,
+                        semanticLabel: l.appUpdateAuto,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
       ],
     );
   }

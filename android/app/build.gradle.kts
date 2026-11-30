@@ -6,6 +6,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val forkBuild = providers.gradleProperty("kelivoForkBuild").orNull == "true"
+
 android {
     namespace = "com.psyche.kelivo"
     compileSdk = flutter.compileSdkVersion
@@ -19,6 +21,9 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.psyche.kelivo"
+        if (forkBuild) applicationIdSuffix = ".fork_0v0em"
+        manifestPlaceholders["kelivoAppLabel"] =
+            if (forkBuild) "Kelivo 0v0em" else "Kelivo"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -53,7 +58,7 @@ android {
     val keystorePropertiesFile = rootProject.file("key.properties")
     val keystoreProperties = Properties()
     if (keystorePropertiesFile.exists()) {
-        keystoreProperties.load(keystorePropertiesFile.inputStream())
+        keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
     }
 
     signingConfigs {

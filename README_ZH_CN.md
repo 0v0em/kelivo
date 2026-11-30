@@ -95,6 +95,8 @@ Kelivo 不只是聊天。模型可以联网搜索、调用 MCP 服务器、按�
 | macOS | [GitHub Releases](https://github.com/Chevey339/kelivo/releases/latest) | DMG | macOS 12.0 及以上，支持 Apple 芯片与 Intel |
 | Windows | [GitHub Releases](https://github.com/Chevey339/kelivo/releases/latest) | 安装程序（`setup.exe`）或免安装 ZIP | Windows 10 / 11 |
 | Linux | [GitHub Releases](https://github.com/Chevey339/kelivo/releases/latest) | AppImage、DEB、RPM、tar.gz | x86_64 |
+
+`0v0em` 的 Android 版本在自己的发布页提供 APK，安装后显示为 **Kelivo 0v0em**。升级前的备份步骤和版本回退流程见 [Android 发布与回退](docs/android-fork-release.md)。[0v0em/kelivo Releases](https://github.com/0v0em/kelivo/releases)
 | HarmonyOS | [kelivo-ohos](https://github.com/Chevey339/kelivo-ohos) | 在独立仓库中维护 | — |
 
 Linux 使用系统播放器播放视频。使用 AppImage 或 tar.gz 时，安装 `ffmpeg` 即可为视频生成封面。

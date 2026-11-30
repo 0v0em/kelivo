@@ -42,6 +42,14 @@ class UpdateProvider extends ChangeNotifier {
   final UpdateInstaller installer;
   final Future<UpdatePlatform> Function() detectPlatform;
   final Future<void> Function() quit;
+  static const _androidReleases = String.fromEnvironment(
+    'KELIVO_ANDROID_RELEASES_URL',
+  );
+  static final androidReleases =
+      Platform.isAndroid && _androidReleases.isNotEmpty
+      ? Uri.parse(_androidReleases)
+      : null;
+
   static Future<void> _quit() async {
     await AppExitFlush.shutdown();
     exit(0);
@@ -177,6 +185,10 @@ class UpdateProvider extends ChangeNotifier {
   }
 
   Future<void> checkForUpdates({bool manual = false, String? country}) async {
+    if (androidReleases != null) {
+      if (manual) await openRelease();
+      return;
+    }
     try {
       await initialize();
     } catch (e) {
@@ -386,7 +398,7 @@ class UpdateProvider extends ChangeNotifier {
   Future<void> openRelease({bool store = false, UpdateManifest? info}) async {
     final url = store
         ? UpdateManifest.appStore
-        : (info ?? release)?.releasePage;
+        : androidReleases ?? (info ?? release)?.releasePage;
     if (url == null) return;
     try {
       openFailed = !await installer.openLink(url);

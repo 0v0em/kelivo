@@ -1,0 +1,104 @@
+name: Android Releases
+
+on:
+  push:
+    branches: [android-release]
+  workflow_dispatch:
+
+concurrency:
+  group: kelivo-fork-android-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/android-release'
+    runs-on: ubuntu-latest
+    outputs:
+      version_code: ${{ steps.version.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+      - name: Install Android build tools
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
+      - name: Set Android version code
+        id: version
+        run: echo "code=$((10000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+      - name: Build and verify signed APK
+        env:
+          SIGNING_STORE_BASE64: ${{ secrets.FORK_ANDROID_KEYSTORE_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.FORK_ANDROID_KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SIGNING_STORE_BASE64" || -z "$SIGNING_PASSWORD" ]]; then
+            echo 'Configure the dedicated Android signing secrets before publishing.' >&2
+            exit 1
+          fi
+
+          umask 077
+          keyfile="$RUNNER_TEMP/kelivo-android.p12"
+          trap 'rm -f -- "$keyfile" android/key.properties' EXIT
+          printf '%s' "$SIGNING_STORE_BASE64" | base64 --decode > "$keyfile"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=kelivo-android\nkeyPassword=%s\n' \
+            "$keyfile" "$SIGNING_PASSWORD" "$SIGNING_PASSWORD" > android/key.properties
+          unset SIGNING_STORE_BASE64 SIGNING_PASSWORD
+
+          flutter pub get --enforce-lockfile
+          bash tool/build_fork_android.sh "$VERSION_CODE" android-arm,android-arm64,android-x64
+          mkdir -p release
+          apk="Kelivo-Android-$VERSION_CODE.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "release/$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "release/$apk"
+          actual_package=$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump packagename "release/$apk")
+          [[ "$actual_package" == 'com.psyche.kelivo.fork_0v0em' ]]
+          (cd release && sha256sum "$apk" > "$apk.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kelivo-android-release
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kelivo-android-release
+          path: release
+      - name: Publish release for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION_CODE: ${{ needs.build.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          tag="android-$VERSION_CODE"
+          (cd release && sha256sum --check "Kelivo-Android-$VERSION_CODE.apk.sha256")
+          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [[ "$draft" == 'true' ]]; then
+              gh release upload "$tag" release/* --clobber
+              gh release edit "$tag" --draft=false --latest
+            fi
+          else
+            gh release create "$tag" release/* --target "$GITHUB_SHA" --latest \
+              --title "Kelivo 0v0em Android $VERSION_CODE" \
+              --notes "对应源码提交 $GITHUB_SHA。升级前请将聊天和文件备份到应用外。旧版本可在 Releases 中查看。"
+          fi
