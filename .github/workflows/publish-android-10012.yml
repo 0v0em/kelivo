@@ -1,0 +1,53 @@
+name: Publish verified Android 10012
+
+on:
+  push:
+    branches: [codex/publish-android-10012]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '46392503238'
+          name: kelivo-android-release
+          path: ${{ runner.temp }}/kelivo
+      - name: Apply local signature and verify the result
+        working-directory: ${{ runner.temp }}/kelivo
+        run: |
+          set -euo pipefail
+          apk=Ryan-Android-10012.apk
+          sha256sum --check Ryan-Android-10012-unsigned.apk.sha256
+          mv Ryan-Android-10012-unsigned.apk "$apk"
+          git apply --binary -p2 "$GITHUB_WORKSPACE/tool/android-10012-release/signature.patch"
+          printf '%s  %s\n' 3c9d98a5bec28cc3c41e0db33b9150e6555172355bbfa9690c8c2f25c8ee771b "$apk" > "$apk.sha256"
+          sha256sum --check "$apk.sha256"
+
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$build_tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses < <(yes) > /dev/null
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+          fi
+          signature=$("$build_tools/apksigner" verify --print-certs "$apk")
+          [[ "$signature" == *'828186ea88bdad0b1e9f717c1a06323e59bc0a7021cd2a92720553fb91041ffd'* ]]
+          [[ "$("$build_tools/aapt2" dump packagename "$apk")" == 'com.psyche.kelivo.fork_0v0em' ]]
+          "$build_tools/zipalign" -c -P 16 4 "$apk"
+      - name: Publish signed APK and checksum
+        working-directory: ${{ runner.temp }}/kelivo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create android-10012 Ryan-Android-10012.apk Ryan-Android-10012.apk.sha256 \
+            --target 20d23739f6dff3e56a43ee2fc7363297f57fa983 --latest \
+            --title 'Ryan Android 10012' \
+            --notes-file "$GITHUB_WORKSPACE/tool/android-10012-release/notes.md"
