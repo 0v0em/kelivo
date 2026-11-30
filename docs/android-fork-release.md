@@ -27,6 +27,8 @@
 
 推送 `android-release` 会启动 **Android Releases** 工作流。工作流使用固定 Flutter 和 Android 工具链，验证 APK 签名和包名，并把安装包和 SHA-256 校验文件发布到版本号对应的 GitHub Release。每次发布保留自己的标签和安装包。
 
+签名配置未添加时，工作流会在 Actions 中保留待签名的 APK。它需要使用同一签名库签名后才能安装和发布。
+
 仓库的 **Settings → Secrets and variables → Actions** 需要两项签名配置。
 
 - `FORK_ANDROID_KEYSTORE_BASE64` 保存 PKCS#12 签名库的 Base64 内容。密钥别名为 `kelivo-android`。

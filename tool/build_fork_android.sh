@@ -7,7 +7,7 @@ if (( $# != 2 )) || [[ ! "$1" =~ ^[1-9][0-9]*$ ]]; then
   echo 'Usage: bash tool/build_fork_android.sh BUILD_NUMBER TARGET_PLATFORMS' >&2
   exit 2
 fi
-if [[ ! -s android/key.properties ]]; then
+if [[ ! -s android/key.properties && "${KELIVO_UNSIGNED_CI_BUILD:-}" != 'true' ]]; then
   echo 'Configure the fork Android signing key in android/key.properties first.' >&2
   exit 1
 fi
