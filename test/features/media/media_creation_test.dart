@@ -974,13 +974,11 @@ void main() {
       final menu = find.byTooltip('Display and waiting games');
       expect(menu.hitTestable(), findsOneWidget);
       Future<void> openMenu() async {
-        await tester.runAsync(() async {
-          if (AppBrand.isVio) {
-            await tester.longPress(menu);
-          } else {
-            await tester.tap(menu);
-          }
-        });
+        if (AppBrand.isVio) {
+          await tester.longPress(menu);
+        } else {
+          await tester.runAsync(() => tester.tap(menu));
+        }
         await tester.pumpAndSettle();
       }
 
@@ -2000,9 +1998,10 @@ void main() {
               widget is CustomPaint && widget.painter is CreationGamePainter,
         );
         expect(game, findsNothing);
-        await tester.longPress(indicator);
+        final thumbnail = tester.getCenter(indicator);
+        await tester.longPressAt(thumbnail);
         expect(game, findsNothing);
-        await tester.tap(indicator);
+        await tester.tapAt(thumbnail);
         await tester.pump();
         final painter =
             tester.widget<CustomPaint>(game).painter! as CreationGamePainter;

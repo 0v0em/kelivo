@@ -387,7 +387,14 @@ Future<void> showCreationActions(
             child: IosCardPress(
               key: item.key,
               focusable: true,
-              onTap: () => Navigator.of(sheet).pop(item),
+              onTap: () {
+                if (centered) {
+                  Navigator.of(sheet).pop();
+                  if (context.mounted) item.onTap();
+                } else {
+                  Navigator.of(sheet).pop(item);
+                }
+              },
               baseColor: Colors.transparent,
               pressedBlendStrength: .055,
               borderRadius: BorderRadius.circular(12),
