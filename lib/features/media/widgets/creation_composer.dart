@@ -58,11 +58,13 @@ class CreationComposer extends StatefulWidget {
     this.topicId,
     required this.desktop,
     required this.onSent,
+    this.modelInHeader = false,
   });
 
   final String? topicId;
   final bool desktop;
   final ValueChanged<String> onSent;
+  final bool modelInHeader;
 
   @override
   State<CreationComposer> createState() => _CreationComposerState();
@@ -622,7 +624,9 @@ class _CreationComposerState extends State<CreationComposer> {
                                 children: [
                                   Builder(
                                     builder: (anchor) => IosIconButton(
-                                      icon: LucideIcons.imagePlus,
+                                      icon: AppBrand.isVio && !widget.desktop
+                                          ? LucideIcons.plus400
+                                          : LucideIcons.imagePlus,
                                       size: 17,
                                       minSize: 30,
                                       tooltip: l10n.creationAddReference,
@@ -676,44 +680,48 @@ class _CreationComposerState extends State<CreationComposer> {
                                       ),
                                     ),
                                   const SizedBox(width: 2),
-                                  Flexible(
-                                    child: _ComposerChip(
-                                      label:
-                                          model?.spec.displayName ??
-                                          l10n.creationNoSelectableModels,
-                                      strong: true,
-                                      maxWidth: 190,
-                                      leading: model == null
-                                          ? null
-                                          : CurrentModelIcon(
-                                              providerKey: model.provider.id,
-                                              modelId: model.spec.id,
-                                              withBackground: false,
-                                              iconScale: 1,
-                                              size: 16,
-                                            ),
-                                      trailing: model == null
-                                          ? null
-                                          : Lucide.ChevronDown,
-                                      onTap: model == null
-                                          ? null
-                                          : (anchor) => _showPicker(
-                                              anchor,
-                                              width: 340,
-                                              scroll: false,
-                                              title: video
-                                                  ? l10n.creationVideoModels
-                                                  : l10n.creationImageModels,
-                                              content: (close) => _ModelOptions(
-                                                desktop: widget.desktop,
-                                                onSelected: (value) {
-                                                  state.selectModel(value);
-                                                  close();
-                                                },
+                                  if (!widget.modelInHeader)
+                                    Flexible(
+                                      child: _ComposerChip(
+                                        label:
+                                            model?.spec.displayName ??
+                                            l10n.creationNoSelectableModels,
+                                        strong: true,
+                                        maxWidth: 190,
+                                        leading: model == null
+                                            ? null
+                                            : CurrentModelIcon(
+                                                providerKey: model.provider.id,
+                                                modelId: model.spec.id,
+                                                withBackground: false,
+                                                iconScale: 1,
+                                                size: 16,
                                               ),
-                                            ),
+                                        trailing: model == null
+                                            ? null
+                                            : Lucide.ChevronDown,
+                                        onTap: model == null
+                                            ? null
+                                            : (anchor) => _showPicker(
+                                                anchor,
+                                                width: 340,
+                                                scroll: false,
+                                                title: video
+                                                    ? l10n.creationVideoModels
+                                                    : l10n.creationImageModels,
+                                                content: (close) =>
+                                                    _ModelOptions(
+                                                      desktop: widget.desktop,
+                                                      onSelected: (value) {
+                                                        state.selectModel(
+                                                          value,
+                                                        );
+                                                        close();
+                                                      },
+                                                    ),
+                                              ),
+                                      ),
                                     ),
-                                  ),
                                   if (model != null) ...[
                                     if (compact)
                                       _ComposerChip(
@@ -987,6 +995,29 @@ class _ComposerChip extends StatelessWidget {
             child: chip,
           );
   }
+}
+
+Future<void> showMobileCreationModelPicker(
+  BuildContext context,
+  MediaCreationController media,
+) async {
+  final labels = AppLocalizations.of(context)!;
+  final mode = media.mode;
+  await showCreationPicker<void>(
+    context,
+    desktop: false,
+    title: mode == MediaMode.video
+        ? labels.creationVideoModels
+        : labels.creationImageModels,
+    scroll: false,
+    builder: (picker) => _ModelOptions(
+      desktop: false,
+      onSelected: (model) {
+        if (context.mounted && media.mode == mode) media.selectModel(model);
+        Navigator.of(picker).pop();
+      },
+    ),
+  );
 }
 
 class _ModelOptions extends StatefulWidget {

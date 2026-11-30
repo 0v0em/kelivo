@@ -1284,10 +1284,19 @@ class ChatActions {
         providerKey: selected.model.provider.id,
         modelId: selected.model.spec.id,
       );
-    } else if (creationLabels != null &&
-        parseChatCreation(input.text).mode != ChatCreationMode.defaultModel &&
-        input.imagePaths.isNotEmpty) {
-      modelConfig = chatModelForImageQuestion(settings, modelConfig);
+    } else if (creationLabels != null) {
+      final mode = parseChatCreation(input.text).mode;
+      if (mode == ChatCreationMode.text) {
+        modelConfig = resolveChatModel(
+          settings,
+          assistant: assistant,
+          conversation: conversation,
+        );
+      }
+      if (mode != ChatCreationMode.defaultModel &&
+          input.imagePaths.isNotEmpty) {
+        modelConfig = chatModelForImageQuestion(settings, modelConfig);
+      }
     }
 
     if (modelConfig.providerKey == null || modelConfig.modelId == null) {
@@ -1828,10 +1837,18 @@ class ChatActions {
         providerKey: selected.model.provider.id,
         modelId: selected.model.spec.id,
       );
-    } else if (creationLabels != null &&
-        parseChatCreation(originalText).mode != ChatCreationMode.defaultModel &&
-        references.isNotEmpty) {
-      modelConfig = chatModelForImageQuestion(settings, modelConfig);
+    } else if (creationLabels != null) {
+      final mode = parseChatCreation(originalText).mode;
+      if (mode == ChatCreationMode.text) {
+        modelConfig = resolveChatModel(
+          settings,
+          assistant: assistant,
+          conversation: conversation,
+        );
+      }
+      if (mode != ChatCreationMode.defaultModel && references.isNotEmpty) {
+        modelConfig = chatModelForImageQuestion(settings, modelConfig);
+      }
     }
 
     if (modelConfig.providerKey == null || modelConfig.modelId == null) {

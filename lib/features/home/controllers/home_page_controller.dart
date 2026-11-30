@@ -520,12 +520,10 @@ class HomePageController extends ChangeNotifier {
   bool _creationDraftUpdateQueued = false;
 
   ChatCreationDraft _currentCreationDraft() {
-    final mode = _mediaController
-        .creationModeFor(_inputController.text)
-        ?.mediaMode;
+    final mode = _mediaController.creationModeFor(_inputController.text);
     return (
       mode: mode,
-      referenceCount: mode == null
+      referenceCount: mode?.mediaMode == null
           ? 0
           : _mediaController.snapshotInput('').imagePaths.toSet().length,
     );

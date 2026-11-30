@@ -25,6 +25,7 @@ import '../../chat/widgets/frosted/chat_frosted_backdrop.dart';
 import '../../chat/widgets/chat_assistant_background.dart';
 import '../widgets/assistant_avatar.dart';
 import '../widgets/assistant_entry_actions.dart';
+import '../../model/widgets/mobile_model_title.dart';
 import 'package:Kelivo/theme/app_font_weights.dart';
 
 /// Mobile layout scaffold for the home page
@@ -165,12 +166,8 @@ class HomeMobileScaffold extends StatelessWidget {
         .useNewAssistantAvatarUx;
     final temporarySelected =
         canToggleTemporaryConversation && temporaryConversationEnabled;
-    final conversationTitle = welcome
-        ? Text(
-            AppBrand.name,
-            style: TextStyle(fontSize: 17, fontWeight: AppFontWeights.semibold),
-          )
-        : ConversationTitleBuilder(
+    final conversationTitle = !AppBrand.isVio
+        ? ConversationTitleBuilder(
             conversationId: conversationId,
             isTemporary: temporaryConversationEnabled,
             builder: (context, title) => AnimatedTextSwap(
@@ -180,6 +177,20 @@ class HomeMobileScaffold extends StatelessWidget {
                 fontWeight: AppFontWeights.semibold,
               ),
             ),
+          )
+        : null;
+    Widget modelTitle(ModelDisplayInfo? preview) => AppBrand.isVio
+        ? MobileModelTitle(
+            model: preview == null ? modelDisplay : preview.modelDisplay,
+            providerId: preview == null
+                ? providerName
+                : preview.providerKey ?? preview.providerName,
+            onTap: onSelectModel,
+          )
+        : _buildModelCaption(
+            context,
+            preview == null ? modelDisplay : preview.modelDisplay,
+            preview == null ? providerName : preview.providerName,
           );
 
     return AppBar(
@@ -224,7 +235,7 @@ class HomeMobileScaffold extends StatelessWidget {
       titleSpacing: 6,
       title: Row(
         children: [
-          if (useNewAssistantAvatarUx && !welcome) ...[
+          if (!AppBrand.isVio && useNewAssistantAvatarUx && !welcome) ...[
             _buildAssistantTitleAvatar(context),
             const SizedBox(width: 10),
           ],
@@ -233,21 +244,15 @@ class HomeMobileScaffold extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                conversationTitle,
+                if (conversationTitle != null) conversationTitle,
                 if (creationDraft case final draft?)
                   ValueListenableBuilder<ChatCreationDraft>(
                     valueListenable: draft,
-                    builder: (context, value, _) {
-                      final preview = previewModel?.call(value);
-                      return _buildModelCaption(
-                        context,
-                        preview == null ? modelDisplay : preview.modelDisplay,
-                        preview == null ? providerName : preview.providerName,
-                      );
-                    },
+                    builder: (context, value, _) =>
+                        modelTitle(previewModel?.call(value)),
                   )
                 else
-                  _buildModelCaption(context, modelDisplay, providerName),
+                  modelTitle(null),
               ],
             ),
           ),

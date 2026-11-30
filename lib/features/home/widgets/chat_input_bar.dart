@@ -804,7 +804,6 @@ class ChatInputBar extends StatefulWidget {
     this.conversationId,
     this.sendButtonTooltip,
     this.backgroundImageActive = false,
-    this.welcomeLayout = false,
     this.inputBackgroundOpacityLight =
         SettingsProvider.defaultChatInputBackgroundOpacityLight,
     this.inputBackgroundOpacityDark =
@@ -836,7 +835,6 @@ class ChatInputBar extends StatefulWidget {
   final AsrProvider? asrProvider;
   final bool loading;
   final bool hasQueuedInput;
-  final bool welcomeLayout;
   final String? queuedPreviewText;
   final String? queuedStatusLabel;
   final String? queuedSubtitle;
@@ -4737,38 +4735,73 @@ class _ChatInputBarState extends State<ChatInputBar>
     final l10n = AppLocalizations.of(context)!;
     final mode =
         _selectedCreationMode ?? parseChatCreation(_controller.text).mode;
+    final active = mode?.mediaMode != null;
+    final colors = Theme.of(context).colorScheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (widget.sendButtonTooltip == null)
-          Flexible(
-            child: SizedBox(
-              width: _PhoneComposerButton.extent,
-              child: _PhoneComposerButton(
-                icon: LucideIcons.sparkles400,
-                tooltip: l10n.creationTitle,
-                active: mode?.mediaMode != null,
-                onTap: _composerLocked ? null : _chooseCreationMode,
-              ),
-            ),
-          ),
         if (_canAttachOnPhone)
           Flexible(
             child: SizedBox(
               width: _PhoneComposerButton.extent,
               child: _PhoneComposerButton(
-                icon: LucideIcons.fileUp400,
+                icon: LucideIcons.plus400,
                 tooltip: l10n.chatComposerAddAttachment,
                 active: widget.moreOpen,
                 onTap: _composerLocked ? null : widget.onMore,
               ),
             ),
           ),
+        if (widget.sendButtonTooltip == null)
+          Flexible(
+            child: active
+                ? DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.secondaryContainer,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: IosIconButton(
+                            tooltip: l10n.creationTitle,
+                            onTap: _composerLocked ? null : _chooseCreationMode,
+                            minSize: 44,
+                            builder: (_) => Text(
+                              mode!.label(l10n),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                          ),
+                        ),
+                        IosIconButton(
+                          icon: LucideIcons.x400,
+                          size: 17,
+                          minSize: 44,
+                          tooltip: l10n.modelDetailSheetTextMode,
+                          onTap: _composerLocked
+                              ? null
+                              : () => _applyCreationMode(ChatCreationMode.text),
+                        ),
+                      ],
+                    ),
+                  )
+                : SizedBox(
+                    width: _PhoneComposerButton.extent,
+                    child: _PhoneComposerButton(
+                      icon: LucideIcons.sparkles400,
+                      tooltip: l10n.creationTitle,
+                      onTap: _composerLocked ? null : _chooseCreationMode,
+                    ),
+                  ),
+          ),
       ],
     );
   }
 
-  List<Widget> _welcomeComposerControls({
+  List<Widget> _compactComposerControls({
     required bool showLeadingActions,
     required bool showVoiceInput,
     required bool sendEnabled,
@@ -4874,7 +4907,7 @@ class _ChatInputBarState extends State<ChatInputBar>
     final selected =
         _selectedCreationMode ??
         parseChatCreation(controller.text).mode ??
-        ChatCreationMode.defaultModel;
+        ChatCreationMode.text;
     final choice = await showModalBottomSheet<ChatCreationMode>(
       context: context,
       showDragHandle: true,
@@ -4899,6 +4932,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                   spacing: 10,
                   children: [
                     for (final mode in [
+                      ChatCreationMode.text,
                       ChatCreationMode.image,
                       ChatCreationMode.video,
                     ])
@@ -4918,14 +4952,19 @@ class _ChatInputBarState extends State<ChatInputBar>
                             child: Column(
                               spacing: 8,
                               children: [
-                                Icon(
-                                  mode == ChatCreationMode.image
-                                      ? LucideIcons.imagePlus400
-                                      : LucideIcons.video400,
-                                  size: 22,
-                                ),
+                                Icon(switch (mode) {
+                                  ChatCreationMode.image =>
+                                    LucideIcons.imagePlus400,
+                                  ChatCreationMode.video =>
+                                    LucideIcons.video400,
+                                  ChatCreationMode.text ||
+                                  ChatCreationMode.defaultModel =>
+                                    LucideIcons.messageCircle400,
+                                }, size: 22),
                                 Text(
                                   mode.label(l10n),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontWeight: AppFontWeights.semibold,
@@ -4950,12 +4989,17 @@ class _ChatInputBarState extends State<ChatInputBar>
         !identical(controller, _controller)) {
       return;
     }
+    _applyCreationMode(choice);
+  }
+
+  void _applyCreationMode(ChatCreationMode mode) {
+    final controller = _controller;
     final previousText = controller.text;
     final text = _selectedCreationMode == null
         ? parseChatCreation(previousText).prompt
         : previousText;
     setState(() {
-      _selectedCreationMode = choice == selected ? null : choice;
+      _selectedCreationMode = mode;
       if (text != previousText) {
         controller.value = TextEditingValue(
           text: text,
@@ -4973,7 +5017,7 @@ class _ChatInputBarState extends State<ChatInputBar>
     final prompt = _selectedCreationMode == null ? parsed.prompt : text;
     return mode != null &&
         prompt.trim().isEmpty &&
-        (mode != ChatCreationMode.defaultModel ||
+        (mode.mediaMode != null ||
             (_images.isEmpty && _docs.isEmpty && _uiContext == null));
   }
 
@@ -5022,12 +5066,16 @@ class _ChatInputBarState extends State<ChatInputBar>
         (widget.conversationId?.isNotEmpty ?? false);
     final editorFontSize = isDesktop ? 14 * settings.chatFontScale : 15.0;
     final expandedLayout = _expandedLayout;
-    final compactWelcome =
+    final compactComposer =
         usePhoneActions &&
-        widget.welcomeLayout &&
+        (toolsAboveComposer ||
+            (_selectedCreationMode ?? parseChatCreation(_controller.text).mode)
+                    ?.mediaMode ==
+                null) &&
         widget.sendButtonTooltip == null &&
         !expandedLayout &&
-        !hasText &&
+        !_canExpand &&
+        (!hasText || toolsAboveComposer) &&
         !hasImages &&
         !hasDocs &&
         _uiContext == null &&
@@ -5035,10 +5083,10 @@ class _ChatInputBarState extends State<ChatInputBar>
         !widget.loading &&
         !_ownsVoiceSession &&
         !_isImportingFiles;
-    final composerRadius = compactWelcome
+    final composerRadius = compactComposer
         ? const BorderRadius.all(Radius.circular(32))
         : _composerRadius;
-    final composerFill = compactWelcome && !widget.backgroundImageActive
+    final composerFill = compactComposer && !widget.backgroundImageActive
         ? theme.colorScheme.surface
         : inputFillColor;
     if (!expandedLayout) _scheduleExpandCheck();
@@ -5057,7 +5105,7 @@ class _ChatInputBarState extends State<ChatInputBar>
             AppSpacing.sm,
             AppSpacing.xxs,
             AppSpacing.sm,
-            AppSpacing.xs,
+            AppBrand.isVio ? 3 : AppSpacing.xs,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -5319,7 +5367,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                                         : StackFit.loose,
                                     children: [
                                       _buildPaddedEditor(
-                                        padding: compactWelcome
+                                        padding: compactComposer
                                             ? EdgeInsetsDirectional.fromSTEB(
                                                 toolsAboveComposer
                                                     ? AppSpacing.md
@@ -5519,8 +5567,8 @@ class _ChatInputBarState extends State<ChatInputBar>
                                           ),
                                         ),
                                       ),
-                                      if (compactWelcome)
-                                        ..._welcomeComposerControls(
+                                      if (compactComposer)
+                                        ..._compactComposerControls(
                                           showLeadingActions:
                                               !toolsAboveComposer,
                                           showVoiceInput:
@@ -5550,7 +5598,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                                             ),
                                           ),
                                         ),
-                                      if (!compactWelcome &&
+                                      if (!compactComposer &&
                                           (expandedLayout || _canExpand))
                                         PositionedDirectional(
                                           top: 2,
@@ -5588,7 +5636,7 @@ class _ChatInputBarState extends State<ChatInputBar>
                                     ],
                                   ),
                                 ),
-                                if (!compactWelcome)
+                                if (!compactComposer)
                                   Padding(
                                     padding: const EdgeInsets.fromLTRB(
                                       AppSpacing.xs,

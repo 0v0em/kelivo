@@ -25,6 +25,7 @@ import '../widgets/creation_display_menu.dart';
 import '../widgets/creation_reference_picker.dart';
 import '../widgets/creation_timeline.dart';
 import '../widgets/creation_topic_card.dart';
+import '../../model/widgets/mobile_model_title.dart';
 
 class MediaCreationPage extends StatefulWidget {
   const MediaCreationPage({
@@ -103,6 +104,7 @@ class _MediaCreationPageState extends State<MediaCreationPage> {
           children: [
             CreationMobileBar(
               searching: _searching,
+              centerTitle: !AppBrand.isVio || worksOnly,
               trailingWidth: AppBrand.isVio && !worksOnly ? 88 : 44,
               leading: IosIconButton(
                 icon: _searching || worksOnly ? Lucide.ArrowLeft : null,
@@ -135,6 +137,8 @@ class _MediaCreationPageState extends State<MediaCreationPage> {
                       autofocus: true,
                       onChanged: (value) => setState(() => _query = value),
                     )
+                  : AppBrand.isVio && !worksOnly
+                  ? _CreationModelTitle(media: media)
                   : Text(
                       worksOnly ? l10n.creationWorksPage : l10n.creationTitle,
                       style: const TextStyle(
@@ -185,6 +189,7 @@ class _MediaCreationPageState extends State<MediaCreationPage> {
                       desktop: false,
                       composer: CreationComposer(
                         desktop: false,
+                        modelInHeader: AppBrand.isVio,
                         onSent: _openTopic,
                       ),
                       content: _gallery
@@ -334,38 +339,41 @@ class _MobileTopicPage extends StatelessWidget {
           child: Column(
             children: [
               CreationMobileBar(
+                centerTitle: !AppBrand.isVio,
                 leading: IosIconButton(
                   icon: Lucide.ArrowLeft,
                   minSize: 44,
                   tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   onTap: () => Navigator.of(context).maybePop(),
                 ),
-                title: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ThinkingSheen(
-                      enabled: naming,
-                      child: Text(
-                        naming ? l10n.creationNaming : name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: AppFontWeights.semibold,
-                        ),
+                title: AppBrand.isVio
+                    ? _CreationModelTitle(media: state)
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ThinkingSheen(
+                            enabled: naming,
+                            child: Text(
+                              naming ? l10n.creationNaming : name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: AppFontWeights.semibold,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            l10n.creationGenerationCount(
+                              state.batchesFor(topicId).length,
+                            ),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    Text(
-                      l10n.creationGenerationCount(
-                        state.batchesFor(topicId).length,
-                      ),
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
                 trailing: topic == null
                     ? null
                     : IosIconButton(
@@ -387,6 +395,7 @@ class _MobileTopicPage extends StatelessWidget {
                   composer: CreationComposer(
                     topicId: topicId,
                     desktop: false,
+                    modelInHeader: AppBrand.isVio,
                     onSent: (_) {},
                   ),
                   content: CreationTimeline(
@@ -400,6 +409,24 @@ class _MobileTopicPage extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CreationModelTitle extends StatelessWidget {
+  const _CreationModelTitle({required this.media});
+
+  final MediaCreationController media;
+
+  @override
+  Widget build(BuildContext context) {
+    final model = media.model;
+    return MobileModelTitle(
+      model: model?.spec.displayName,
+      providerId: model?.provider.id,
+      onTap: media.models.isEmpty
+          ? null
+          : () => unawaited(showMobileCreationModelPicker(context, media)),
     );
   }
 }

@@ -188,6 +188,15 @@ void main() {
         provider.copyWith(models: [...provider.models, 'gpt-4o']),
       );
       final current = (providerKey: provider.id, modelId: 'gpt-4o');
+      final text = routeChatCreation(
+        settings,
+        l10n,
+        line(drawOnly),
+        '文本：生成一张小猫的图片',
+        0,
+      );
+      expect(text.selection, isNull);
+      expect(text.error, isNull);
       expect(
         routeChatCreation(settings, l10n, current, '这张照片拍的是什么？', 1).selection,
         isNull,
@@ -256,6 +265,10 @@ void main() {
       );
       expect(
         routeChatCreation(settings, l10n, current, '视频：小猫跑过草地', 0).error,
+        l10n.creationNoVideoModels,
+      );
+      expect(
+        routeChatCreation(settings, l10n, current, '让这张照片动起来', 1).error,
         l10n.creationNoVideoModels,
       );
       expect(

@@ -75,9 +75,17 @@ final _videoCommand = RegExp(
   caseSensitive: false,
 );
 
+final _animateReferenceCommand = RegExp(
+  r'^(?:(?:把|让|讓)(?:这|這|那|上传的|上傳的).{0,12}(?:图|圖|照片).{0,12}'
+  r'(?:动起来|動起來|变成视频|變成影片|变成短片|變成短片)|'
+  r'animate\s+(?:this|the|my)\s+(?:attached\s+)?(?:image|photo|picture)\b)',
+  caseSensitive: false,
+);
+
 enum ChatCreationMode {
   image(MediaMode.image),
   video(MediaMode.video),
+  text(null),
   defaultModel(null);
 
   const ChatCreationMode(this.mediaMode);
@@ -86,12 +94,13 @@ enum ChatCreationMode {
   String label(AppLocalizations labels) => switch (this) {
     image => labels.creationImage,
     video => labels.creationVideo,
+    text => labels.modelDetailSheetTextMode,
     defaultModel => labels.settingsPageDefaultModel,
   };
 }
 
 typedef ChatModelRoute = ({String? providerKey, String? modelId});
-typedef ChatCreationDraft = ({MediaMode? mode, int referenceCount});
+typedef ChatCreationDraft = ({ChatCreationMode? mode, int referenceCount});
 typedef ChatMediaSelection = ({MediaModelChoice model, MediaMode mode});
 typedef ChatCreationRoute = ({ChatMediaSelection? selection, String? error});
 typedef ChatCreationClassifier =
@@ -144,7 +153,15 @@ ChatCreationRoute routeChatCreation(
     return (selection: null, error: null);
   }
   final (mode: choice, prompt: _) = parseChatCreation(text);
-  final intent = choice == null
+  if (choice == ChatCreationMode.text) {
+    return (selection: null, error: null);
+  }
+  final command = text.trim().replaceFirst(_politeImagePrefix, '');
+  final wantsVideo =
+      choice == null &&
+      (_videoCommand.hasMatch(command) ||
+          referenceCount > 0 && _animateReferenceCommand.hasMatch(command));
+  final intent = choice == null && !wantsVideo
       ? inferChatImageIntent(
           text,
           drawLabel: labels.chatComposerImage,
@@ -154,15 +171,13 @@ ChatCreationRoute routeChatCreation(
   if (intent == ChatImageIntent.edit && referenceCount == 0) {
     return (selection: null, error: labels.creationAddReference);
   }
-  final mode = choice != null
-      ? choice.mediaMode
-      : (intent != null
-            ? MediaMode.image
-            : _videoCommand.hasMatch(
-                text.trim().replaceFirst(_politeImagePrefix, ''),
-              )
-            ? MediaMode.video
-            : null);
+  final mode =
+      choice?.mediaMode ??
+      (wantsVideo
+          ? MediaMode.video
+          : intent == null
+          ? null
+          : MediaMode.image);
   if (mode == null) {
     final (providerKey: providerKey, modelId: modelId) = current;
     if (providerKey == null || modelId == null) {

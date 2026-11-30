@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/app_brand.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/app_font_weights.dart';
@@ -48,43 +47,7 @@ class MobileChatWelcome extends StatelessWidget {
                     ),
                   )
                 else
-                  ColorFiltered(
-                    colorFilter: ColorFilter.mode(
-                      colors.onSurface,
-                      BlendMode.srcIn,
-                    ),
-                    child: ColorFiltered(
-                      // Use the dark artwork as an alpha mask over the chat background.
-                      colorFilter: const ColorFilter.matrix([
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        0,
-                        -0.2126,
-                        -0.7152,
-                        -0.0722,
-                        0,
-                        255,
-                      ]),
-                      child: Image.asset(
-                        AppBrand.iconAsset,
-                        width: 84,
-                        height: 84,
-                        excludeFromSemantics: true,
-                      ),
-                    ),
-                  ),
+                  const SizedBox.square(dimension: 84),
                 const SizedBox(height: 7),
                 Text(
                   temporary ? l10n.temporaryChatTitle : l10n.ryanWelcomeTitle,

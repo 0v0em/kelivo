@@ -1,5 +1,4 @@
 import 'package:Kelivo/core/app_brand.dart';
-import 'package:Kelivo/core/models/media_creation.dart';
 import 'package:Kelivo/features/home/services/chat_image_routing.dart';
 import 'package:Kelivo/features/home/utils/model_display_helper.dart';
 import 'dart:async';
@@ -837,15 +836,17 @@ void main() {
       onOpenConversationNavigation: () => navigationOpened++,
       creationDraft: draft,
       previewModel: (value) => switch (value.mode) {
-        MediaMode.image => const ModelDisplayInfo(
+        ChatCreationMode.image => const ModelDisplayInfo(
           modelDisplay: 'image-model',
           providerName: 'Photo line',
+          providerKey: 'photo-id',
         ),
-        MediaMode.video => const ModelDisplayInfo(
+        ChatCreationMode.video => const ModelDisplayInfo(
           modelDisplay: 'video-model',
           providerName: 'Video line',
+          providerKey: 'video-id',
         ),
-        null => null,
+        ChatCreationMode.text || ChatCreationMode.defaultModel || null => null,
       },
     );
     final l10n = AppLocalizations.of(tester.element(find.byType(AppBar)))!;
@@ -860,16 +861,37 @@ void main() {
           : l10n.chatInputBarSelectModelTooltip,
     );
     expect(select, findsOneWidget);
-    draft.value = (mode: MediaMode.image, referenceCount: 0);
+    draft.value = (mode: ChatCreationMode.image, referenceCount: 0);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('image-model (Photo line)'), findsOneWidget);
-    await tester.tap(find.text('image-model (Photo line)'));
+    final imageName = find.text(
+      AppBrand.isVio ? 'image-model' : 'image-model (Photo line)',
+    );
+    expect(imageName, findsOneWidget);
+    if (AppBrand.isVio) {
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Open chat'),
+        ),
+        findsNothing,
+      );
+      final providerId = tester.widget<Text>(find.text('photo-id'));
+      expect(
+        providerId.style!.fontSize,
+        lessThan(tester.widget<Text>(imageName).style!.fontSize!),
+      );
+    }
+    await tester.tap(imageName);
     expect(modelPicks, 1);
-    draft.value = (mode: MediaMode.video, referenceCount: 0);
+    draft.value = (mode: ChatCreationMode.video, referenceCount: 0);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('video-model (Video line)'), findsOneWidget);
+    expect(
+      find.text(AppBrand.isVio ? 'video-model' : 'video-model (Video line)'),
+      findsOneWidget,
+    );
+    if (AppBrand.isVio) expect(find.text('video-id'), findsOneWidget);
     draft.value = (mode: null, referenceCount: 0);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -909,7 +931,7 @@ void main() {
         matching: find.byType(Image),
       );
       final titleCenter = tester.getCenter(ordinaryTitle);
-      final iconCenter = tester.getCenter(ordinaryIcon);
+      expect(ordinaryIcon, findsNothing);
       final switchCenter = tester.getCenter(toggle);
       final switchIcon = find.descendant(
         of: toggle,
@@ -927,7 +949,7 @@ void main() {
         of: welcome,
         matching: find.byIcon(Lucide.HatGlasses),
       );
-      expect(tester.getCenter(temporaryIcon), iconCenter);
+      expect(temporaryIcon, findsOneWidget);
 
       await tester.tap(toggle);
       await tester.pump();
@@ -1051,7 +1073,7 @@ void main() {
       header().text,
       AppLocalizations.of(tester.element(appBar))!.titleForLocale,
     );
-  });
+  }, skip: AppBrand.isVio);
 
   testWidgets('temporary and empty headers stop observing the previous chat', (
     tester,

@@ -53,7 +53,6 @@ void main() {
     VoidCallback? onMore,
     VoidCallback? onSelectModel,
     Future<ChatInputSubmissionResult> Function(ChatInputData)? onSend,
-    bool welcomeLayout = false,
   }) async {
     final settings = (await tester.runAsync(() async {
       final provider = SettingsProvider(createBusinessTestPreferences());
@@ -87,7 +86,6 @@ void main() {
                       focusNode: focusNode,
                       onMore: onMore,
                       onSelectModel: onSelectModel,
-                      welcomeLayout: welcomeLayout,
                       inputBackgroundOpacityLight:
                           backgroundOpacity ??
                           SettingsProvider
@@ -125,7 +123,6 @@ void main() {
         tester,
         controller,
         focusNode,
-        welcomeLayout: true,
         onMore: () => attachments++,
         onSelectModel: () => modelPicks++,
       );
@@ -149,10 +146,10 @@ void main() {
       expect(find.byIcon(LucideIcons.globe400), findsNothing);
 
       final create = find.byTooltip('Create');
-      final upload = find.byIcon(LucideIcons.fileUp400);
+      final upload = find.byIcon(LucideIcons.plus400);
       final createX = tester.getCenter(create).dx;
       final uploadX = tester.getCenter(upload).dx;
-      expect(createX, lessThan(uploadX));
+      expect(uploadX, lessThan(createX));
 
       final editor = find.byType(LongMessageEditor);
       final original = tester.state(editor);
@@ -243,34 +240,32 @@ void main() {
       await tester.pumpAndSettle();
       expect(attachments, 1);
       expect(controller.text, isEmpty);
-      final create = find.byIcon(LucideIcons.sparkles400);
-      final selection = find.ancestor(
-        of: create,
-        matching: find.byWidgetPredicate(
-          (widget) => widget is Semantics && widget.properties.selected == true,
-        ),
-      );
-      expect(create, findsOneWidget);
-      expect(selection, findsOneWidget);
+      expect(find.byIcon(LucideIcons.sparkles400), findsNothing);
+      expect(find.text('Video'), findsOneWidget);
       controller.text = 'Ocean at sunset';
       await tester.pump();
       await tester.tap(find.byTooltip('Create'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Image'));
+      expect(find.text('Text'), findsOneWidget);
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(BottomSheet),
+              matching: find.text('Image'),
+            )
+            .last,
+      );
       await tester.pumpAndSettle();
       expect(controller.text, 'Ocean at sunset');
-      expect(create, findsOneWidget);
-      expect(selection, findsOneWidget);
-      await tester.tap(find.byTooltip('Create'));
+      expect(find.text('Image'), findsOneWidget);
+      await tester.tap(find.byTooltip('Text'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Image'));
-      await tester.pumpAndSettle();
-      expect(create, findsOneWidget);
-      expect(selection, findsNothing);
+      expect(find.byIcon(LucideIcons.sparkles400), findsOneWidget);
+      expect(find.byTooltip('Text'), findsNothing);
       expect(controller.text, 'Ocean at sunset');
       await tester.tap(find.byTooltip('Send'));
       await tester.pumpAndSettle();
-      expect(sentText, 'Ocean at sunset');
+      expect(sentText, 'Text: Ocean at sunset');
       expect(tester.takeException(), isNull);
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),

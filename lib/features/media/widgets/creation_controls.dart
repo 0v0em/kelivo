@@ -207,11 +207,13 @@ class CreationMobileBar extends StatelessWidget {
     this.trailing,
     this.trailingWidth = 44,
     this.searching = false,
+    this.centerTitle = true,
   });
   final Widget leading, title;
   final Widget? trailing;
   final double trailingWidth;
   final bool searching;
+  final bool centerTitle;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -220,13 +222,15 @@ class CreationMobileBar extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: searching ? 44 : trailingWidth,
+            width: searching || !centerTitle ? 44 : trailingWidth,
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: SizedBox(width: 44, child: leading),
             ),
           ),
-          Expanded(child: searching ? title : Center(child: title)),
+          Expanded(
+            child: searching || !centerTitle ? title : Center(child: title),
+          ),
           SizedBox(width: searching ? 6 : trailingWidth, child: trailing),
         ],
       ),

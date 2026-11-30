@@ -1225,7 +1225,20 @@ class _HomePageState extends State<HomePage>
     }
 
     ModelDisplayInfo? previewModel(ChatCreationDraft draft) {
-      if (draft.mode case final mode?) {
+      if (draft.mode == ChatCreationMode.text) {
+        final conversation = _controller.currentConversation;
+        return describeModel(
+          settings,
+          resolveChatModel(
+            settings,
+            conversation: conversation,
+            assistant: context
+                .read<AssistantProvider>()
+                .resolveConversationAssistant(conversation?.assistantId),
+          ),
+        );
+      }
+      if (draft.mode?.mediaMode case final mode?) {
         final l10n = AppLocalizations.of(context)!;
         final route = routeChatCreationMode(
           settings,
@@ -1298,7 +1311,9 @@ class _HomePageState extends State<HomePage>
         assistantPickerCloseTick: _assistantPickerCloseTick,
         loadingConversationIds: _controller.loadingConversationIds,
         conversationId: _controller.currentConversation?.id,
-        providerName: defaultModel.providerName,
+        providerName: AppBrand.isVio
+            ? defaultModel.providerKey
+            : defaultModel.providerName,
         modelDisplay: defaultModel.modelDisplay,
         creationDraft: AppBrand.isVio ? _controller.creationDraft : null,
         previewModel: AppBrand.isVio ? previewModel : null,
@@ -1435,11 +1450,8 @@ class _HomePageState extends State<HomePage>
               },
               child: SizeChangedLayoutNotifier(
                 child: Builder(
-                  builder: (context) => _buildChatInputBar(
-                    context,
-                    isTablet: false,
-                    welcomeLayout: welcome,
-                  ),
+                  builder: (context) =>
+                      _buildChatInputBar(context, isTablet: false),
                 ),
               ),
             ),
@@ -1917,11 +1929,7 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _buildChatInputBar(
-    BuildContext context, {
-    required bool isTablet,
-    bool welcomeLayout = false,
-  }) {
+  Widget _buildChatInputBar(BuildContext context, {required bool isTablet}) {
     final conversation = watchComposerConversation(
       context,
       _controller.currentConversation,
@@ -1964,7 +1972,6 @@ class _HomePageState extends State<HomePage>
       inputController: _inputController,
       mediaController: _mediaController,
       isTablet: isTablet,
-      welcomeLayout: welcomeLayout,
       isLoading: _controller.isCurrentConversationLoading,
       isToolModel: _controller.isToolModel,
       isReasoningModel: _controller.isReasoningModel,
