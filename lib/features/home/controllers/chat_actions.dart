@@ -1,4 +1,7 @@
 import '../../../core/models/usage_event.dart';
+import '../../../core/app_brand.dart';
+import '../services/chat_image_routing.dart';
+import '../utils/model_display_helper.dart';
 import '../services/composer_document_route.dart';
 import '../../../core/services/chat/document_text_extractor.dart';
 import '../../../core/models/carried_original.dart';
@@ -1223,6 +1226,10 @@ class ChatActions {
 
     final settings = contextProvider.read<SettingsProvider>();
     final assistantProvider = contextProvider.read<AssistantProvider>();
+    final autoImageLabels =
+        AppBrand.isVio && !scheduled && modelOverride == null
+        ? AppLocalizations.of(contextProvider)
+        : null;
     // Capture approval service reference before async gap
     ToolApprovalService? approvalService;
     AskUserInteractionService? askUserService;
@@ -1243,13 +1250,34 @@ class ChatActions {
           conversation.assistantId,
         );
     final assistantId = assistant?.id;
-    final modelConfig =
+    final imageRoute = routeChatImageTurn(
+      settings,
+      autoImageLabels,
+      input.text,
+      input.imagePaths.toSet().length,
+    );
+    if (imageRoute.error case final error?) {
+      return ChatActionResult.error(error);
+    }
+    final autoImageModel = imageRoute.model;
+    var modelConfig =
+        (autoImageModel == null
+            ? null
+            : (
+                providerKey: autoImageModel.provider.id,
+                modelId: autoImageModel.spec.id,
+              )) ??
         modelOverride ??
         messageGenerationService.getModelConfig(
           settings,
           assistant,
           conversation: conversation,
         );
+    if (autoImageLabels != null &&
+        autoImageModel == null &&
+        input.imagePaths.isNotEmpty) {
+      modelConfig = chatModelForImageQuestion(settings, modelConfig);
+    }
 
     if (modelConfig.providerKey == null || modelConfig.modelId == null) {
       return ChatActionResult.noModel();
@@ -1360,6 +1388,7 @@ class ChatActions {
           generationRunId: generationRunId,
           approvalService: approvalService,
           askUserService: askUserService,
+          autoImageModel: autoImageModel,
         ),
       ),
     );
@@ -1385,6 +1414,7 @@ class ChatActions {
     required String? generationRunId,
     required ToolApprovalService? approvalService,
     required AskUserInteractionService? askUserService,
+    required MediaModelChoice? autoImageModel,
   }) async {
     // Nothing awaits this future, so every failure has to be caught here.
     try {
@@ -1445,13 +1475,15 @@ class ChatActions {
           );
 
       // Build user image paths
-      final userImagePaths = messageGenerationService.buildUserImagePaths(
-        input: input,
-        lastUserImagePaths: prepared.lastUserImagePaths,
-        settings: settings,
-        providerKey: providerKey,
-        modelId: modelId,
-      );
+      final userImagePaths = autoImageModel != null
+          ? input.imagePaths
+          : messageGenerationService.buildUserImagePaths(
+              input: input,
+              lastUserImagePaths: prepared.lastUserImagePaths,
+              settings: settings,
+              providerKey: providerKey,
+              modelId: modelId,
+            );
 
       // Execute generation
       final ctx = messageGenerationService.buildGenerationContext(
@@ -1474,7 +1506,7 @@ class ChatActions {
       if (!_activeAssistantMessages.isActive(assistantMessage)) {
         return;
       }
-      await _executeGeneration(ctx);
+      await _executeGeneration(ctx, autoImageModel: autoImageModel);
     } catch (e) {
       if (!_activeAssistantMessages.isActive(assistantMessage)) return;
       await handleSendGenerationFailure(
@@ -1656,12 +1688,9 @@ class ChatActions {
   }) async {
     // Avoid using BuildContext across async gaps (this class holds a BuildContext).
     final settings = contextProvider.read<SettingsProvider>();
-    final beforeFixedStartMessage = AppLocalizations.of(
-      contextProvider,
-    )!.contextBeforeFixedStart;
-    final atFixedStartMessage = AppLocalizations.of(
-      contextProvider,
-    )!.contextRegenerateFixedStart;
+    final l10n = AppLocalizations.of(contextProvider)!;
+    final beforeFixedStartMessage = l10n.contextBeforeFixedStart;
+    final atFixedStartMessage = l10n.contextRegenerateFixedStart;
     final truncateFuture =
         !preserveFollowingMessages && settings.regenerateDeleteTrailingMessages;
     final assistantProvider = contextProvider.read<AssistantProvider>();
@@ -1740,13 +1769,45 @@ class ChatActions {
 
     // Get model config
     final assistantId = assistant?.id;
-    final modelConfig =
+    final originalUserMessage = completeMessages
+        .take(versioning.lastKeep + 1)
+        .where((message) => message.role == 'user')
+        .lastOrNull;
+    final references = [
+      if (!omitImages && originalUserMessage != null)
+        for (final part in originalUserMessage.parts.whereType<ImagePart>())
+          if (!part.unavailable) part.uri,
+    ];
+    final imageRoute = routeChatImageTurn(
+      settings,
+      AppBrand.isVio && !scheduled && modelOverride == null ? l10n : null,
+      originalUserMessage?.content ?? '',
+      references.toSet().length,
+    );
+    if (imageRoute.error case final error?) {
+      return ChatActionResult.error(error);
+    }
+    final autoImageModel = imageRoute.model;
+    var modelConfig =
+        (autoImageModel == null
+            ? null
+            : (
+                providerKey: autoImageModel.provider.id,
+                modelId: autoImageModel.spec.id,
+              )) ??
         modelOverride ??
         messageGenerationService.getModelConfig(
           settings,
           assistant,
           conversation: conversation,
         );
+    if (AppBrand.isVio &&
+        !scheduled &&
+        modelOverride == null &&
+        autoImageModel == null &&
+        references.isNotEmpty) {
+      modelConfig = chatModelForImageQuestion(settings, modelConfig);
+    }
 
     if (modelConfig.providerKey == null || modelConfig.modelId == null) {
       return ChatActionResult.noModel();
@@ -1893,13 +1954,15 @@ class ChatActions {
             );
 
         // Build user image paths
-        final userImagePaths = messageGenerationService.buildUserImagePaths(
-          input: null,
-          lastUserImagePaths: prepared.lastUserImagePaths,
-          settings: settings,
-          providerKey: providerKey,
-          modelId: modelId,
-        );
+        final userImagePaths = autoImageModel != null
+            ? references
+            : messageGenerationService.buildUserImagePaths(
+                input: null,
+                lastUserImagePaths: prepared.lastUserImagePaths,
+                settings: settings,
+                providerKey: providerKey,
+                modelId: modelId,
+              );
 
         // Execute generation
         final ctx = messageGenerationService.buildGenerationContext(
@@ -1925,7 +1988,7 @@ class ChatActions {
             generationRunId: begin.runId,
           );
         }
-        await _executeGeneration(ctx);
+        await _executeGeneration(ctx, autoImageModel: autoImageModel);
         return ChatActionResult.success(
           assistantMessage,
           generationRunId: begin.runId,
@@ -2809,7 +2872,10 @@ class ChatActions {
   }
 
   /// Execute generation with the given context.
-  Future<void> _executeGeneration(stream_ctrl.GenerationContext ctx) async {
+  Future<void> _executeGeneration(
+    stream_ctrl.GenerationContext ctx, {
+    MediaModelChoice? autoImageModel,
+  }) async {
     if (AppExitFlush.isExiting ||
         isStopping(ctx.assistantMessage.conversationId)) {
       return;
@@ -2922,7 +2988,8 @@ class ChatActions {
 
       state.requestStartedAt = DateTime.now();
       final spec = ModelSpecResolver.instance.spec(ctx.config, ctx.modelId);
-      final directImage = spec.type == ModelType.image;
+      final directImage =
+          autoImageModel != null || spec.type == ModelType.image;
       final historyContext = directImage
           ? null
           : await _historyContext(ctx, state);
@@ -2940,12 +3007,14 @@ class ChatActions {
         directImageStream: directImage
             ? (cancellation) {
                 final runner = contextProvider.read<MediaGenerationRunner?>();
-                final model = resolveMediaModel(
-                  ctx.config,
-                  ctx.modelId,
-                  MediaMode.image,
-                  resolvedSpec: spec,
-                );
+                final model =
+                    autoImageModel ??
+                    resolveMediaModel(
+                      ctx.config,
+                      ctx.modelId,
+                      MediaMode.image,
+                      resolvedSpec: spec,
+                    );
                 if (runner == null || model == null) {
                   throw const MediaFailure(
                     MediaFailureKind.unavailable,
@@ -2974,7 +3043,15 @@ class ChatActions {
                   model: model,
                   conversationId: conversationId,
                   messageId: state.messageId,
-                  prompt: prompt,
+                  prompt: autoImageModel == null
+                      ? prompt
+                      : imagePromptWithoutLabel(
+                          prompt,
+                          AppLocalizations.of(
+                                contextProvider,
+                              )?.chatComposerImage ??
+                              'Draw',
+                        ),
                   imagePaths: ctx.userImagePaths,
                   context: ctx.imageContext,
                   cancellation: cancellation,

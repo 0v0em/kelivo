@@ -1,4 +1,5 @@
 import '../../../shared/utils/attachment_read_labels.dart';
+import '../../../core/app_brand.dart';
 import '../../../core/models/context_compression_task.dart'
     show CompressionRequestPreview;
 import '../../chat/widgets/context_compression_status.dart';
@@ -1008,7 +1009,9 @@ class HomePageController extends ChangeNotifier {
       if (warning == 'no_model') {
         showAppSnackBar(
           _context,
-          message: l10n.homePagePleaseSelectModel,
+          message: AppBrand.isVio
+              ? l10n.settingsConnectAiHint
+              : l10n.homePagePleaseSelectModel,
           type: NotificationType.warning,
         );
       }

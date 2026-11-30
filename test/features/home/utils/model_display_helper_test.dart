@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/models/assistant.dart';
 import 'package:Kelivo/core/models/conversation.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
@@ -36,6 +37,47 @@ void main() {
   test('per-chat models default to off', () {
     expect(settings.perChatModelEnabled, isFalse);
   });
+
+  test(
+    'vio automatically chooses an enabled chat model when no default is usable',
+    () async {
+      await settings.setProviderConfig(
+        'image-only',
+        ProviderConfig(
+          id: 'image-only',
+          enabled: true,
+          name: 'Images',
+          apiKey: 'test-key',
+          baseUrl: 'https://images.example/v1',
+          models: ['gpt-image-2'],
+        ),
+      );
+      await settings.setProviderConfig(
+        'DeepSeek',
+        ProviderConfig.defaultsFor(
+          'DeepSeek',
+        ).copyWith(enabled: true, models: ['deepseek-chat']),
+      );
+      expect(
+        resolveChatModel(settings, conversation: conversationWithModel()),
+        (providerKey: 'DeepSeek', modelId: 'deepseek-chat'),
+      );
+      await settings.setProviderConfig(
+        'Gemini',
+        ProviderConfig.defaultsFor(
+          'Gemini',
+        ).copyWith(models: ['gemini-2.5-flash']),
+      );
+      expect(
+        chatModelForImageQuestion(settings, (
+          providerKey: 'DeepSeek',
+          modelId: 'deepseek-chat',
+        )),
+        (providerKey: 'Gemini', modelId: 'gemini-2.5-flash'),
+      );
+    },
+    skip: !AppBrand.isVio,
+  );
 
   test('falls back to the global default when nothing overrides it', () {
     final resolved = resolveChatModel(

@@ -14,6 +14,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../theme/app_semantic_colors.dart';
 import 'package:Kelivo/features/chat/widgets/tool_permission_widgets.dart';
 import '../services/composer_clipboard.dart';
+import '../services/chat_image_routing.dart';
 import 'package:Kelivo/shared/text_input/message_editing_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, listEquals;
@@ -2400,6 +2401,7 @@ class _ChatInputBarState extends State<ChatInputBar>
     final submittedText = submittedValue.text;
     final send = widget.onSend;
     final text = submittedText.trim();
+    if (_isDrawPlaceholder(text)) return;
     if (text.isEmpty &&
         _images.isEmpty &&
         _docs.isEmpty &&
@@ -4703,7 +4705,7 @@ class _ChatInputBarState extends State<ChatInputBar>
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     final canAttach = widget.showMoreButton && widget.onMore != null;
-    final canGenerateImage = widget.onToggleImageGeneration != null;
+    final prefix = drawPromptPrefix(l10n.chatComposerImage);
 
     BoxDecoration capsule() => BoxDecoration(
       color: colors.surfaceContainerHigh,
@@ -4720,10 +4722,10 @@ class _ChatInputBarState extends State<ChatInputBar>
             child: _buildResponsiveLeftActions(context, phone: true),
           ),
         ),
-        if (canAttach || canGenerateImage) ...[
+        ...[
           const SizedBox(width: 6),
           Expanded(
-            flex: canAttach && canGenerateImage ? 2 : 1,
+            flex: canAttach ? 2 : 1,
             child: DecoratedBox(
               decoration: capsule(),
               child: Row(
@@ -4738,18 +4740,17 @@ class _ChatInputBarState extends State<ChatInputBar>
                         onTap: _composerLocked ? null : widget.onMore,
                       ),
                     ),
-                  if (canGenerateImage)
-                    Expanded(
-                      child: _PhoneComposerButton(
-                        icon: LucideIcons.imagePlus600,
-                        label: l10n.chatComposerImage,
-                        tooltip: l10n.creationLocalToolTitle,
-                        active: widget.imageGenerationActive,
-                        onTap: _composerLocked
-                            ? null
-                            : widget.onToggleImageGeneration,
-                      ),
+                  Expanded(
+                    child: _PhoneComposerButton(
+                      icon: LucideIcons.imagePlus600,
+                      label: l10n.chatComposerImage,
+                      tooltip: l10n.creationLocalToolTitle,
+                      active: _controller.text.startsWith(prefix),
+                      onTap: _composerLocked
+                          ? null
+                          : () => unawaited(_toggleDrawPrefix(prefix)),
                     ),
+                  ),
                 ],
               ),
             ),
@@ -4781,6 +4782,29 @@ class _ChatInputBarState extends State<ChatInputBar>
     );
   }
 
+  Future<void> _toggleDrawPrefix(String prefix) async {
+    final controller = _controller;
+    if (controller is MessageEditingController) await controller.flushInput();
+    if (!mounted || _composerLocked || !identical(controller, _controller)) {
+      return;
+    }
+    final text = controller.text.startsWith(prefix)
+        ? controller.text.substring(prefix.length)
+        : '$prefix${controller.text}';
+    controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    widget.focusNode?.requestFocus();
+  }
+
+  bool _isDrawPlaceholder(String text) =>
+      AppBrand.isVio &&
+      text.trim() ==
+          drawPromptPrefix(
+            AppLocalizations.of(context)!.chatComposerImage,
+          ).trim();
+
   @override
   Widget build(BuildContext context) {
     _configureNativeOwner(context);
@@ -4803,7 +4827,9 @@ class _ChatInputBarState extends State<ChatInputBar>
     final hasText = _controller.text.trim().isNotEmpty;
     final hasImages = _images.isNotEmpty;
     final hasDocs = _docs.isNotEmpty;
-    final hasInput = hasText || hasImages || hasDocs || _uiContext != null;
+    final hasInput =
+        !_isDrawPlaceholder(_controller.text) &&
+        (hasText || hasImages || hasDocs || _uiContext != null);
     final bool isMobileLayout =
         MediaQuery.sizeOf(context).width < AppBreakpoints.tablet;
     final isDesktop = PlatformUtils.isDesktopTarget;

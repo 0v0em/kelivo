@@ -1,4 +1,5 @@
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/app_brand.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
 import '../../../core/models/conversation.dart';
@@ -63,6 +64,13 @@ class ModelDisplayInfo {
   ]) {
     if (providerKey == null || modelId == null) continue;
     final provider = settings.getProviderConfig(providerKey);
+    if (AppBrand.isVio &&
+        (!provider.enabled ||
+            !provider.enabledModels.contains(modelId) ||
+            provider.isOAuth &&
+                provider.oauthCredentials?.requiresLogin != false)) {
+      continue;
+    }
     final spec = ModelSpecResolver.instance.spec(provider, modelId);
     if (spec.type.isMedia &&
         (!allowImageModels ||
@@ -78,7 +86,49 @@ class ModelDisplayInfo {
     }
     return (providerKey: providerKey, modelId: modelId);
   }
-  return (providerKey: null, modelId: null);
+  return (AppBrand.isVio ? firstConfiguredChatModel(settings) : null) ??
+      (providerKey: null, modelId: null);
+}
+
+({String providerKey, String modelId})? firstConfiguredChatModel(
+  SettingsProvider settings, {
+  bool needsImageInput = false,
+}) {
+  final providers = settings.providerConfigs;
+  for (final key in {...settings.providersOrder, ...providers.keys}) {
+    final provider = providers[key];
+    if (provider == null ||
+        !provider.enabled ||
+        provider.isOAuth && provider.oauthCredentials?.requiresLogin != false) {
+      continue;
+    }
+    for (final modelId in provider.enabledModels) {
+      final spec = ModelSpecResolver.instance.spec(provider, modelId);
+      if (spec.type == ModelType.chat &&
+          (!needsImageInput || spec.supportsImageInput)) {
+        return (providerKey: key, modelId: modelId);
+      }
+    }
+  }
+  return null;
+}
+
+({String? providerKey, String? modelId}) chatModelForImageQuestion(
+  SettingsProvider settings,
+  ({String? providerKey, String? modelId}) original,
+) {
+  if (settings.ocrActive) return original;
+  final (providerKey: providerKey, modelId: modelId) = original;
+  if (providerKey != null && modelId != null) {
+    final spec = ModelSpecResolver.instance.spec(
+      settings.getProviderConfig(providerKey),
+      modelId,
+    );
+    if (spec.type == ModelType.image || spec.supportsImageInput) {
+      return original;
+    }
+  }
+  return firstConfiguredChatModel(settings, needsImageInput: true) ?? original;
 }
 
 /// Extracts model display information from settings, conversation and assistant.

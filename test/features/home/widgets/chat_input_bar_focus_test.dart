@@ -49,7 +49,6 @@ void main() {
     FocusNode? otherFocusNode,
     double? backgroundOpacity,
     VoidCallback? onMore,
-    VoidCallback? onToggleImageGeneration,
   }) async {
     final settings = (await tester.runAsync(() async {
       final provider = SettingsProvider(createBusinessTestPreferences());
@@ -82,7 +81,6 @@ void main() {
                       controller: controller,
                       focusNode: focusNode,
                       onMore: onMore,
-                      onToggleImageGeneration: onToggleImageGeneration,
                       inputBackgroundOpacityLight:
                           backgroundOpacity ??
                           SettingsProvider
@@ -113,20 +111,14 @@ void main() {
       addTearDown(controller.dispose);
       addTearDown(focusNode.dispose);
       var attachments = 0;
-      var images = 0;
 
-      await pumpBar(
-        tester,
-        controller,
-        focusNode,
-        onMore: () => attachments++,
-        onToggleImageGeneration: () => images++,
-      );
+      await pumpBar(tester, controller, focusNode, onMore: () => attachments++);
       expect(find.text('Model'), findsOneWidget);
       expect(find.text('Send'), findsOneWidget);
       await tester.tap(find.text('Attach'));
       await tester.tap(find.text('Draw'));
-      expect((attachments, images), (1, 1));
+      expect(attachments, 1);
+      expect(controller.text, 'Draw: ');
       expect(tester.takeException(), isNull);
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),

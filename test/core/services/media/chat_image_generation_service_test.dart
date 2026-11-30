@@ -9,6 +9,7 @@ import 'package:Kelivo/core/models/image_context.dart';
 import 'package:Kelivo/core/models/chat_input_data.dart';
 import 'package:Kelivo/core/models/chat_message.dart';
 import 'package:Kelivo/features/home/services/message_generation_service.dart';
+import 'package:Kelivo/features/home/services/chat_image_routing.dart';
 import 'package:Kelivo/core/models/media_creation.dart';
 import 'package:Kelivo/core/models/message_part.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
@@ -29,6 +30,7 @@ import 'package:Kelivo/utils/kelivo_file_uri.dart';
 import 'package:Kelivo/core/services/tools/generate_image_tool.dart';
 import 'package:Kelivo/features/home/services/message_builder_service.dart';
 import 'package:Kelivo/utils/sandbox_path_resolver.dart';
+import 'package:Kelivo/l10n/app_localizations_zh.dart';
 import 'package:flutter/widgets.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -162,6 +164,42 @@ void main() {
       ],
     }),
     200,
+  );
+
+  test(
+    'automatic chat routing selects a model by each message and reference count',
+    () async {
+      final l10n = AppLocalizationsZh();
+      final drawOnly = provider.copyWith(
+        id: 'draw-only-relay',
+        baseUrl: 'https://draw.example.test/v1',
+        models: ['dall-e-3'],
+      );
+      await settings.setProviderConfig(drawOnly.id, drawOnly);
+      await settings.setCreationModel(CreationModelSlot.image, (
+        providerKey: drawOnly.id,
+        modelId: 'dall-e-3',
+      ));
+
+      expect(routeChatImageTurn(settings, l10n, '这张照片拍的是什么？', 1).model, isNull);
+      expect(
+        routeChatImageTurn(settings, l10n, '生成一个图表说明这些数据', 0).model,
+        isNull,
+      );
+      expect(
+        routeChatImageTurn(settings, l10n, '帮我生成一张猫咪的图片', 0).model?.provider.id,
+        drawOnly.id,
+      );
+      expect(
+        routeChatImageTurn(settings, l10n, '换个姿势', 1).model?.provider.id,
+        provider.id,
+      );
+      expect(
+        routeChatImageTurn(settings, l10n, '换个姿势', 0).error,
+        l10n.creationAddReference,
+      );
+      expect(imagePromptWithoutLabel('画图：一只猫', '画图'), '一只猫');
+    },
   );
 
   test('a relay image model uses generation and edit routes in chat', () async {

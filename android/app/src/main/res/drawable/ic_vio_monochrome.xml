@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#00000000" android:pathData="M48,37 H59 M70,52 V60 C70,65 67,68 62,68 H52 L41,74 V68 H39 C34,68 31,65 31,60 V46 C31,41 34,37 39,37 H48" android:strokeColor="#000000" android:strokeWidth="4.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:fillColor="#00000000" android:pathData="M42,49 H53 M42,58 H60" android:strokeColor="#000000" android:strokeWidth="4.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:fillColor="#000000" android:pathData="M69,32 Q70,40 78,42 Q70,44 69,52 Q68,44 60,42 Q68,40 69,32 Z" />
-</vector>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/ic_vio_artwork_mono"
+    android:gravity="fill"
+    android:filter="true" />
