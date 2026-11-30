@@ -1132,8 +1132,9 @@ void main() {
 
   for (final desktop in [false, true]) {
     testWidgets(
-      'single artwork lightbox returns a reference to its ${desktop ? 'desktop' : 'mobile'} topic draft',
+      'artwork actions return a reference to the ${desktop ? 'desktop' : 'mobile'} topic draft',
       (tester) async {
+        final compactPreview = AppBrand.isVio && !desktop;
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = desktop
             ? const Size(1280, 820)
@@ -1165,10 +1166,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('1 / 1'), findsOneWidget);
         final thumbnail = find.bySemanticsLabel('Tab 1 of 1');
-        expect(
-          thumbnail,
-          AppBrand.isVio && !desktop ? findsNothing : findsOneWidget,
-        );
+        expect(thumbnail, compactPreview ? findsNothing : findsOneWidget);
         if (desktop) {
           expect(find.byTooltip('Previous creation'), findsOneWidget);
           expect(find.byTooltip('Next creation'), findsOneWidget);
@@ -1185,7 +1183,17 @@ void main() {
         }
         await tester.tap(find.byTooltip('More').hitTestable().last);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Use as reference'));
+        final reference = find.text('Use as reference').hitTestable();
+        if (compactPreview) {
+          expect(reference, findsNothing);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await tester.longPress(tile);
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(reference);
         await tester.pumpAndSettle();
         expect(find.text('1 / 1'), findsNothing);
         expect(

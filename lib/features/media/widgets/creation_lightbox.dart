@@ -1336,12 +1336,6 @@ class _CreationLightboxState extends State<_CreationLightbox> {
                       label: l10n.creationSendToChat,
                       onTap: () => _sendToChat(item),
                     ),
-                  if (image && !widget.fromChat)
-                    DesktopContextMenuItem(
-                      icon: LucideIcons.imagePlus,
-                      label: l10n.creationUseReference,
-                      onTap: () => _useAsReference(item),
-                    ),
                   DesktopContextMenuItem(
                     icon: Lucide.Heart,
                     label: item.favorite
