@@ -49,6 +49,7 @@ void main() {
     FocusNode? otherFocusNode,
     double? backgroundOpacity,
     VoidCallback? onMore,
+    bool welcomeLayout = false,
   }) async {
     final settings = (await tester.runAsync(() async {
       final provider = SettingsProvider(createBusinessTestPreferences());
@@ -81,6 +82,7 @@ void main() {
                       controller: controller,
                       focusNode: focusNode,
                       onMore: onMore,
+                      welcomeLayout: welcomeLayout,
                       inputBackgroundOpacityLight:
                           backgroundOpacity ??
                           SettingsProvider
@@ -98,6 +100,49 @@ void main() {
     await tester.pumpAndSettle();
     return settings;
   }
+
+  testWidgets(
+    'the welcome composer expands around the same editor when typing',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = TextEditingController();
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      var attachments = 0;
+      await pumpBar(
+        tester,
+        controller,
+        focusNode,
+        welcomeLayout: true,
+        onMore: () => attachments++,
+      );
+      expect(find.text('Ask Ryan'), findsOneWidget);
+      expect(find.text('Send'), findsNothing);
+      await tester.tap(find.byTooltip('Add an attachment'));
+      expect(attachments, 1);
+
+      final editor = find.byType(LongMessageEditor);
+      final original = tester.state(editor);
+      await tester.tap(editor);
+      await tester.enterText(find.byType(EditableText), 'Hello Ryan');
+      await tester.pumpAndSettle();
+      expect(controller.text, 'Hello Ryan');
+      expect(tester.state(editor), same(original));
+      expect(focusNode.hasFocus, isTrue);
+      expect(find.text('Send'), findsOneWidget);
+
+      await tester.enterText(find.byType(EditableText), '');
+      await tester.pumpAndSettle();
+      expect(find.text('Ask Ryan'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+    skip: !AppBrand.isVio,
+  );
 
   testWidgets(
     'a narrow phone groups creation modes and keeps the draft when switching',

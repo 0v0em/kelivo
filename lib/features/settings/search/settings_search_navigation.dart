@@ -1,3 +1,4 @@
+import '../../../core/app_brand.dart';
 import 'package:flutter/material.dart';
 
 import '../../assistant/pages/assistant_settings_page.dart';
@@ -37,6 +38,11 @@ Future<void> openMobileSettingsSearchResult(
   BuildContext context,
   SettingsSearchItem item,
 ) async {
+  if (AppBrand.isVio &&
+      (item.destination == SettingsSearchDestination.about ||
+          item.destination == SettingsSearchDestination.sponsor)) {
+    return;
+  }
   final Widget page = switch (item.destination) {
     SettingsSearchDestination.display => const DisplaySettingsPage(),
     SettingsSearchDestination.theme => const ThemeSettingsPage(),

@@ -5723,8 +5723,8 @@
   "featureHelpResponseSpeed": "Bazı sağlayıcılar hızlı yanıtlar için farklı ücret alır. Sohbette gösterilecek hızları seçin.",
   "featureHelpBuiltInTools": "Bu araçlar sağlayıcının tarafında çalışır. Kullanılabilir araçlar modele göre değişir.",
   "featureHelpImageReferences": "Modelin bir istekte örnek alabileceği veya düzenleyebileceği resim sayısıdır.",
-  "featureHelpProviderAddress": "Kelivo’nun sohbet isteklerini gönderdiği sunucu adresidir. Sağlayıcınızdan kopyalayın.",
-  "featureHelpApiKey": "Bu anahtar Kelivo’nun sağlayıcı hesabınızı kullanmasını sağlar. Parola gibi saklayın.",
+  "featureHelpProviderAddress": "Sağlayıcının verdiği API adresini kopyala.",
+  "featureHelpApiKey": "Sağlayıcının API anahtarını yapıştır. Parola gibi gizli tut.",
   "featureHelpRequestBudget": "Kelivo’nun tek istekte gönderebileceği resim sayısını ve veri boyutunu belirleyin.",
   "featureHelpImageContext": "Modelin yanıt verirken bu sohbetten hangi resimleri görebileceğini seçin.",
   "chatComposerModel": "Model",
@@ -5758,5 +5758,13 @@
   "chatCreationViewDetails": "Ayrıntıları gör",
   "chatCreationVideoUnavailable": "Video oluşturulamadı",
   "providerDetailPageAddModelManually": "Elle ekle",
-  "creationFalMergedCatalogHint": "Fal kataloğuna göz atmak veya uç nokta kimliği girmek için + düğmesine dokunun."
+  "creationFalMergedCatalogHint": "Fal kataloğuna göz atmak veya uç nokta kimliği girmek için + düğmesine dokunun.",
+  "ryanWelcomeTitle": "Bugün ne konuşalım?",
+  "ryanWelcomeHint": "Soru sor, dosya ekle veya görsel ya da video oluştur.",
+  "ryanWelcomeInput": "Ryan’a sor",
+  "ryanCreationWorkbench": "Üretim stüdyosu",
+  "ryanSettingsTools": "Araçlar",
+  "ryanCreationHelp": "Görselleri ve videoları bu sohbetin sağlayıcısı üretir. Referans için fotoğraf ekle.",
+  "ryanHelpResponsesApi": "Sağlayıcın /responses kullanmanı istiyorsa aç.",
+  "ryanHelpApiPath": "Sağlayıcın farklı bir yol vermediyse /chat/completions olarak bırak."
 }

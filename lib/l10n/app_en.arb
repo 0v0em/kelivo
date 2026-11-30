@@ -25688,13 +25688,13 @@
   "@featureHelpImageReferences": {
     "description": "Help for the maximum number of reference images in media model settings."
   },
-  "featureHelpProviderAddress": "This is the server address Kelivo sends your chat requests to. Copy it from your provider.",
+  "featureHelpProviderAddress": "Copy the API address listed by your provider.",
   "@featureHelpProviderAddress": {
-    "description": "Help beside the API base URL field for a provider."
+    "description": "Help icon beside the API base URL for a provider."
   },
-  "featureHelpApiKey": "This key lets Kelivo use your provider account. Treat it like a password.",
+  "featureHelpApiKey": "Paste the API key from your provider. Keep it private like a password.",
   "@featureHelpApiKey": {
-    "description": "Help beside a provider API key field."
+    "description": "Help icon beside the provider’s API key field."
   },
   "featureHelpRequestBudget": "Set how many images and how much data Kelivo can send in one message.",
   "@featureHelpRequestBudget": {
@@ -25831,5 +25831,37 @@
   "creationFalMergedCatalogHint": "Tap + to browse the fal catalog or enter an endpoint ID.",
   "@creationFalMergedCatalogHint": {
     "description": "Explains the single add-model button in the mobile fal provider page."
+  },
+  "ryanWelcomeTitle": "What shall we talk about?",
+  "@ryanWelcomeTitle": {
+    "description": "Friendly heading for a new conversation on the Ryan phone home screen."
+  },
+  "ryanWelcomeHint": "Ask a question, attach a file, or create something.",
+  "@ryanWelcomeHint": {
+    "description": "One short instruction under the welcome title in an empty Ryan chat."
+  },
+  "ryanWelcomeInput": "Ask Ryan",
+  "@ryanWelcomeInput": {
+    "description": "Placeholder for the compact chat composer on Ryan’s empty phone chat."
+  },
+  "ryanCreationWorkbench": "Creative studio",
+  "@ryanCreationWorkbench": {
+    "description": "Shortcut from the empty phone chat that opens the separate Creation workbench."
+  },
+  "ryanSettingsTools": "Tools",
+  "@ryanSettingsTools": {
+    "description": "Heading in Ryan’s main settings for usage statistics, logging and tool options."
+  },
+  "ryanCreationHelp": "Images and videos use the provider for this chat. Attach a photo to use it as a reference.",
+  "@ryanCreationHelp": {
+    "description": "Help icon in chat creation explaining which provider handles the selected task."
+  },
+  "ryanHelpResponsesApi": "Turn this on if your provider tells you to use /responses.",
+  "@ryanHelpResponsesApi": {
+    "description": "Brief help for the Responses API provider toggle."
+  },
+  "ryanHelpApiPath": "Leave this as /chat/completions unless your provider gives you a different path.",
+  "@ryanHelpApiPath": {
+    "description": "Brief help for the path of a Chat Completions API."
   }
 }

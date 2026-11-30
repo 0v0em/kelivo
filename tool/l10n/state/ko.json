@@ -5723,8 +5723,8 @@
   "featureHelpResponseSpeed": "2a471674e44101b73dee93576de1555454e15643c11ac085ff075adae7690898",
   "featureHelpBuiltInTools": "786ea89f4f6f24d18e1e8fa956e92ecb0e8cc2e3f3427a6a1ea7722b8d896630",
   "featureHelpImageReferences": "821dbaa3bc62380f070a0fe5325258c31a8cb8c0ea7a1c90b9f746bf54922535",
-  "featureHelpProviderAddress": "06fb94b0a7d601cf0d1a4bdaa6a93db8db71132b80c57dcf214e548c7e204907",
-  "featureHelpApiKey": "ed5e6b2a26d4715420f5ba7744ae6137a5d61c4ae7effa858902fad78cf5163c",
+  "featureHelpProviderAddress": "ec5a65ee75907b913231d38ba0dec7054b3ebc41053323becfe22b280d70a4b1",
+  "featureHelpApiKey": "52cd29c07eb939f05da35d75c39a5e35ac4ee546afd606e9d5fd892339a0566e",
   "featureHelpRequestBudget": "e257764e72d101f34706b78d71e9bd3c56bab6041ec52f6f596681319ea6fca4",
   "featureHelpImageContext": "173c11fa329d6b7cbee0420d9488f40466d661c34896efb3f3a3b1932fdab9a4",
   "chatComposerModel": "9eeffff1366035825ca4dea864259e22eeaf73647f20544abe855c3184c1eb7f",
@@ -5758,5 +5758,13 @@
   "chatCreationViewDetails": "46ee41badf4100738186f4a1fd3e69d65a330d2d31c0f1c5a5dc48df103f5103",
   "chatCreationVideoUnavailable": "b5e4522925fc71cbacb95a7a620723ee16c6c640855af02348dffda898647642",
   "providerDetailPageAddModelManually": "6f3df53ae12caac4b746aaed3f2a341a5cbde58c4bbd4e87cf96322594e076e9",
-  "creationFalMergedCatalogHint": "2b03fae4387f9d4143052d080faf0bbfe6b5979cb94bba2afb4a1ed25007bcd1"
+  "creationFalMergedCatalogHint": "2b03fae4387f9d4143052d080faf0bbfe6b5979cb94bba2afb4a1ed25007bcd1",
+  "ryanWelcomeTitle": "d529170e90a6a629f152fc77413d70e6c817d340096bbb5dd6b6a901aff45557",
+  "ryanWelcomeHint": "2c889b5588e2440420b8be88634ebed692b6252d09b026b6e8cec83be8bbec94",
+  "ryanWelcomeInput": "c6a2cce29bf412007739b3e6a03c925982f506469df06903c33d3f2a5866619f",
+  "ryanCreationWorkbench": "5a428686ec95dc170389187b50b085b2df582c0c0f6fbb5249e614ea2596ad81",
+  "ryanSettingsTools": "cc684fea704afe7b0762b71ec1f81052f2e63119083942c1b808cb116a3e5e03",
+  "ryanCreationHelp": "701efd59f312150c594ce2a4e79982d4eb5992d099a7cb59d04176cdb828c48e",
+  "ryanHelpResponsesApi": "d42332f432ec051388d5afb061648fee37f5e6a8a67e8b95f1db19cf251b89ce",
+  "ryanHelpApiPath": "11dd00ebfdf96716ecf4e37612344a9c752b36a53b19d4b4d903e3ca4f107608"
 }

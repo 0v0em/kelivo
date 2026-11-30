@@ -19919,11 +19919,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get featureHelpProviderAddress =>
-      'Kelivo’nun sohbet isteklerini gönderdiği sunucu adresidir. Sağlayıcınızdan kopyalayın.';
+      'Sağlayıcının verdiği API adresini kopyala.';
 
   @override
   String get featureHelpApiKey =>
-      'Bu anahtar Kelivo’nun sağlayıcı hesabınızı kullanmasını sağlar. Parola gibi saklayın.';
+      'Sağlayıcının API anahtarını yapıştır. Parola gibi gizli tut.';
 
   @override
   String get featureHelpRequestBudget =>
@@ -20041,4 +20041,32 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get creationFalMergedCatalogHint =>
       'Fal kataloğuna göz atmak veya uç nokta kimliği girmek için + düğmesine dokunun.';
+
+  @override
+  String get ryanWelcomeTitle => 'Bugün ne konuşalım?';
+
+  @override
+  String get ryanWelcomeHint =>
+      'Soru sor, dosya ekle veya görsel ya da video oluştur.';
+
+  @override
+  String get ryanWelcomeInput => 'Ryan’a sor';
+
+  @override
+  String get ryanCreationWorkbench => 'Üretim stüdyosu';
+
+  @override
+  String get ryanSettingsTools => 'Araçlar';
+
+  @override
+  String get ryanCreationHelp =>
+      'Görselleri ve videoları bu sohbetin sağlayıcısı üretir. Referans için fotoğraf ekle.';
+
+  @override
+  String get ryanHelpResponsesApi =>
+      'Sağlayıcın /responses kullanmanı istiyorsa aç.';
+
+  @override
+  String get ryanHelpApiPath =>
+      'Sağlayıcın farklı bir yol vermediyse /chat/completions olarak bırak.';
 }

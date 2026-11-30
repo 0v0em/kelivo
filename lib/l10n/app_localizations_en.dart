@@ -19808,11 +19808,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get featureHelpProviderAddress =>
-      'This is the server address Kelivo sends your chat requests to. Copy it from your provider.';
+      'Copy the API address listed by your provider.';
 
   @override
   String get featureHelpApiKey =>
-      'This key lets Kelivo use your provider account. Treat it like a password.';
+      'Paste the API key from your provider. Keep it private like a password.';
 
   @override
   String get featureHelpRequestBudget =>
@@ -19930,4 +19930,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get creationFalMergedCatalogHint =>
       'Tap + to browse the fal catalog or enter an endpoint ID.';
+
+  @override
+  String get ryanWelcomeTitle => 'What shall we talk about?';
+
+  @override
+  String get ryanWelcomeHint =>
+      'Ask a question, attach a file, or create something.';
+
+  @override
+  String get ryanWelcomeInput => 'Ask Ryan';
+
+  @override
+  String get ryanCreationWorkbench => 'Creative studio';
+
+  @override
+  String get ryanSettingsTools => 'Tools';
+
+  @override
+  String get ryanCreationHelp =>
+      'Images and videos use the provider for this chat. Attach a photo to use it as a reference.';
+
+  @override
+  String get ryanHelpResponsesApi =>
+      'Turn this on if your provider tells you to use /responses.';
+
+  @override
+  String get ryanHelpApiPath =>
+      'Leave this as /chat/completions unless your provider gives you a different path.';
 }

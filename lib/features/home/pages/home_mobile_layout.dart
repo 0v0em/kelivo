@@ -1,3 +1,4 @@
+import '../../../core/app_brand.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart'
@@ -51,6 +52,7 @@ class HomeMobileScaffold extends StatelessWidget {
     this.appBarOverride,
     this.onOpenCreation,
     this.creationSelected = false,
+    this.welcome = false,
     required this.body,
   });
 
@@ -80,6 +82,7 @@ class HomeMobileScaffold extends StatelessWidget {
   final PreferredSizeWidget? appBarOverride;
   final VoidCallback? onOpenCreation;
   final bool creationSelected;
+  final bool welcome;
   final Widget body;
 
   @override
@@ -147,17 +150,22 @@ class HomeMobileScaffold extends StatelessWidget {
     final useNewAssistantAvatarUx = context
         .watch<SettingsProvider>()
         .useNewAssistantAvatarUx;
-    final conversationTitle = ConversationTitleBuilder(
-      conversationId: conversationId,
-      isTemporary: temporaryConversationEnabled,
-      builder: (context, title) => AnimatedTextSwap(
-        text: title,
-        style: TextStyle(
-          fontSize: isDesktopPlatform ? 14 : 16,
-          fontWeight: AppFontWeights.semibold,
-        ),
-      ),
-    );
+    final conversationTitle = welcome
+        ? Text(
+            AppBrand.name,
+            style: TextStyle(fontSize: 17, fontWeight: AppFontWeights.semibold),
+          )
+        : ConversationTitleBuilder(
+            conversationId: conversationId,
+            isTemporary: temporaryConversationEnabled,
+            builder: (context, title) => AnimatedTextSwap(
+              text: title,
+              style: TextStyle(
+                fontSize: isDesktopPlatform ? 14 : 16,
+                fontWeight: AppFontWeights.semibold,
+              ),
+            ),
+          );
 
     return AppBar(
       systemOverlayStyle: (Theme.of(context).brightness == Brightness.dark)
@@ -178,14 +186,16 @@ class HomeMobileScaffold extends StatelessWidget {
       leading: Center(
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: cs.surfaceContainerHigh,
+            color: AppBrand.isVio ? cs.surface : cs.surfaceContainerHigh,
             shape: BoxShape.circle,
           ),
           child: IosIconButton(
             size: 20,
             minSize: 44,
             shape: BoxShape.circle,
-            icon: LucideIcons.panelLeft600,
+            icon: AppBrand.isVio
+                ? LucideIcons.menu600
+                : LucideIcons.panelLeft600,
             tooltip: l10n.sideDrawerHistory,
             onTap: () {
               onDismissKeyboard();
@@ -197,7 +207,7 @@ class HomeMobileScaffold extends StatelessWidget {
       titleSpacing: 6,
       title: Row(
         children: [
-          if (useNewAssistantAvatarUx) ...[
+          if (useNewAssistantAvatarUx && !welcome) ...[
             _buildAssistantTitleAvatar(context),
             const SizedBox(width: 10),
           ],
@@ -255,23 +265,28 @@ class HomeMobileScaffold extends StatelessWidget {
         ],
       ),
       actions: [
-        IosIconButton(
-          size: 20,
-          minSize: 44,
-          onTap: onOpenMiniMap,
-          tooltip: l10n.miniMapTooltip,
-          icon: LucideIcons.map600,
-        ),
+        if (!welcome)
+          IosIconButton(
+            size: 20,
+            minSize: 44,
+            onTap: onOpenMiniMap,
+            tooltip: l10n.miniMapTooltip,
+            icon: LucideIcons.map600,
+          ),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: cs.primaryContainer,
+            color: AppBrand.isVio
+                ? temporaryConversationEnabled
+                      ? cs.secondaryContainer
+                      : cs.surface
+                : cs.primaryContainer,
             shape: BoxShape.circle,
           ),
           child: IosIconButton(
             size: 22,
             minSize: 44,
             shape: BoxShape.circle,
-            color: cs.onPrimaryContainer,
+            color: AppBrand.isVio ? cs.onSurface : cs.onPrimaryContainer,
             onTap: () async {
               if (canToggleTemporaryConversation) {
                 await onToggleTemporaryConversation();
@@ -282,12 +297,20 @@ class HomeMobileScaffold extends StatelessWidget {
             tooltip: canToggleTemporaryConversation
                 ? l10n.temporaryChatToggleTooltip
                 : l10n.titleForLocale,
-            icon:
-                canToggleTemporaryConversation && !temporaryConversationEnabled
+            icon: AppBrand.isVio
+                ? temporaryConversationEnabled
+                      ? Lucide.HatGlasses
+                      : canToggleTemporaryConversation
+                      ? LucideIcons.messageCircleDashed600
+                      : LucideIcons.messageCirclePlus600
+                : canToggleTemporaryConversation &&
+                      !temporaryConversationEnabled
                 ? LucideIcons.messageCircleDashed600
                 : LucideIcons.messageCirclePlus600,
             builder:
-                canToggleTemporaryConversation && temporaryConversationEnabled
+                !AppBrand.isVio &&
+                    canToggleTemporaryConversation &&
+                    temporaryConversationEnabled
                 ? (color) => SvgPicture.asset(
                     'assets/icons/temporary_chat_checked.svg',
                     width: 22,

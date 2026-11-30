@@ -1,3 +1,4 @@
+import '../../../shared/widgets/feature_help_button.dart';
 import '../../../shared/utils/attachment_read_labels.dart';
 import '../../../core/models/image_edit_document.dart';
 import '../../../core/app_brand.dart';
@@ -799,6 +800,8 @@ class ChatInputBar extends StatefulWidget {
     this.conversationId,
     this.sendButtonTooltip,
     this.backgroundImageActive = false,
+    this.welcomeLayout = false,
+    this.welcomeShortcuts,
     this.inputBackgroundOpacityLight =
         SettingsProvider.defaultChatInputBackgroundOpacityLight,
     this.inputBackgroundOpacityDark =
@@ -830,6 +833,8 @@ class ChatInputBar extends StatefulWidget {
   final AsrProvider? asrProvider;
   final bool loading;
   final bool hasQueuedInput;
+  final bool welcomeLayout;
+  final Widget? welcomeShortcuts;
   final String? queuedPreviewText;
   final String? queuedStatusLabel;
   final String? queuedSubtitle;
@@ -3843,7 +3848,7 @@ class _ChatInputBarState extends State<ChatInputBar>
           );
         }
 
-        if (widget.onClearContext != null) {
+        if (widget.onClearContext != null && !phone) {
           Future<void> showContextMenu() async {
             if (_contextManagementMenuOpen) return;
             _contextManagementMenuOpen = true;
@@ -3990,7 +3995,13 @@ class _ChatInputBarState extends State<ChatInputBar>
 
         if (phone) {
           final menuItems = [
-            for (final action in actions) action.menu,
+            for (final action in actions.skip(1)) action.menu,
+            if (widget.onClearContext != null)
+              DesktopContextMenuItem(
+                icon: Lucide.Eraser,
+                label: l10n.contextManagement,
+                onTap: lockTap(widget.onClearContext),
+              ),
             if (showVoiceInput)
               DesktopContextMenuItem(
                 icon: Lucide.Mic,
@@ -4702,6 +4713,62 @@ class _ChatInputBarState extends State<ChatInputBar>
     );
   }
 
+  List<Widget> _welcomeComposerControls(bool showVoiceInput) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    return [
+      if (widget.showMoreButton && widget.onMore != null)
+        PositionedDirectional(
+          start: 6,
+          top: 0,
+          bottom: 0,
+          child: Center(
+            child: IosIconButton(
+              icon: Lucide.Plus,
+              color: colors.onSurface,
+              minSize: 44,
+              shape: BoxShape.circle,
+              tooltip: l10n.chatComposerAddAttachment,
+              onTap: widget.onMore,
+            ),
+          ),
+        ),
+      PositionedDirectional(
+        end: 6,
+        top: 0,
+        bottom: 0,
+        child: Center(
+          child: CodeEditorTapRegion(
+            child: TextFieldTapRegion(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IosIconButton(
+                    icon: Lucide.Sparkles,
+                    color: colors.onSurface,
+                    minSize: 44,
+                    shape: BoxShape.circle,
+                    tooltip: l10n.creationTitle,
+                    onTap: _chooseCreationMode,
+                  ),
+                  if (showVoiceInput)
+                    IosIconButton(
+                      icon: Lucide.Mic,
+                      color: colors.onSurface,
+                      minSize: 44,
+                      shape: BoxShape.circle,
+                      tooltip: l10n.chatInputBarVoiceInputTooltip,
+                      onTap: () => unawaited(_startVoiceInput()),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
   Widget _buildPhoneActions({
     required BuildContext context,
     required bool sendEnabled,
@@ -4806,9 +4873,16 @@ class _ChatInputBarState extends State<ChatInputBar>
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
-                  child: Text(
-                    l10n.creationTitle,
-                    style: Theme.of(sheetContext).textTheme.titleLarge,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.creationTitle,
+                          style: Theme.of(sheetContext).textTheme.titleLarge,
+                        ),
+                      ),
+                      FeatureHelpButton(message: l10n.ryanCreationHelp),
+                    ],
                   ),
                 ),
                 for (final mode in ChatCreationMode.values)
@@ -4880,6 +4954,7 @@ class _ChatInputBarState extends State<ChatInputBar>
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
+    setState(() {});
     widget.focusNode?.requestFocus();
   }
 
@@ -4932,6 +5007,24 @@ class _ChatInputBarState extends State<ChatInputBar>
         (widget.conversationId?.isNotEmpty ?? false);
     final editorFontSize = isDesktop ? 14 * settings.chatFontScale : 15.0;
     final expandedLayout = _expandedLayout;
+    final compactWelcome =
+        usePhoneActions &&
+        widget.welcomeLayout &&
+        !expandedLayout &&
+        !hasText &&
+        !hasImages &&
+        !hasDocs &&
+        _uiContext == null &&
+        !_composerLocked &&
+        !widget.loading &&
+        !_ownsVoiceSession &&
+        !_isImportingFiles;
+    final composerRadius = compactWelcome
+        ? const BorderRadius.all(Radius.circular(32))
+        : _composerRadius;
+    final composerFill = compactWelcome && !widget.backgroundImageActive
+        ? theme.colorScheme.surface
+        : inputFillColor;
     if (!expandedLayout) _scheduleExpandCheck();
     _hostDrawer = InteractiveDrawer.maybeControllerOf(context);
 
@@ -5027,14 +5120,14 @@ class _ChatInputBarState extends State<ChatInputBar>
                       expandedLayout,
                       ClipRRect(
                         key: _composerKey,
-                        borderRadius: _composerRadius,
+                        borderRadius: composerRadius,
                         child: BackdropFilter(
-                          enabled: inputFillColor.a < 1,
+                          enabled: composerFill.a < 1,
                           filter: _composerBlur,
                           child: Container(
                             decoration: BoxDecoration(
-                              color: inputFillColor,
-                              borderRadius: _composerRadius,
+                              color: composerFill,
+                              borderRadius: composerRadius,
                               border: Border.all(
                                 color: _editorFocused && !_composerLocked
                                     ? usePhoneActions
@@ -5186,20 +5279,27 @@ class _ChatInputBarState extends State<ChatInputBar>
                                         : StackFit.loose,
                                     children: [
                                       _buildPaddedEditor(
-                                        padding: EdgeInsetsDirectional.fromSTEB(
-                                          AppSpacing.md,
-                                          isDesktop
-                                              ? AppSpacing.xs
-                                              : AppSpacing.xxs,
-                                          (expandedLayout || _canExpand
-                                                  ? _expandButtonExtent +
-                                                        AppSpacing.xs
-                                                  : AppSpacing.md) +
-                                              (usePhoneActions ? 36 : 0),
-                                          isDesktop
-                                              ? AppSpacing.sm
-                                              : AppSpacing.xs,
-                                        ),
+                                        padding: compactWelcome
+                                            ? EdgeInsetsDirectional.fromSTEB(
+                                                widget.onMore == null ? 18 : 53,
+                                                14,
+                                                showVoiceInput ? 96 : 53,
+                                                14,
+                                              )
+                                            : EdgeInsetsDirectional.fromSTEB(
+                                                AppSpacing.md,
+                                                isDesktop
+                                                    ? AppSpacing.xs
+                                                    : AppSpacing.xxs,
+                                                (expandedLayout || _canExpand
+                                                        ? _expandButtonExtent +
+                                                              AppSpacing.xs
+                                                        : AppSpacing.md) +
+                                                    (usePhoneActions ? 36 : 0),
+                                                isDesktop
+                                                    ? AppSpacing.sm
+                                                    : AppSpacing.xs,
+                                              ),
                                         child: Focus(
                                           onFocusChange: (focused) {
                                             if (_editorFocused != focused) {
@@ -5332,7 +5432,11 @@ class _ChatInputBarState extends State<ChatInputBar>
                                                   onKeyEvent: _handleKeyEvent,
                                                   autofocus: false,
                                                   decoration: InputDecoration(
-                                                    hintText: _hint(context),
+                                                    hintText: compactWelcome
+                                                        ? AppLocalizations.of(
+                                                            context,
+                                                          )!.ryanWelcomeInput
+                                                        : _hint(context),
                                                     hintFadeDuration:
                                                         Duration.zero,
                                                     hintStyle: TextStyle(
@@ -5360,7 +5464,11 @@ class _ChatInputBarState extends State<ChatInputBar>
                                           ),
                                         ),
                                       ),
-                                      if (usePhoneActions)
+                                      if (compactWelcome)
+                                        ..._welcomeComposerControls(
+                                          showVoiceInput,
+                                        )
+                                      else if (usePhoneActions)
                                         PositionedDirectional(
                                           top: 0,
                                           end: expandedLayout || _canExpand
@@ -5379,7 +5487,8 @@ class _ChatInputBarState extends State<ChatInputBar>
                                             ),
                                           ),
                                         ),
-                                      if (expandedLayout || _canExpand)
+                                      if (!compactWelcome &&
+                                          (expandedLayout || _canExpand))
                                         PositionedDirectional(
                                           top: 2,
                                           end: 6,
@@ -5416,168 +5525,173 @@ class _ChatInputBarState extends State<ChatInputBar>
                                     ],
                                   ),
                                 ),
-                                // Bottom buttons row (no divider)
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    AppSpacing.xs,
-                                    0,
-                                    AppSpacing.xs,
-                                    AppSpacing.xs,
-                                  ),
-                                  child: usePhoneActions
-                                      ? _ownsVoiceSession
-                                            ? _buildVoiceRecordingRow(
-                                                context,
-                                                theme,
-                                              )
-                                            : _buildPhoneActions(
-                                                context: context,
-                                                sendEnabled: sendEnabled,
-                                                stopVisible: stopVisible,
-                                              )
-                                      : AnimatedSwitcher(
-                                          duration: const Duration(
-                                            milliseconds: 260,
-                                          ),
-                                          switchInCurve: Curves.easeOutCubic,
-                                          switchOutCurve: Curves.easeInCubic,
-                                          transitionBuilder: (child, anim) =>
-                                              FadeTransition(
-                                                opacity: anim,
-                                                child: SlideTransition(
-                                                  position: Tween<Offset>(
-                                                    begin: const Offset(
-                                                      0,
-                                                      0.35,
-                                                    ),
-                                                    end: Offset.zero,
-                                                  ).animate(anim),
-                                                  child: child,
-                                                ),
-                                              ),
-                                          child: _ownsVoiceSession
+                                if (!compactWelcome)
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      AppSpacing.xs,
+                                      0,
+                                      AppSpacing.xs,
+                                      AppSpacing.xs,
+                                    ),
+                                    child: usePhoneActions
+                                        ? _ownsVoiceSession
                                               ? _buildVoiceRecordingRow(
                                                   context,
                                                   theme,
                                                 )
-                                              : Row(
-                                                  key: const ValueKey(
-                                                    'actions',
+                                              : _buildPhoneActions(
+                                                  context: context,
+                                                  sendEnabled: sendEnabled,
+                                                  stopVisible: stopVisible,
+                                                )
+                                        : AnimatedSwitcher(
+                                            duration: const Duration(
+                                              milliseconds: 260,
+                                            ),
+                                            switchInCurve: Curves.easeOutCubic,
+                                            switchOutCurve: Curves.easeInCubic,
+                                            transitionBuilder: (child, anim) =>
+                                                FadeTransition(
+                                                  opacity: anim,
+                                                  child: SlideTransition(
+                                                    position: Tween<Offset>(
+                                                      begin: const Offset(
+                                                        0,
+                                                        0.35,
+                                                      ),
+                                                      end: Offset.zero,
+                                                    ).animate(anim),
+                                                    child: child,
                                                   ),
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment
-                                                          .spaceBetween,
-                                                  children: [
-                                                    // Responsive left action bar that overflows into a + menu on desktop
-                                                    Expanded(
-                                                      child:
-                                                          _buildResponsiveLeftActions(
-                                                            context,
-                                                          ),
+                                                ),
+                                            child: _ownsVoiceSession
+                                                ? _buildVoiceRecordingRow(
+                                                    context,
+                                                    theme,
+                                                  )
+                                                : Row(
+                                                    key: const ValueKey(
+                                                      'actions',
                                                     ),
-                                                    Row(
-                                                      children: [
-                                                        if (widget
-                                                            .showMoreButton) ...[
-                                                          _CompactIconButton(
-                                                            tooltip:
-                                                                AppLocalizations.of(
-                                                                  context,
-                                                                )!.chatInputBarMoreTooltip,
-                                                            icon: Lucide.Plus,
-                                                            active:
-                                                                widget.moreOpen,
-                                                            onTap:
-                                                                _composerLocked
-                                                                ? null
-                                                                : widget.onMore,
-                                                            childBuilder: (c) => AnimatedSwitcher(
-                                                              duration:
-                                                                  const Duration(
-                                                                    milliseconds:
-                                                                        200,
-                                                                  ),
-                                                              transitionBuilder:
-                                                                  (
-                                                                    child,
-                                                                    anim,
-                                                                  ) => RotationTransition(
-                                                                    turns: Tween<double>(
-                                                                      begin:
-                                                                          0.85,
-                                                                      end: 1,
-                                                                    ).animate(anim),
-                                                                    child: FadeTransition(
-                                                                      opacity:
-                                                                          anim,
-                                                                      child:
-                                                                          child,
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .spaceBetween,
+                                                    children: [
+                                                      // Responsive left action bar that overflows into a + menu on desktop
+                                                      Expanded(
+                                                        child:
+                                                            _buildResponsiveLeftActions(
+                                                              context,
+                                                            ),
+                                                      ),
+                                                      Row(
+                                                        children: [
+                                                          if (widget
+                                                              .showMoreButton) ...[
+                                                            _CompactIconButton(
+                                                              tooltip:
+                                                                  AppLocalizations.of(
+                                                                    context,
+                                                                  )!.chatInputBarMoreTooltip,
+                                                              icon: Lucide.Plus,
+                                                              active: widget
+                                                                  .moreOpen,
+                                                              onTap:
+                                                                  _composerLocked
+                                                                  ? null
+                                                                  : widget
+                                                                        .onMore,
+                                                              childBuilder: (c) => AnimatedSwitcher(
+                                                                duration:
+                                                                    const Duration(
+                                                                      milliseconds:
+                                                                          200,
                                                                     ),
-                                                                  ),
-                                                              child: Icon(
-                                                                widget.moreOpen
-                                                                    ? Lucide.X
-                                                                    : Lucide
-                                                                          .Plus,
-                                                                key: ValueKey(
+                                                                transitionBuilder:
+                                                                    (
+                                                                      child,
+                                                                      anim,
+                                                                    ) => RotationTransition(
+                                                                      turns: Tween<double>(
+                                                                        begin:
+                                                                            0.85,
+                                                                        end: 1,
+                                                                      ).animate(anim),
+                                                                      child: FadeTransition(
+                                                                        opacity:
+                                                                            anim,
+                                                                        child:
+                                                                            child,
+                                                                      ),
+                                                                    ),
+                                                                child: Icon(
                                                                   widget.moreOpen
-                                                                      ? 'close'
-                                                                      : 'add',
+                                                                      ? Lucide.X
+                                                                      : Lucide
+                                                                            .Plus,
+                                                                  key: ValueKey(
+                                                                    widget.moreOpen
+                                                                        ? 'close'
+                                                                        : 'add',
+                                                                  ),
+                                                                  size: 20,
+                                                                  color: c,
                                                                 ),
-                                                                size: 20,
-                                                                color: c,
                                                               ),
                                                             ),
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 8,
+                                                            const SizedBox(
+                                                              width: 8,
+                                                            ),
+                                                          ],
+                                                          if (showContextUsage)
+                                                            _ContextUsageInputControl(
+                                                              onTap: widget
+                                                                  .onOpenContextUsage,
+                                                            ),
+                                                          if (showVoiceInput) ...[
+                                                            _CompactIconButton(
+                                                              tooltip:
+                                                                  AppLocalizations.of(
+                                                                    context,
+                                                                  )!.chatInputBarVoiceInputTooltip,
+                                                              icon: Lucide.Mic,
+                                                              onTap:
+                                                                  _composerLocked ||
+                                                                      widget
+                                                                          .loading
+                                                                  ? null
+                                                                  : () => unawaited(
+                                                                      _startVoiceInput(),
+                                                                    ),
+                                                            ),
+                                                            const SizedBox(
+                                                              width: 8,
+                                                            ),
+                                                          ],
+                                                          _CompactSendButton(
+                                                            enabled:
+                                                                sendEnabled,
+                                                            loading:
+                                                                stopVisible,
+                                                            onSend: _handleSend,
+                                                            onStop:
+                                                                widget.loading
+                                                                ? widget.onStop
+                                                                : null,
+                                                            color: theme
+                                                                .colorScheme
+                                                                .primary,
+                                                            icon:
+                                                                Lucide.ArrowUp,
+                                                            tooltip: widget
+                                                                .sendButtonTooltip,
                                                           ),
                                                         ],
-                                                        if (showContextUsage)
-                                                          _ContextUsageInputControl(
-                                                            onTap: widget
-                                                                .onOpenContextUsage,
-                                                          ),
-                                                        if (showVoiceInput) ...[
-                                                          _CompactIconButton(
-                                                            tooltip:
-                                                                AppLocalizations.of(
-                                                                  context,
-                                                                )!.chatInputBarVoiceInputTooltip,
-                                                            icon: Lucide.Mic,
-                                                            onTap:
-                                                                _composerLocked ||
-                                                                    widget
-                                                                        .loading
-                                                                ? null
-                                                                : () => unawaited(
-                                                                    _startVoiceInput(),
-                                                                  ),
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 8,
-                                                          ),
-                                                        ],
-                                                        _CompactSendButton(
-                                                          enabled: sendEnabled,
-                                                          loading: stopVisible,
-                                                          onSend: _handleSend,
-                                                          onStop: widget.loading
-                                                              ? widget.onStop
-                                                              : null,
-                                                          color: theme
-                                                              .colorScheme
-                                                              .primary,
-                                                          icon: Lucide.ArrowUp,
-                                                          tooltip: widget
-                                                              .sendButtonTooltip,
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ],
-                                                ),
-                                        ),
-                                ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                          ),
+                                  ),
                               ],
                             ),
                           ),
@@ -5587,6 +5701,8 @@ class _ChatInputBarState extends State<ChatInputBar>
                   ],
                 ),
               ),
+              if (compactWelcome && widget.welcomeShortcuts != null)
+                widget.welcomeShortcuts!,
             ],
           ),
         ),

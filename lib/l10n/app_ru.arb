@@ -5723,8 +5723,8 @@
   "featureHelpResponseSpeed": "У некоторых провайдеров быстрые ответы стоят иначе. Выберите, какие скорости показывать в чате.",
   "featureHelpBuiltInTools": "Эти инструменты работают у провайдера. Доступный набор зависит от модели.",
   "featureHelpImageReferences": "Это число изображений, которые модель может использовать как примеры или изменить за раз.",
-  "featureHelpProviderAddress": "Это адрес сервера, куда Kelivo отправляет запросы. Скопируйте его у провайдера.",
-  "featureHelpApiKey": "Этот ключ даёт Kelivo доступ к вашей учётной записи у провайдера. Храните его как пароль.",
+  "featureHelpProviderAddress": "Скопируйте адрес API из настроек поставщика.",
+  "featureHelpApiKey": "Вставьте ключ API от поставщика и храните его как пароль.",
   "featureHelpRequestBudget": "Задайте, сколько изображений и данных Kelivo может отправить за один раз.",
   "featureHelpImageContext": "Выберите, какие картинки из этого чата модель будет видеть при ответе.",
   "chatComposerModel": "Модель",
@@ -5758,5 +5758,13 @@
   "chatCreationViewDetails": "Подробнее",
   "chatCreationVideoUnavailable": "Видео недоступно",
   "providerDetailPageAddModelManually": "Добавить вручную",
-  "creationFalMergedCatalogHint": "Нажмите «+», чтобы открыть каталог fal или ввести идентификатор эндпоинта."
+  "creationFalMergedCatalogHint": "Нажмите «+», чтобы открыть каталог fal или ввести идентификатор эндпоинта.",
+  "ryanWelcomeTitle": "О чём поговорим?",
+  "ryanWelcomeHint": "Задайте вопрос, прикрепите файл или создайте изображение или видео.",
+  "ryanWelcomeInput": "Спросить Ryan",
+  "ryanCreationWorkbench": "Студия",
+  "ryanSettingsTools": "Инструменты",
+  "ryanCreationHelp": "Изображения и видео создаются у поставщика этого чата. Фото можно прикрепить как образец.",
+  "ryanHelpResponsesApi": "Включите, если поставщик просит использовать /responses.",
+  "ryanHelpApiPath": "Оставьте /chat/completions, если поставщик не дал другой путь."
 }

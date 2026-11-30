@@ -18648,10 +18648,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureHelpImageReferences => '这里显示模型一次最多能参考或编辑几张图。';
 
   @override
-  String get featureHelpProviderAddress => '这是 Kelivo 发送聊天请求的服务器地址。从供应商那里复制即可。';
+  String get featureHelpProviderAddress => '复制供应商提供的接口地址。';
 
   @override
-  String get featureHelpApiKey => '这个密钥让 Kelivo 使用你的供应商账号。请像保管密码一样保管它。';
+  String get featureHelpApiKey => '粘贴供应商给你的 API 密钥，像密码一样保管。';
 
   @override
   String get featureHelpRequestBudget => '设置 Kelivo 一次最多能发几张图、多少数据。';
@@ -18754,6 +18754,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creationFalMergedCatalogHint => '点「＋」浏览 fal 模型，也可以手动输入端点 ID。';
+
+  @override
+  String get ryanWelcomeTitle => '今天聊点什么？';
+
+  @override
+  String get ryanWelcomeHint => '可以提问、传文件，也可以生成图片或视频。';
+
+  @override
+  String get ryanWelcomeInput => '问 Ryan';
+
+  @override
+  String get ryanCreationWorkbench => '创作台';
+
+  @override
+  String get ryanSettingsTools => '工具';
+
+  @override
+  String get ryanCreationHelp => '图片和视频都走当前对话的线路。附上照片，就能用它作参考。';
+
+  @override
+  String get ryanHelpResponsesApi => '供应商要求用 /responses 时才打开。';
+
+  @override
+  String get ryanHelpApiPath => '通常用 /chat/completions。供应商给了其他路径时再改。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37400,10 +37424,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get featureHelpImageReferences => '这里显示模型一次最多能参考或编辑几张图。';
 
   @override
-  String get featureHelpProviderAddress => '这是 Kelivo 发送聊天请求的服务器地址。从供应商那里复制即可。';
+  String get featureHelpProviderAddress => '复制供应商提供的接口地址。';
 
   @override
-  String get featureHelpApiKey => '这个密钥让 Kelivo 使用你的供应商账号。请像保管密码一样保管它。';
+  String get featureHelpApiKey => '粘贴供应商给你的 API 密钥，像密码一样保管。';
 
   @override
   String get featureHelpRequestBudget => '设置 Kelivo 一次最多能发几张图、多少数据。';
@@ -37506,6 +37530,30 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get creationFalMergedCatalogHint => '点「＋」浏览 fal 模型，也可以手动输入端点 ID。';
+
+  @override
+  String get ryanWelcomeTitle => '今天聊点什么？';
+
+  @override
+  String get ryanWelcomeHint => '可以提问、传文件，也可以生成图片或视频。';
+
+  @override
+  String get ryanWelcomeInput => '问 Ryan';
+
+  @override
+  String get ryanCreationWorkbench => '创作台';
+
+  @override
+  String get ryanSettingsTools => '工具';
+
+  @override
+  String get ryanCreationHelp => '图片和视频都走当前对话的线路。附上照片，就能用它作参考。';
+
+  @override
+  String get ryanHelpResponsesApi => '供应商要求用 /responses 时才打开。';
+
+  @override
+  String get ryanHelpApiPath => '通常用 /chat/completions。供应商给了其他路径时再改。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -56221,10 +56269,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get featureHelpImageReferences => '這裡顯示模型一次最多能參考或編輯幾張圖。';
 
   @override
-  String get featureHelpProviderAddress => '這是 Kelivo 傳送聊天請求的伺服器位址。從供應商那裡複製即可。';
+  String get featureHelpProviderAddress => '複製供應商提供的介面位址。';
 
   @override
-  String get featureHelpApiKey => '這個金鑰讓 Kelivo 使用你的供應商帳號。請像保管密碼一樣保管它。';
+  String get featureHelpApiKey => '貼上供應商給你的 API 金鑰，像保管密碼一樣保管。';
 
   @override
   String get featureHelpRequestBudget => '設定 Kelivo 一次最多能傳幾張圖、多少資料。';
@@ -56327,4 +56375,28 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get creationFalMergedCatalogHint => '點「＋」瀏覽 fal 模型，也可以手動輸入端點 ID。';
+
+  @override
+  String get ryanWelcomeTitle => '今天想聊什麼？';
+
+  @override
+  String get ryanWelcomeHint => '可以提問、傳檔案，也可以生成圖片或影片。';
+
+  @override
+  String get ryanWelcomeInput => '問 Ryan';
+
+  @override
+  String get ryanCreationWorkbench => '創作台';
+
+  @override
+  String get ryanSettingsTools => '工具';
+
+  @override
+  String get ryanCreationHelp => '圖片和影片都走目前對話的線路。附上照片就能作為參考。';
+
+  @override
+  String get ryanHelpResponsesApi => '供應商要求使用 /responses 時才打開。';
+
+  @override
+  String get ryanHelpApiPath => '通常使用 /chat/completions。供應商提供其他路徑時再改。';
 }

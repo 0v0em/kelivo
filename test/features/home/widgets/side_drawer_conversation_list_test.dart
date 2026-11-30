@@ -725,8 +725,15 @@ void main() {
     await tester.pumpAndSettle();
 
     final appBar = find.byType(AppBar);
+    final titleBuilder = find.descendant(
+      of: appBar,
+      matching: find.byType(ConversationTitleBuilder),
+    );
     AnimatedTextSwap header() => tester.widget<AnimatedTextSwap>(
-      find.descendant(of: appBar, matching: find.byType(AnimatedTextSwap)),
+      find.descendant(
+        of: titleBuilder,
+        matching: find.byType(AnimatedTextSwap),
+      ),
     );
     final initial = header();
     expect(initial.text, 'Open chat');

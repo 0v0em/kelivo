@@ -7025,8 +7025,8 @@
   "featureHelpResponseSpeed": "有些供应商会给更快的回复另定价格。这里决定聊天中显示哪些速度可选。",
   "featureHelpBuiltInTools": "这些工具由供应商运行。你能用哪些，取决于所选模型。",
   "featureHelpImageReferences": "这里显示模型一次最多能参考或编辑几张图。",
-  "featureHelpProviderAddress": "这是 Kelivo 发送聊天请求的服务器地址。从供应商那里复制即可。",
-  "featureHelpApiKey": "这个密钥让 Kelivo 使用你的供应商账号。请像保管密码一样保管它。",
+  "featureHelpProviderAddress": "复制供应商提供的接口地址。",
+  "featureHelpApiKey": "粘贴供应商给你的 API 密钥，像密码一样保管。",
   "featureHelpRequestBudget": "设置 Kelivo 一次最多能发几张图、多少数据。",
   "featureHelpImageContext": "选择回答时模型还能看到这段聊天里的哪些图片。",
   "chatComposerModel": "模型",
@@ -7060,5 +7060,13 @@
   "chatCreationViewDetails": "查看详情",
   "chatCreationVideoUnavailable": "视频生成失败",
   "providerDetailPageAddModelManually": "手动添加",
-  "creationFalMergedCatalogHint": "点「＋」浏览 fal 模型，也可以手动输入端点 ID。"
+  "creationFalMergedCatalogHint": "点「＋」浏览 fal 模型，也可以手动输入端点 ID。",
+  "ryanWelcomeTitle": "今天聊点什么？",
+  "ryanWelcomeHint": "可以提问、传文件，也可以生成图片或视频。",
+  "ryanWelcomeInput": "问 Ryan",
+  "ryanCreationWorkbench": "创作台",
+  "ryanSettingsTools": "工具",
+  "ryanCreationHelp": "图片和视频都走当前对话的线路。附上照片，就能用它作参考。",
+  "ryanHelpResponsesApi": "供应商要求用 /responses 时才打开。",
+  "ryanHelpApiPath": "通常用 /chat/completions。供应商给了其他路径时再改。"
 }

@@ -1,3 +1,4 @@
+import '../../../core/app_brand.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../scheduled_tasks/pages/scheduled_tasks_page.dart';
@@ -47,6 +48,7 @@ class SettingsPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final settings = context.watch<SettingsProvider>();
+    final needsSetup = !settings.hasAnyActiveModel;
 
     String modeLabel(ThemeMode m) {
       final l10n = AppLocalizations.of(context)!;
@@ -139,7 +141,7 @@ class SettingsPage extends StatelessWidget {
           onColorMode: pickThemeMode,
         ),
         children: [
-          if (!settings.hasAnyActiveModel)
+          if (needsSetup)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: IosCardPress(
@@ -223,7 +225,7 @@ class SettingsPage extends StatelessWidget {
             children: [
               _iosNavRow(
                 context,
-                icon: Lucide.Heart,
+                icon: Lucide.Boxes,
                 label: l10n.settingsPageDefaultModel,
                 onTap: () {
                   Navigator.of(context).push(
@@ -232,17 +234,19 @@ class SettingsPage extends StatelessWidget {
                 },
               ),
               _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.Boxes,
-                label: l10n.settingsPageProviders,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const ProvidersPage()),
-                  );
-                },
-              ),
-              _iosDivider(context),
+              if (!AppBrand.isVio || !needsSetup) ...[
+                _iosNavRow(
+                  context,
+                  icon: Lucide.Cable,
+                  label: l10n.settingsPageProviders,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ProvidersPage()),
+                    );
+                  },
+                ),
+                _iosDivider(context),
+              ],
               _iosNavRow(
                 context,
                 icon: Lucide.Earth,
@@ -267,122 +271,16 @@ class SettingsPage extends StatelessWidget {
                 },
               ),
               _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.Terminal,
-                label: l10n.settingsPageMcp,
-                onTap: () {
-                  Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => const McpPage()));
-                },
-              ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.FolderCode,
-                label: l10n.settingsPageWorkspace,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const WorkspaceSettingsPage(),
-                    ),
-                  );
-                },
-              ),
-              _iosDivider(context),
-              if (defaultTargetPlatform == TargetPlatform.android ||
-                  defaultTargetPlatform == TargetPlatform.iOS) ...[
-                _iosNavRow(
-                  context,
-                  icon: LucideIcons.clock,
-                  label: l10n.scheduledTasksTitle,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const ScheduledTasksPage(),
-                    ),
-                  ),
-                ),
-                _iosDivider(context),
-              ],
-              _iosNavRow(
-                context,
-                icon: Lucide.WandSparkles,
-                label: l10n.settingsPageSkills,
-                onTap: () {
-                  Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => const SkillsPage()));
-                },
-              ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.BookOpen,
-                label: l10n.settingsPageWorldBook,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const WorldBookPage()),
-                  );
-                },
-              ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.Brain,
-                label: l10n.settingsPageMemory,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const MemorySettingsPage(),
-                    ),
-                  );
-                },
-              ),
-              _iosDivider(context),
-              if (DeviceLocalTools.phoneControlSupported) ...[
-                _iosNavRow(
-                  context,
-                  icon: Lucide.Smartphone,
-                  label: l10n.phoneControlTitle,
-                  onTap: () => PhoneControlSettingsPage.open(context),
-                ),
-                _iosDivider(context),
-              ],
-              _iosNavRow(
-                context,
-                icon: Lucide.Zap,
-                label: l10n.settingsPageQuickPhrase,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const QuickPhrasesPage()),
-                  );
-                },
-              ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.Layers,
-                label: l10n.settingsPageInstructionInjection,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const InstructionInjectionPage(),
-                    ),
-                  );
-                },
-              ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.EthernetPort,
-                label: l10n.settingsPageNetworkProxy,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const NetworkProxyPage()),
-                  );
-                },
-              ),
+              if (AppBrand.isVio)
+                ExpansionTile(
+                  leading: const Icon(Lucide.SlidersHorizontal, size: 19),
+                  title: Text(l10n.compressAdvanced),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  children: _advancedModelAndServiceRows(context, l10n),
+                )
+              else
+                ..._advancedModelAndServiceRows(context, l10n),
             ],
           ),
 
@@ -416,20 +314,26 @@ class SettingsPage extends StatelessWidget {
           ),
 
           const SizedBox(height: 12),
-          header(l10n.settingsPageAboutSection),
+          header(
+            AppBrand.isVio
+                ? l10n.ryanSettingsTools
+                : l10n.settingsPageAboutSection,
+          ),
           SectionCard(
             children: [
-              _iosNavRow(
-                context,
-                icon: Lucide.BadgeInfo,
-                label: l10n.settingsPageAbout,
-                onTap: () {
-                  Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => const AboutPage()));
-                },
-              ),
-              _iosDivider(context),
+              if (!AppBrand.isVio) ...[
+                _iosNavRow(
+                  context,
+                  icon: Lucide.BadgeInfo,
+                  label: l10n.settingsPageAbout,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const AboutPage()),
+                    );
+                  },
+                ),
+                _iosDivider(context),
+              ],
               _iosNavRow(
                 context,
                 icon: Lucide.ChartColumnBig,
@@ -440,18 +344,26 @@ class SettingsPage extends StatelessWidget {
                   ).push(MaterialPageRoute(builder: (_) => const StatsPage()));
                 },
               ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.Library,
-                label: l10n.settingsPageDocs,
-                onTap: () async {
-                  final uri = Uri.parse('https://kelivo.psycheas.top/');
-                  if (!await launchUrl(uri, mode: LaunchMode.platformDefault)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  }
-                },
-              ),
+              if (!AppBrand.isVio) ...[
+                _iosDivider(context),
+                _iosNavRow(
+                  context,
+                  icon: Lucide.Library,
+                  label: l10n.settingsPageDocs,
+                  onTap: () async {
+                    final uri = Uri.parse('https://kelivo.psycheas.top/');
+                    if (!await launchUrl(
+                      uri,
+                      mode: LaunchMode.platformDefault,
+                    )) {
+                      await launchUrl(
+                        uri,
+                        mode: LaunchMode.externalApplication,
+                      );
+                    }
+                  },
+                ),
+              ],
               if (settings.requestLogEnabled ||
                   settings.flutterLogEnabled ||
                   settings.contextLogEnabled) ...[
@@ -480,43 +392,19 @@ class SettingsPage extends StatelessWidget {
                   );
                 },
               ),
-              _iosDivider(context),
-              _iosNavRow(
-                context,
-                icon: Lucide.Heart,
-                label: l10n.settingsPageSponsor,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SponsorPage()),
-                  );
-                },
-              ),
-              // _iosDivider(context),
-              // _iosNavRow(
-              //   context,
-              //   icon: Lucide.Share2,
-              //   label: l10n.settingsPageShare,
-              //   onTap: () async {
-              //     // Provide anchor rect from overlay for iPad share sheet
-              //     Rect anchor;
-              //     try {
-              //       final overlay = Overlay.of(context);
-              //       final ro = overlay?.context.findRenderObject();
-              //       if (ro is RenderBox && ro.hasSize) {
-              //         final center = ro.size.center(Offset.zero);
-              //         final global = ro.localToGlobal(center);
-              //         anchor = Rect.fromCenter(center: global, width: 1, height: 1);
-              //       } else {
-              //         final size = MediaQuery.of(context).size;
-              //         anchor = Rect.fromCenter(center: Offset(size.width / 2, size.height / 2), width: 1, height: 1);
-              //       }
-              //     } catch (_) {
-              //       final size = MediaQuery.of(context).size;
-              //       anchor = Rect.fromCenter(center: Offset(size.width / 2, size.height / 2), width: 1, height: 1);
-              //     }
-              //     await Share.share(l10n.settingsShare, sharePositionOrigin: anchor);
-              //   },
-              // ),
+              if (!AppBrand.isVio) ...[
+                _iosDivider(context),
+                _iosNavRow(
+                  context,
+                  icon: Lucide.Heart,
+                  label: l10n.settingsPageSponsor,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SponsorPage()),
+                    );
+                  },
+                ),
+              ],
             ],
           ),
 
@@ -525,6 +413,120 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
+
+  List<Widget> _advancedModelAndServiceRows(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) => [
+    _iosNavRow(
+      context,
+      icon: Lucide.Terminal,
+      label: l10n.settingsPageMcp,
+      onTap: () {
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const McpPage()));
+      },
+    ),
+    _iosDivider(context),
+    _iosNavRow(
+      context,
+      icon: Lucide.FolderCode,
+      label: l10n.settingsPageWorkspace,
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const WorkspaceSettingsPage()),
+        );
+      },
+    ),
+    _iosDivider(context),
+    if (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS) ...[
+      _iosNavRow(
+        context,
+        icon: LucideIcons.clock,
+        label: l10n.scheduledTasksTitle,
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const ScheduledTasksPage())),
+      ),
+      _iosDivider(context),
+    ],
+    _iosNavRow(
+      context,
+      icon: Lucide.WandSparkles,
+      label: l10n.settingsPageSkills,
+      onTap: () {
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const SkillsPage()));
+      },
+    ),
+    _iosDivider(context),
+    _iosNavRow(
+      context,
+      icon: Lucide.BookOpen,
+      label: l10n.settingsPageWorldBook,
+      onTap: () {
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const WorldBookPage()));
+      },
+    ),
+    _iosDivider(context),
+    _iosNavRow(
+      context,
+      icon: Lucide.Brain,
+      label: l10n.settingsPageMemory,
+      onTap: () {
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const MemorySettingsPage()));
+      },
+    ),
+    _iosDivider(context),
+    if (DeviceLocalTools.phoneControlSupported) ...[
+      _iosNavRow(
+        context,
+        icon: Lucide.Smartphone,
+        label: l10n.phoneControlTitle,
+        onTap: () => PhoneControlSettingsPage.open(context),
+      ),
+      _iosDivider(context),
+    ],
+    _iosNavRow(
+      context,
+      icon: Lucide.Zap,
+      label: l10n.settingsPageQuickPhrase,
+      onTap: () {
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const QuickPhrasesPage()));
+      },
+    ),
+    _iosDivider(context),
+    _iosNavRow(
+      context,
+      icon: Lucide.Layers,
+      label: l10n.settingsPageInstructionInjection,
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const InstructionInjectionPage()),
+        );
+      },
+    ),
+    _iosDivider(context),
+    _iosNavRow(
+      context,
+      icon: Lucide.EthernetPort,
+      label: l10n.settingsPageNetworkProxy,
+      onTap: () {
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const NetworkProxyPage()));
+      },
+    ),
+  ];
 }
 
 // --- iOS-style widgets for Settings page ---

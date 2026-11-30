@@ -46,6 +46,7 @@ class BottomToolsSheet extends StatelessWidget {
     this.assistantId,
     this.conversationId,
     this.onClose,
+    this.attachmentsOnly = false,
   });
 
   final VoidCallback? onCamera;
@@ -56,6 +57,7 @@ class BottomToolsSheet extends StatelessWidget {
   final String? assistantId;
   final String? conversationId;
   final VoidCallback? onClose;
+  final bool attachmentsOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -146,30 +148,34 @@ class BottomToolsSheet extends StatelessWidget {
                       l10n: l10n,
                       roundedAction: roundedAction,
                     ),
-                    ToolsSheetRow(
-                      key: const ValueKey('bottom-tools-browser'),
-                      icon: Lucide.AppWindow,
-                      label: l10n.browserTitle,
-                      onTap: () {
-                        final navigatorContext = Navigator.of(context).context;
-                        onClose?.call();
-                        unawaited(
-                          openBrowserPage(
-                            navigatorContext,
-                            conversationId: conversationId,
-                            assistantId: assistantId,
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _LearningAndClearSection(
-                      clearLabel: clearLabel,
-                      onClear: onClear,
-                      assistantId: assistantId,
-                      conversationId: conversationId,
-                      onClose: onClose,
-                    ),
+                    if (!attachmentsOnly) ...[
+                      ToolsSheetRow(
+                        key: const ValueKey('bottom-tools-browser'),
+                        icon: Lucide.AppWindow,
+                        label: l10n.browserTitle,
+                        onTap: () {
+                          final navigatorContext = Navigator.of(
+                            context,
+                          ).context;
+                          onClose?.call();
+                          unawaited(
+                            openBrowserPage(
+                              navigatorContext,
+                              conversationId: conversationId,
+                              assistantId: assistantId,
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      _LearningAndClearSection(
+                        clearLabel: clearLabel,
+                        onClear: onClear,
+                        assistantId: assistantId,
+                        conversationId: conversationId,
+                        onClose: onClose,
+                      ),
+                    ],
                   ],
                 ),
               ),

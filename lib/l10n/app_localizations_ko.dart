@@ -19202,11 +19202,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get featureHelpImageReferences => '모델이 한 번에 참고하거나 편집할 수 있는 이미지 수입니다.';
 
   @override
-  String get featureHelpProviderAddress =>
-      'Kelivo가 채팅 요청을 보내는 서버 주소입니다. 제공업체에서 복사하세요.';
+  String get featureHelpProviderAddress => '제공업체에 표시된 API 주소를 복사하세요.';
 
   @override
-  String get featureHelpApiKey => '이 키로 Kelivo가 제공업체 계정을 사용합니다. 비밀번호처럼 관리하세요.';
+  String get featureHelpApiKey => '제공업체에서 받은 API 키를 붙여넣고 비밀번호처럼 보관하세요.';
 
   @override
   String get featureHelpRequestBudget => 'Kelivo가 한 번에 보낼 이미지 수와 데이터 크기를 정합니다.';
@@ -19315,4 +19314,30 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get creationFalMergedCatalogHint =>
       '＋를 눌러 fal 모델을 보거나 엔드포인트 ID를 입력하세요.';
+
+  @override
+  String get ryanWelcomeTitle => '오늘은 무슨 이야기를 나눌까요?';
+
+  @override
+  String get ryanWelcomeHint => '질문하거나 파일을 첨부하고, 이미지나 동영상도 만들어 보세요.';
+
+  @override
+  String get ryanWelcomeInput => 'Ryan에게 묻기';
+
+  @override
+  String get ryanCreationWorkbench => '창작 공간';
+
+  @override
+  String get ryanSettingsTools => '도구';
+
+  @override
+  String get ryanCreationHelp =>
+      '이미지와 동영상은 이 대화의 제공업체에서 만들어요. 참고할 사진을 첨부할 수 있어요.';
+
+  @override
+  String get ryanHelpResponsesApi => '제공업체가 /responses를 쓰라고 안내할 때 켜세요.';
+
+  @override
+  String get ryanHelpApiPath =>
+      '제공업체가 다른 경로를 안내하지 않았다면 /chat/completions를 그대로 두세요.';
 }

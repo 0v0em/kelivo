@@ -1,3 +1,4 @@
+import '../../../core/app_brand.dart';
 import '../services/composer_document_route.dart';
 import 'package:Kelivo/features/chat/utils/prompt_injection_selection.dart';
 import 'dart:io';
@@ -59,6 +60,8 @@ class ChatInputSection extends StatelessWidget {
     required this.inputController,
     required this.mediaController,
     required this.isTablet,
+    this.welcomeLayout = false,
+    this.welcomeShortcuts,
     required this.isLoading,
     required this.isToolModel,
     required this.isReasoningModel,
@@ -108,6 +111,8 @@ class ChatInputSection extends StatelessWidget {
   final TextEditingController inputController;
   final ChatInputBarController mediaController;
   final bool isTablet;
+  final bool welcomeLayout;
+  final Widget? welcomeShortcuts;
   final bool isLoading;
 
   // Model capability checkers
@@ -208,9 +213,12 @@ class ChatInputSection extends StatelessWidget {
 
     final isDesktop = _isDesktopPlatform(context);
     final hasWorldBooks =
-        isTablet && context.watch<WorldBookProvider>().books.isNotEmpty;
+        (isTablet || AppBrand.isVio) &&
+        context.watch<WorldBookProvider>().books.isNotEmpty;
     final showWorkspaceButton = isDesktop && onOpenWorkspace != null;
-    final openSkills = isDesktop || isTablet ? onOpenSkills : null;
+    final openSkills = isDesktop || isTablet || AppBrand.isVio
+        ? onOpenSkills
+        : null;
     final showEnvChip = !isDesktop && (Platform.isAndroid || Platform.isIOS);
     var workspaceBound = false;
     if (showWorkspaceButton || showEnvChip) {
@@ -243,7 +251,7 @@ class ChatInputSection extends StatelessWidget {
       onOpenTools: onOpenTools,
       onLongPressTools: onLongPressTools,
       onOpenWorkspace: onOpenWorkspace,
-      showWorkspaceButton: showWorkspaceButton,
+      showWorkspaceButton: showWorkspaceButton && (!AppBrand.isVio || isTablet),
       workspaceActive: workspaceBound,
       onOpenSkills: openSkills,
       skillsActive: openSkills != null && _isSkillsActive(context, a),
@@ -258,6 +266,8 @@ class ChatInputSection extends StatelessWidget {
             )
           : null,
       focusNode: inputFocus,
+      welcomeLayout: welcomeLayout,
+      welcomeShortcuts: welcomeShortcuts,
       controller: inputController,
       mediaController: mediaController,
       asrProvider: asr,
@@ -298,11 +308,10 @@ class ChatInputSection extends StatelessWidget {
       onQuickPhrase: onQuickPhrase,
       onLongPressQuickPhrase: onLongPressQuickPhrase,
       // OCR button: show on desktop for mobile layout, always check settings for tablet layout
-      showOcrButton: isTablet
-          ? (settings.ocrModelProvider != null && settings.ocrModelId != null)
-          : (isDesktop &&
-                settings.ocrModelProvider != null &&
-                settings.ocrModelId != null),
+      showOcrButton:
+          (isTablet || isDesktop || AppBrand.isVio) &&
+          settings.ocrModelProvider != null &&
+          settings.ocrModelId != null,
       ocrActive: settings.ocrEnabled,
       onToggleOcr: onToggleOcr,
       // Tablet-specific parameters
@@ -312,17 +321,19 @@ class ChatInputSection extends StatelessWidget {
       onPickPhotos: isTablet ? (isDesktop ? null : onPickPhotos) : null,
       onUploadFiles: isTablet ? onUploadFiles : null,
       onOpenBrowser: isTablet ? onOpenBrowser : null,
-      onToggleLearningMode: isTablet ? onToggleLearningMode : null,
+      onToggleLearningMode: (isTablet || AppBrand.isVio)
+          ? onToggleLearningMode
+          : null,
       onOpenWorldBook: hasWorldBooks ? onOpenWorldBook : null,
       onLongPressLearning: isTablet ? onLongPressLearning : null,
       learningModeActive:
-          isTablet &&
+          (isTablet || AppBrand.isVio) &&
           _isPromptSelectionActive(context, a, PromptSelectionKind.instruction),
       worldBookActive:
           isTablet &&
           _isPromptSelectionActive(context, a, PromptSelectionKind.worldBook),
       showMoreButton: !isTablet,
-      onClearContext: isTablet ? onClearContext : null,
+      onClearContext: (isTablet || AppBrand.isVio) ? onClearContext : null,
       onCompressContext: isTablet ? onCompressContext : null,
       onContextOperations: isTablet ? onContextOperations : null,
       backgroundImageActive: backgroundImageActive,

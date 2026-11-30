@@ -1,3 +1,5 @@
+import '../../../core/app_brand.dart';
+import '../widgets/mobile_chat_welcome.dart';
 import '../../../core/providers/update_provider.dart';
 import '../../media/pages/media_creation_page.dart';
 import '../../media/providers/media_creation_controller.dart';
@@ -1169,7 +1171,6 @@ class _HomePageState extends State<HomePage>
       context,
       providerName: modelInfo.providerName,
       modelDisplay: modelInfo.modelDisplay,
-      cs: cs,
     );
   }
 
@@ -1177,11 +1178,29 @@ class _HomePageState extends State<HomePage>
     BuildContext context, {
     required String? providerName,
     required String? modelDisplay,
-    required ColorScheme cs,
   }) {
     final allSelected = _controller.allSelectableMessagesSelected;
 
     final creation = _surface == HomeSurface.creation;
+    final welcome =
+        AppBrand.isVio &&
+        !creation &&
+        !_find.opened &&
+        !_controller.selecting &&
+        !_controller.isLoadingWindow &&
+        _controller.messages.isEmpty;
+    final creationAvailable = context.read<MediaCreationController?>() != null;
+    Widget? shortcuts;
+    if (welcome &&
+        !_controller.isTemporaryConversation &&
+        MediaQuery.viewInsetsOf(context).bottom == 0) {
+      shortcuts = MobileChatShortcuts(
+        onOpenCreation: creationAvailable ? _openCreation : null,
+        onOpenProviders: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const ProvidersPage())),
+      );
+    }
     return PopScope(
       canPop: !creation,
       onPopInvokedWithResult: (didPop, _) {
@@ -1192,9 +1211,8 @@ class _HomePageState extends State<HomePage>
       child: HomeMobileScaffold(
         scaffoldKey: _scaffoldKey,
         creationSelected: creation,
-        onOpenCreation: context.read<MediaCreationController?>() == null
-            ? null
-            : _openCreation,
+        welcome: welcome,
+        onOpenCreation: creationAvailable ? _openCreation : null,
         drawerController: _drawerController,
         assistantPickerCloseTick: _assistantPickerCloseTick,
         loadingConversationIds: _controller.loadingConversationIds,
@@ -1259,13 +1277,23 @@ class _HomePageState extends State<HomePage>
                 onArtworkOpened: () => setState(() => _artworkRequest = null),
               )
             : _chatFindShortcuts(
-                _wrapWithDropTarget(_buildMobileBody(context, cs)),
+                _wrapWithDropTarget(
+                  _buildMobileBody(
+                    context,
+                    welcome: welcome,
+                    welcomeShortcuts: shortcuts,
+                  ),
+                ),
               ),
       ),
     );
   }
 
-  Widget _buildMobileBody(BuildContext context, ColorScheme cs) {
+  Widget _buildMobileBody(
+    BuildContext context, {
+    required bool welcome,
+    Widget? welcomeShortcuts,
+  }) {
     final bottomContentPadding = _controller.inputBarHeight + 16;
     final topContentPadding = _chatTopOverlayInset(context) + 8;
     final backgroundImageActive = _assistantBackgroundActive(context);
@@ -1289,6 +1317,7 @@ class _HomePageState extends State<HomePage>
               context,
               topContentPadding: topContentPadding,
               bottomContentPadding: bottomContentPadding,
+              mobileWelcome: welcome,
               dividerPadding: const EdgeInsets.symmetric(
                 vertical: 10,
                 horizontal: AppSpacing.md,
@@ -1312,8 +1341,12 @@ class _HomePageState extends State<HomePage>
               },
               child: SizeChangedLayoutNotifier(
                 child: Builder(
-                  builder: (context) =>
-                      _buildChatInputBar(context, isTablet: false),
+                  builder: (context) => _buildChatInputBar(
+                    context,
+                    isTablet: false,
+                    welcomeLayout: welcome,
+                    welcomeShortcuts: welcomeShortcuts,
+                  ),
                 ),
               ),
             ),
@@ -1561,6 +1594,7 @@ class _HomePageState extends State<HomePage>
   Widget _buildMessageListView(
     BuildContext context, {
     bool fullWidth = false,
+    bool mobileWelcome = false,
     required double topContentPadding,
     required double bottomContentPadding,
     required EdgeInsetsGeometry dividerPadding,
@@ -1576,6 +1610,14 @@ class _HomePageState extends State<HomePage>
             backgroundImageActive: _assistantBackgroundActive(context),
           )
         : null;
+    if (mobileWelcome) {
+      return MobileChatWelcome(
+        temporary: _controller.isTemporaryConversation,
+        topInset: topContentPadding,
+        bottomInset: bottomContentPadding,
+        footer: promptFooter,
+      );
+    }
     final conversationId = _controller.currentConversation?.id;
     // Tasks mutate in place, so retain the fields that affect timeline layout
     // as values rather than selecting only the task's identity.
@@ -1781,7 +1823,12 @@ class _HomePageState extends State<HomePage>
     );
   }
 
-  Widget _buildChatInputBar(BuildContext context, {required bool isTablet}) {
+  Widget _buildChatInputBar(
+    BuildContext context, {
+    required bool isTablet,
+    bool welcomeLayout = false,
+    Widget? welcomeShortcuts,
+  }) {
     final conversation = watchComposerConversation(
       context,
       _controller.currentConversation,
@@ -1824,6 +1871,8 @@ class _HomePageState extends State<HomePage>
       inputController: _inputController,
       mediaController: _mediaController,
       isTablet: isTablet,
+      welcomeLayout: welcomeLayout,
+      welcomeShortcuts: welcomeShortcuts,
       isLoading: _controller.isCurrentConversationLoading,
       isToolModel: _controller.isToolModel,
       isReasoningModel: _controller.isReasoningModel,
@@ -1961,7 +2010,9 @@ class _HomePageState extends State<HomePage>
       onToggleLearningMode: _openInstructionInjectionPopover,
       onOpenWorldBook: _openWorldBookPopover,
       onLongPressLearning: _showLearningPromptSheet,
-      onClearContext: _clearContextWithNotice,
+      onClearContext: isTablet
+          ? _clearContextWithNotice
+          : _showContextManagementSheet,
       onCompressContext: _handleDesktopCompressContext,
       onContextOperations: _showContextOperations,
       backgroundImageActive: _assistantBackgroundActive(context),
@@ -2373,6 +2424,7 @@ class _HomePageState extends State<HomePage>
             return SafeArea(
               top: false,
               child: BottomToolsSheet(
+                attachmentsOnly: AppBrand.isVio,
                 onPhotos: () {
                   Navigator.of(ctx).maybePop();
                   _controller.onPickPhotos();

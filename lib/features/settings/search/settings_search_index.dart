@@ -1,3 +1,4 @@
+import '../../../core/app_brand.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -510,31 +511,33 @@ class SettingsSearchIndex {
         keywords: 'log debug request flutter context 日志 日誌 调试 偵錯 请求 請求',
       );
     }
-    add(
-      'about',
-      SettingsSearchDestination.about,
-      (l) => l.settingsPageAbout,
-      page: true,
-      keywords: 'about version update 关于 關於 版本 更新',
-    );
-    add(
-      'appUpdateCheck',
-      SettingsSearchDestination.about,
-      (l) => l.appUpdateCheck,
-    );
-    add(
-      'appUpdateAuto',
-      SettingsSearchDestination.about,
-      (l) => l.appUpdateAuto,
-    );
-    if (!desktop) {
+    if (!AppBrand.isVio) {
       add(
-        'sponsor',
-        SettingsSearchDestination.sponsor,
-        (l) => l.settingsPageSponsor,
+        'about',
+        SettingsSearchDestination.about,
+        (l) => l.settingsPageAbout,
         page: true,
-        keywords: 'sponsor donate 赞助 贊助 支持',
+        keywords: 'about version update 关于 關於 版本 更新',
       );
+      add(
+        'appUpdateCheck',
+        SettingsSearchDestination.about,
+        (l) => l.appUpdateCheck,
+      );
+      add(
+        'appUpdateAuto',
+        SettingsSearchDestination.about,
+        (l) => l.appUpdateAuto,
+      );
+      if (!desktop) {
+        add(
+          'sponsor',
+          SettingsSearchDestination.sponsor,
+          (l) => l.settingsPageSponsor,
+          page: true,
+          keywords: 'sponsor donate 赞助 贊助 支持',
+        );
+      }
     }
 
     // Display rows share their localized labels with the navigation anchors.

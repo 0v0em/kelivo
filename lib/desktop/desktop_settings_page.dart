@@ -1,3 +1,4 @@
+import '../core/app_brand.dart';
 import '../features/provider/widgets/provider_pricing_form.dart';
 import '../features/provider/widgets/request_budget_settings.dart';
 import '../features/home/widgets/model_icon.dart';
@@ -400,7 +401,9 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
                     case _SettingsMenuItem.stats:
                       return const DesktopStatsPane(key: ValueKey('stats'));
                     case _SettingsMenuItem.about:
-                      return const DesktopAboutPane(key: ValueKey('about'));
+                      return AppBrand.isVio
+                          ? const SizedBox.shrink()
+                          : const DesktopAboutPane(key: ValueKey('about'));
                   }
                 }(),
               ),
@@ -507,11 +510,12 @@ class _SettingsMenu extends StatelessWidget {
         lucide.Lucide.Wrench,
         l10n.toolSchemaSettingsPageTitle,
       ),
-      (
-        _SettingsMenuItem.about,
-        lucide.Lucide.BadgeInfo,
-        l10n.settingsPageAbout,
-      ),
+      if (!AppBrand.isVio)
+        (
+          _SettingsMenuItem.about,
+          lucide.Lucide.BadgeInfo,
+          l10n.settingsPageAbout,
+        ),
     ];
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;

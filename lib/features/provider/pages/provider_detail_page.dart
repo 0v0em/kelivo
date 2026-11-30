@@ -1,3 +1,4 @@
+import '../../../core/app_brand.dart';
 import '../../../shared/widgets/ios_text_button.dart';
 import '../../../core/utils/provider_url.dart';
 import '../utils/provider_test_failure.dart';
@@ -728,7 +729,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
           ),
           const SizedBox(height: 12),
         ],
-        ProviderSponsorCard(providerKey: widget.keyName),
+        if (!AppBrand.isVio) ProviderSponsorCard(providerKey: widget.keyName),
         // 顶部管理分组标题（左侧缩进以对齐卡片内容）
         Padding(
           padding: const EdgeInsets.only(left: 12),
@@ -820,9 +821,10 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                 },
               ),
             if (_kind == ProviderKind.openai && !_cfg.isFal)
-              _iosRow(
+              _iosRowWithHelp(
                 context,
                 label: l10n.providerDetailPageResponseApiTitle,
+                helpText: l10n.ryanHelpResponsesApi,
                 trailing: IosSwitch(
                   value: _useResp,
                   onChanged: (v) {
@@ -977,6 +979,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
           _inputRow(
             context,
             label: l10n.providerDetailPageApiPathLabel,
+            featureHelp: l10n.ryanHelpApiPath,
             controller: _pathCtrl,
             enabled:
                 widget.keyName.toLowerCase() != 'openai' &&

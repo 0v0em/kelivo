@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/features/settings/search/settings_search_index.dart';
 import 'package:Kelivo/l10n/app_localizations_en.dart';
 import 'package:Kelivo/l10n/app_localizations_zh.dart';
@@ -7,6 +8,15 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final en = AppLocalizationsEn();
   final index = SettingsSearchIndex(en, platform: TargetPlatform.iOS);
+
+  test('Ryan does not index About, sponsorship or their subsections', () {
+    final ids = index.entries.map((entry) => entry.id);
+    expect(ids, isNot(contains('about')));
+    expect(ids, isNot(contains('sponsor')));
+    expect(ids, isNot(contains('appUpdateCheck')));
+    expect(ids, isNot(contains('appUpdateAuto')));
+    expect(index.search('赞助'), isEmpty);
+  }, skip: !AppBrand.isVio);
 
   test('exact setting names rank first; all query words must match', () {
     expect(

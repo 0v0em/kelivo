@@ -20160,11 +20160,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get featureHelpProviderAddress =>
-      'Это адрес сервера, куда Kelivo отправляет запросы. Скопируйте его у провайдера.';
+      'Скопируйте адрес API из настроек поставщика.';
 
   @override
   String get featureHelpApiKey =>
-      'Этот ключ даёт Kelivo доступ к вашей учётной записи у провайдера. Храните его как пароль.';
+      'Вставьте ключ API от поставщика и храните его как пароль.';
 
   @override
   String get featureHelpRequestBudget =>
@@ -20284,4 +20284,32 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get creationFalMergedCatalogHint =>
       'Нажмите «+», чтобы открыть каталог fal или ввести идентификатор эндпоинта.';
+
+  @override
+  String get ryanWelcomeTitle => 'О чём поговорим?';
+
+  @override
+  String get ryanWelcomeHint =>
+      'Задайте вопрос, прикрепите файл или создайте изображение или видео.';
+
+  @override
+  String get ryanWelcomeInput => 'Спросить Ryan';
+
+  @override
+  String get ryanCreationWorkbench => 'Студия';
+
+  @override
+  String get ryanSettingsTools => 'Инструменты';
+
+  @override
+  String get ryanCreationHelp =>
+      'Изображения и видео создаются у поставщика этого чата. Фото можно прикрепить как образец.';
+
+  @override
+  String get ryanHelpResponsesApi =>
+      'Включите, если поставщик просит использовать /responses.';
+
+  @override
+  String get ryanHelpApiPath =>
+      'Оставьте /chat/completions, если поставщик не дал другой путь.';
 }

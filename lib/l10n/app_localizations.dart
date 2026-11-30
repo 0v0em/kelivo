@@ -34470,16 +34470,16 @@ abstract class AppLocalizations {
   /// **'This is how many images the model can use as examples or edit in one request.'**
   String get featureHelpImageReferences;
 
-  /// Help beside the API base URL field for a provider.
+  /// Help icon beside the API base URL for a provider.
   ///
   /// In en, this message translates to:
-  /// **'This is the server address Kelivo sends your chat requests to. Copy it from your provider.'**
+  /// **'Copy the API address listed by your provider.'**
   String get featureHelpProviderAddress;
 
-  /// Help beside a provider API key field.
+  /// Help icon beside the provider’s API key field.
   ///
   /// In en, this message translates to:
-  /// **'This key lets Kelivo use your provider account. Treat it like a password.'**
+  /// **'Paste the API key from your provider. Keep it private like a password.'**
   String get featureHelpApiKey;
 
   /// Help in provider and model request budget settings.
@@ -34685,6 +34685,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap + to browse the fal catalog or enter an endpoint ID.'**
   String get creationFalMergedCatalogHint;
+
+  /// Friendly heading for a new conversation on the Ryan phone home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'What shall we talk about?'**
+  String get ryanWelcomeTitle;
+
+  /// One short instruction under the welcome title in an empty Ryan chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a question, attach a file, or create something.'**
+  String get ryanWelcomeHint;
+
+  /// Placeholder for the compact chat composer on Ryan’s empty phone chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Ryan'**
+  String get ryanWelcomeInput;
+
+  /// Shortcut from the empty phone chat that opens the separate Creation workbench.
+  ///
+  /// In en, this message translates to:
+  /// **'Creative studio'**
+  String get ryanCreationWorkbench;
+
+  /// Heading in Ryan’s main settings for usage statistics, logging and tool options.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get ryanSettingsTools;
+
+  /// Help icon in chat creation explaining which provider handles the selected task.
+  ///
+  /// In en, this message translates to:
+  /// **'Images and videos use the provider for this chat. Attach a photo to use it as a reference.'**
+  String get ryanCreationHelp;
+
+  /// Brief help for the Responses API provider toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn this on if your provider tells you to use /responses.'**
+  String get ryanHelpResponsesApi;
+
+  /// Brief help for the path of a Chat Completions API.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this as /chat/completions unless your provider gives you a different path.'**
+  String get ryanHelpApiPath;
 }
 
 class _AppLocalizationsDelegate
