@@ -987,6 +987,12 @@ class ChatScrollController {
           : (_firstVisibleMessageBelowTopOverlay() ?? messages.length - 1);
 
       var target = anchor - 1;
+      if (cursorIndex < 0 &&
+          isTurnAnchor?.call(anchor) == true &&
+          _scrollController.position.pixels >
+              _messageRevealOffset(anchor, 0) + .5) {
+        target = anchor;
+      }
       while (target >= 0 && isTurnAnchor?.call(target) == false) {
         target--;
       }
@@ -1008,6 +1014,7 @@ class ChatScrollController {
     required List<dynamic> messages,
     required int Function(String id) indexOfId,
     bool Function(int index)? isTurnAnchor,
+    Future<void> Function(String)? revealReplyBody,
   }) async {
     try {
       if (!_scrollController.hasClients || !_messageListController.isAttached) {
@@ -1024,7 +1031,9 @@ class ChatScrollController {
           ? cursorIndex
           : (_firstVisibleMessageBelowTopOverlay() ?? 0);
 
-      var target = anchor + 1;
+      var target = revealReplyBody != null && cursorIndex < 0
+          ? anchor
+          : anchor + 1;
       while (target < messages.length && isTurnAnchor?.call(target) == false) {
         target++;
       }
@@ -1033,8 +1042,10 @@ class ChatScrollController {
         return false;
       }
 
-      _lastJumpUserMessageId = messages[target].id;
+      final id = messages[target].id as String;
+      _lastJumpUserMessageId = id;
       await _animateToMessageIndex(index: target, alignment: 0);
+      if (_lastJumpUserMessageId == id) await revealReplyBody?.call(id);
       return true;
     } catch (_) {
       return false;
@@ -1091,7 +1102,11 @@ class ChatScrollController {
 
   /// Center the source line inside the unobscured part of the chat viewport.
   /// Its global geometry is re-read by the caller as lazy block heights settle.
-  void scrollToSourceRect(Rect rect, {required double bottomInset}) {
+  void scrollToSourceRect(
+    Rect rect, {
+    required double bottomInset,
+    bool alignTop = false,
+  }) {
     if (!_scrollController.hasClients) return;
     final position = _scrollController.position;
     final box = position.context.storageContext.findRenderObject();
@@ -1100,8 +1115,13 @@ class ChatScrollController {
     final top = box.localToGlobal(Offset.zero).dy + _currentTopRevealInset();
     final bottom =
         box.localToGlobal(Offset(0, box.size.height)).dy - bottomInset;
-    final target = (position.pixels + rect.center.dy - (top + bottom) / 2)
-        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    final delta = alignTop
+        ? rect.top - top
+        : rect.center.dy - (top + bottom) / 2;
+    final target = (position.pixels + delta).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
     if ((target - position.pixels).abs() > .5) position.jumpTo(target);
   }
 

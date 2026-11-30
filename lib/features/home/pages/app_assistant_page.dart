@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -60,6 +61,8 @@ class _AppAssistantOverlayState extends State<AppAssistantOverlay> {
   final _panelKey = GlobalKey();
   late bool _opened = widget.expanded != null;
   Alignment _position = Alignment.topRight;
+  double _panelScale = 1;
+  double _pinchStartScale = 1;
 
   @override
   void didUpdateWidget(covariant AppAssistantOverlay oldWidget) {
@@ -79,12 +82,19 @@ class _AppAssistantOverlayState extends State<AppAssistantOverlay> {
       final showCard = visible && widget.expanded == true && available >= 150;
       final height = (available * .31).clamp(136.0, 198.0);
       final width = math.max(0.0, bounds.maxWidth - 24);
+      final composerInset = math.max(0.0, widget.bottomInset + 8);
+      final maxPanelHeight = math.max(height, available - composerInset);
+      final panelHeight = (height * _panelScale).clamp(136.0, maxPanelHeight);
+      final panelWidth = (304.0 * _panelScale)
+          .clamp(math.min(220.0, width), width)
+          .toDouble();
+      final maxScale = math.max(maxPanelHeight / height, width / 304);
       // Keep room for the composer where possible without collapsing the
       // assistant when its own keyboard leaves less space.
-      final bottom = (widget.bottomInset + 8)
+      final bottom = composerInset
           .clamp(
             0.0,
-            math.max(0.0, available - (showCard ? height : _bubbleExtent)),
+            math.max(0.0, available - (showCard ? panelHeight : _bubbleExtent)),
           )
           .toDouble();
       return Stack(
@@ -105,31 +115,56 @@ class _AppAssistantOverlayState extends State<AppAssistantOverlay> {
                   child: ConstrainedBox(
                     constraints: showCard
                         ? BoxConstraints.tightFor(
-                            width: math.min(304.0, width),
-                            height: height,
+                            width: panelWidth,
+                            height: panelHeight,
                           )
                         : BoxConstraints(maxWidth: math.min(176.0, width)),
-                    child: _AppAssistantPanel(
-                      key: _panelKey,
-                      conversationId: widget.conversationId,
-                      expanded: showCard,
-                      onToggle: widget.onToggle,
-                      onHide: widget.onHide,
-                      onNavigate: widget.onNavigate,
-                      onDrag: (delta) {
-                        final size = _panelKey.currentContext?.size;
-                        if (size == null) return;
-                        final dx = math.max(1.0, width - size.width) / 2;
-                        final dy =
-                            math.max(1.0, available - bottom - size.height) / 2;
-                        setState(() {
-                          _position = Alignment(
-                            (_position.x + delta.dx / dx).clamp(-1, 1),
-                            (_position.y + delta.dy / dy).clamp(-1, 1),
-                          );
-                        });
+                    child: RawGestureDetector(
+                      gestures: {
+                        if (showCard)
+                          _AssistantPinchRecognizer:
+                              GestureRecognizerFactoryWithHandlers<
+                                _AssistantPinchRecognizer
+                              >(_AssistantPinchRecognizer.new, (recognizer) {
+                                recognizer.onStart = (_) {
+                                  _pinchStartScale = _panelScale;
+                                };
+                                recognizer.onUpdate = (details) {
+                                  if (details.pointerCount < 2) return;
+                                  final scale =
+                                      (_pinchStartScale * details.scale).clamp(
+                                        .72,
+                                        maxScale,
+                                      );
+                                  if (scale != _panelScale) {
+                                    setState(() => _panelScale = scale);
+                                  }
+                                };
+                              }),
                       },
-                      onConversationDeleted: widget.onConversationDeleted,
+                      child: _AppAssistantPanel(
+                        key: _panelKey,
+                        conversationId: widget.conversationId,
+                        expanded: showCard,
+                        onToggle: widget.onToggle,
+                        onHide: widget.onHide,
+                        onNavigate: widget.onNavigate,
+                        onDrag: (delta) {
+                          final size = _panelKey.currentContext?.size;
+                          if (size == null) return;
+                          final dx = math.max(1.0, width - size.width) / 2;
+                          final dy =
+                              math.max(1.0, available - bottom - size.height) /
+                              2;
+                          setState(() {
+                            _position = Alignment(
+                              (_position.x + delta.dx / dx).clamp(-1, 1),
+                              (_position.y + delta.dy / dy).clamp(-1, 1),
+                            );
+                          });
+                        },
+                        onConversationDeleted: widget.onConversationDeleted,
+                      ),
                     ),
                   ),
                 ),
@@ -139,6 +174,23 @@ class _AppAssistantOverlayState extends State<AppAssistantOverlay> {
       );
     },
   );
+}
+
+class _AssistantPinchRecognizer extends ScaleGestureRecognizer {
+  @override
+  void handleEvent(PointerEvent event) {
+    super.handleEvent(event);
+    if (event is PointerDownEvent && pointerCount == 2) {
+      resolve(GestureDisposition.accepted);
+    }
+  }
+
+  @override
+  void resolve(GestureDisposition disposition) {
+    // A single finger belongs to the scrollable, buttons, or border drag.
+    if (disposition == GestureDisposition.accepted && pointerCount < 2) return;
+    super.resolve(disposition);
+  }
 }
 
 class _AppAssistantPanel extends StatefulWidget {

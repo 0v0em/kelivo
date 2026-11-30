@@ -1,3 +1,4 @@
+import '../app_brand.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -176,6 +177,9 @@ class McpServerConfig {
   final String id; // stable id
   final bool enabled;
   final String name;
+  String get displayName => transport == McpTransportType.inmemory
+      ? AppBrand.displayText(name)
+      : name;
   final McpTransportType transport;
   // For SSE/HTTP
   final String url; // SSE endpoint or HTTP base URL

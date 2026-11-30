@@ -77,7 +77,7 @@ class McpToolConnectionStatus extends StatelessWidget {
           showDialog<void>(
             context: context,
             builder: (ctx) => McpErrorDetailsDialog(
-              serverName: server.name,
+              serverName: server.displayName,
               message: error,
               onReconnect: () => retry(ctx),
             ),
@@ -88,7 +88,7 @@ class McpToolConnectionStatus extends StatelessWidget {
           showFormSheet<void>(
             context,
             builder: (ctx) => McpErrorDetailsSheet(
-              serverName: server.name,
+              serverName: server.displayName,
               message: error,
               onReconnect: () => retry(ctx),
             ),

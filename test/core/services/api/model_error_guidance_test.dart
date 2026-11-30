@@ -5,6 +5,7 @@ import 'package:Kelivo/core/services/media/media_request.dart';
 import 'package:Kelivo/core/services/network/provider_http_exception.dart';
 import 'package:Kelivo/l10n/app_localizations_en.dart';
 import 'package:Kelivo/l10n/app_localizations_zh.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
@@ -53,5 +54,21 @@ void main() {
       modelErrorGuidance(StateError('undocumented response'), l10n),
       l10n.modelErrorUnknown,
     );
+  });
+
+  test('network exceptions keep the same guidance when passed as text', () {
+    for (final error in [
+      http.ClientException('An error occurred during the request'),
+      DioException.connectionError(
+        requestOptions: RequestOptions(path: '/v1/chat/completions'),
+        reason: 'An error occurred during the request',
+      ),
+    ]) {
+      expect(modelErrorGuidance(error, l10n), l10n.modelErrorNetwork);
+      expect(
+        modelErrorGuidance(error.toString(), l10n),
+        l10n.modelErrorNetwork,
+      );
+    }
   });
 }

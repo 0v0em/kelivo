@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart'
 import 'dart:async';
 import 'dart:ui' show AppExitResponse;
 import 'l10n/app_localizations.dart';
+import 'l10n/app_brand_localizations.dart';
 import 'core/app_brand.dart';
 import 'features/home/pages/home_page.dart';
 import 'features/migration/hive_to_sqlite_migration_page.dart';
@@ -688,7 +689,7 @@ Future<void> _showStartupWindow({bool respectHiddenLaunch = false}) async {
       return;
     }
     await windowManager.waitUntilReadyToShow(
-      const WindowOptions(title: 'Kelivo'),
+      const WindowOptions(title: AppBrand.name),
       () async {
         await windowManager.show();
         await windowManager.focus();
@@ -716,9 +717,9 @@ class _StartupProgressApp extends StatelessWidget {
     final palette = ThemePalettes.defaultPalette;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Kelivo',
+      title: AppBrand.name,
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: brandedLocalizationsDelegates,
       theme: buildLightThemeForScheme(palette.light),
       darkTheme: buildDarkThemeForScheme(palette.dark),
       home: screen,
@@ -747,9 +748,9 @@ class _RestoreFailureApp extends StatelessWidget {
     final palette = ThemePalettes.defaultPalette;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Kelivo',
+      title: AppBrand.name,
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: brandedLocalizationsDelegates,
       theme: buildLightThemeForScheme(palette.light),
       darkTheme: buildDarkThemeForScheme(palette.dark),
       home: report.diagnosticCode == 'database_schema_too_new'
@@ -781,7 +782,7 @@ Future<void> _initDesktopWindow() async {
             false);
     // Initialize and show desktop window with persisted size/position
     await DesktopWindowController.instance.initializeAndShow(
-      title: 'Kelivo',
+      title: AppBrand.name,
       linuxHideTitleBar: linuxHideTitleBar,
       show: !DesktopStartupService.deferWindow,
     );
@@ -865,9 +866,9 @@ class MigrationApp extends StatelessWidget {
     final palette = ThemePalettes.defaultPalette;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Kelivo',
+      title: AppBrand.name,
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: brandedLocalizationsDelegates,
       theme: buildLightThemeForScheme(palette.light),
       darkTheme: buildDarkThemeForScheme(palette.dark),
       builder: (context, child) =>
@@ -1372,7 +1373,7 @@ class MyApp extends StatelessWidget {
                 // App UI language; null = follow system (respects iOS per-app language)
                 locale: settings.appLocaleForMaterialApp,
                 supportedLocales: AppLocalizations.supportedLocales,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                localizationsDelegates: brandedLocalizationsDelegates,
                 theme: themedLight,
                 darkTheme: themedDark,
                 themeMode: settings.themeMode,

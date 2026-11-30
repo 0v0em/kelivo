@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/app_brand.dart';
 import '../../side_panel/desktop_side_panel_controller.dart';
 import '../../side_panel/widgets/side_panel_web_loading.dart';
 import '../../../shared/widgets/ios_tile_button.dart';
@@ -2598,7 +2599,7 @@ class BrowserStartPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(28, 60, 28, 130),
             children: [
               Text(
-                'Kelivo',
+                AppBrand.name,
                 style: TextStyle(
                   fontSize: 38,
                   fontWeight: AppFontWeights.semibold,

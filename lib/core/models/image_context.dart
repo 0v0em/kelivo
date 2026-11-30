@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/app_brand.dart';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -157,7 +158,7 @@ class ImageContextBudgetException implements Exception {
 
   @override
   String toString() =>
-      'Kelivo local preflight: ${kind.name}'
+      '${AppBrand.name} local preflight: ${kind.name}'
       '${imageIndex == null ? '' : ' (image $imageIndex${pinned ? ', pinned' : ''})'}'
       ' exceeds the configured limit: ${minimum ? 'at least ' : ''}$actual > $limit '
       '${kind == ImageContextBudgetKind.imageCount ? 'images' : 'bytes'}. '

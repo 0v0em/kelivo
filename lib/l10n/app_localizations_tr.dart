@@ -20426,4 +20426,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String ryanSkillUsed(String name) {
     return 'Kullanılan beceri: $name';
   }
+
+  @override
+  String get creationSuggestedResolution => 'Önerilen çözünürlük';
 }

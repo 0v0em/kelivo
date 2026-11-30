@@ -5872,5 +5872,6 @@
   "ryanAutomaticImageOcr": "チャット画像の文字を自動認識",
   "ryanBubbleChatLayout": "吹き出しチャット",
   "ryanBubbleChatDescription": "メッセージの吹き出しの横にアバターを表示します。",
-  "ryanSkillUsed": "使用したスキル：{name}"
+  "ryanSkillUsed": "使用したスキル：{name}",
+  "creationSuggestedResolution": "推奨解像度"
 }

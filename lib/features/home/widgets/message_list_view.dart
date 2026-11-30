@@ -21,12 +21,14 @@ import 'package:provider/provider.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
 import '../../../core/models/chat_message.dart';
+import '../../../core/app_brand.dart';
 import '../../../core/providers/settings_provider.dart'
     show TokenFooterPlacement, TokenFooterItem;
 import '../../../core/models/message_part.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/assistant_regex.dart';
 import '../../../utils/assistant_regex.dart';
+import '../../../utils/platform_utils.dart';
 import '../../../shared/widgets/ios_checkbox.dart';
 import '../../../shared/widgets/selection_scroll_container.dart';
 import '../../chat/widgets/chat_message_widget.dart';
@@ -44,6 +46,7 @@ import '../services/local_tools_service.dart';
 import '../services/tool_approval_service.dart';
 import '../utils/chat_layout_constants.dart';
 import 'model_icon.dart';
+import 'user_avatar_picker.dart';
 
 /// Callback types for message list view actions
 typedef OnVersionChange = Future<void> Function(String groupId, int version);
@@ -2662,6 +2665,14 @@ class _MessageListViewState extends State<MessageListView> {
           ? (assistant?.name ?? 'Assistant')
           : null,
       assistantAvatar: useAssistAvatar ? (assistant?.avatar ?? '') : null,
+      onPickAssistantAvatar:
+          AppBrand.isVio &&
+              PlatformUtils.isMobileTarget &&
+              message.role == 'assistant' &&
+              assistant != null &&
+              !widget.selecting
+          ? () => unawaited(pickAssistantAvatarImage(context, assistant.id))
+          : null,
       showUserAvatar: presentation.showUserAvatar,
       showTokenStats: presentation.showTokenStats,
       hideStreamingIndicator:

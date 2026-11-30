@@ -5872,5 +5872,6 @@
   "ryanAutomaticImageOcr": "Автоматически распознавать текст на изображениях в чате",
   "ryanBubbleChatLayout": "Чат с пузырями",
   "ryanBubbleChatDescription": "Показывать аватары рядом с сообщениями.",
-  "ryanSkillUsed": "Использован навык: {name}"
+  "ryanSkillUsed": "Использован навык: {name}",
+  "creationSuggestedResolution": "Рекомендуемое разрешение"
 }

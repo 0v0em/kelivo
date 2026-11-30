@@ -141,6 +141,9 @@ class _CreationLightboxState extends State<_CreationLightbox> {
   Offset _dragStart = Offset.zero;
   Offset _dragOffset = Offset.zero;
   bool _trackingPage = false;
+  double _pageExtent = 0;
+  int? _settlingPage;
+  static const _pageGap = 8.0;
 
   @override
   void initState() {
@@ -170,6 +173,8 @@ class _CreationLightboxState extends State<_CreationLightbox> {
   MediaCreationController get _media => widget.controller;
   bool get desktop => widget.desktop;
   GenerationItemRow get _item => _media.item(_deck[_index].id) ?? _deck[_index];
+  bool get _slidesPictures =>
+      AppBrand.isVio && !desktop && _item.mode == MediaMode.image;
 
   void _scaleChanged() {
     final zoomed = !_atFitScale;
@@ -208,6 +213,8 @@ class _CreationLightboxState extends State<_CreationLightbox> {
     setState(() {
       _index = index;
       _editing = false;
+      _dragOffset = Offset.zero;
+      _settlingPage = null;
     });
     _scrollThumb();
   }
@@ -299,12 +306,14 @@ class _CreationLightboxState extends State<_CreationLightbox> {
       final batch = _media.batch(item.batchId);
       final editModel = _media.editingModel(item);
       void favorite() => toggleCreationArtworkFavorite(context, _media, item);
+      final hideChrome =
+          _dragOffset.dy != 0 || (!_slidesPictures && _dragOffset.dx != 0);
       Widget chrome(Widget child) => desktop
           ? child
           : IgnorePointer(
               ignoring: _dragOffset != Offset.zero,
               child: AnimatedOpacity(
-                opacity: _dragOffset == Offset.zero ? 1 : 0,
+                opacity: hideChrome ? 0 : 1,
                 duration: handoffDuration(context, 160),
                 child: child,
               ),
@@ -780,7 +789,10 @@ class _CreationLightboxState extends State<_CreationLightbox> {
             0,
           )
         : Offset(0, delta.dy.clamp(0.0, double.infinity));
-    if (_dragOffset != offset) setState(() => _dragOffset = offset);
+    final clamped = _slidesPictures && _pageExtent > 0
+        ? Offset(offset.dx.clamp(-_pageExtent, _pageExtent), offset.dy)
+        : offset;
+    if (_dragOffset != clamped) setState(() => _dragOffset = clamped);
   }
 
   void _endPageDrag() {
@@ -791,12 +803,27 @@ class _CreationLightboxState extends State<_CreationLightbox> {
       return;
     }
     if (offset == Offset.zero) return;
+    if (_slidesPictures && _pageExtent > 0 && offset.dx.abs() > 55) {
+      final step = offset.dx < 0 ? 1 : -1;
+      final target = _index + step;
+      if (target >= 0 && target < _deck.length) {
+        final end = Offset(-step * _pageExtent, 0);
+        if (offset == end || handoffDuration(context, 220) == Duration.zero) {
+          _switch(target);
+          return;
+        }
+        setState(() {
+          _settlingPage = target;
+          _dragOffset = end;
+        });
+        return;
+      }
+    }
     setState(() => _dragOffset = Offset.zero);
     if (offset.dx.abs() > 55) _switch(_index + (offset.dx < 0 ? 1 : -1));
   }
 
-  Widget _canvas(BuildContext context, GenerationItemRow item) {
-    final l10n = AppLocalizations.of(context)!;
+  Widget _picture(GenerationItemRow item, {bool active = true}) {
     final width = item.width, height = item.height;
     final knownSize =
         width != null && width > 0 && height != null && height > 0;
@@ -829,14 +856,25 @@ class _CreationLightboxState extends State<_CreationLightbox> {
               key: ValueKey(item.id),
               fit: BoxFit.contain,
               fill: knownSize,
-              fadeOnCacheHit: true,
+              fadeOnCacheHit: !_slidesPictures,
               viewer: true,
-              zoomed: _zoomed,
+              zoomed: active && _zoomed,
             ),
           ),
         ),
       ),
     );
+    return SizedBox.expand(
+      child: knownSize
+          ? Center(
+              child: AspectRatio(aspectRatio: width / height, child: image),
+            )
+          : FittedBox(fit: BoxFit.contain, child: image),
+    );
+  }
+
+  Widget _canvas(BuildContext context, GenerationItemRow item) {
+    final l10n = AppLocalizations.of(context)!;
     Widget view;
     if (item.mode == MediaMode.video) {
       view = CreationVideoPlayer(
@@ -878,13 +916,7 @@ class _CreationLightboxState extends State<_CreationLightbox> {
         onInteractionEnd: (_) {
           if (_trackingPage) _endPageDrag();
         },
-        child: SizedBox.expand(
-          child: knownSize
-              ? Center(
-                  child: AspectRatio(aspectRatio: width / height, child: image),
-                )
-              : FittedBox(fit: BoxFit.contain, child: image),
-        ),
+        child: _picture(item),
       );
     }
     Widget arrow(IconData icon, String label, VoidCallback? tap) => SizedBox(
@@ -925,27 +957,64 @@ class _CreationLightboxState extends State<_CreationLightbox> {
                 ? const EdgeInsets.only(top: 8, bottom: 12)
                 : EdgeInsets.zero,
             child: ClipRect(
-              child: TweenAnimationBuilder<Offset>(
-                tween: Tween(end: _dragOffset),
-                duration: _dragOffset == Offset.zero
-                    ? handoffDuration(context, 300)
-                    : Duration.zero,
-                curve: handoffCurve,
-                builder: (context, offset, child) => Transform.translate(
-                  offset: offset,
-                  child: Transform.scale(
-                    scale: 1 - (offset.dy / 1200).clamp(0.0, .24),
-                    child: child,
-                  ),
-                ),
-                child: item.mode == MediaMode.image
-                    ? GestureDetector(
-                        excludeFromSemantics: true,
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _dismissPreview,
-                        child: view,
-                      )
-                    : view,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  _pageExtent = constraints.maxWidth + _pageGap;
+                  final slides = _slidesPictures;
+                  final currentView = item.mode == MediaMode.image
+                      ? GestureDetector(
+                          excludeFromSemantics: true,
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _dismissPreview,
+                          child: view,
+                        )
+                      : view;
+                  return TweenAnimationBuilder<Offset>(
+                    key: slides ? ValueKey(item.id) : null,
+                    tween: Tween(end: _dragOffset),
+                    duration:
+                        _settlingPage != null || _dragOffset == Offset.zero
+                        ? handoffDuration(context, slides ? 220 : 300)
+                        : Duration.zero,
+                    curve: handoffCurve,
+                    onEnd: () {
+                      if (_settlingPage case final index?) _switch(index);
+                    },
+                    builder: (context, offset, child) => Transform.translate(
+                      offset: offset,
+                      child: Transform.scale(
+                        scale: 1 - (offset.dy / 1200).clamp(0.0, .24),
+                        child: child,
+                      ),
+                    ),
+                    child: slides
+                        ? IgnorePointer(
+                            ignoring: _settlingPage != null,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              clipBehavior: Clip.none,
+                              children: [
+                                for (final step in [-1, 1])
+                                  if (_index + step >= 0 &&
+                                      _index + step < _deck.length)
+                                    Transform.translate(
+                                      key: ValueKey(_deck[_index + step].id),
+                                      offset: Offset(step * _pageExtent, 0),
+                                      child: ExcludeSemantics(
+                                        child: IgnorePointer(
+                                          child: _neighbor(
+                                            _deck[_index + step],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                currentView,
+                              ],
+                            ),
+                          )
+                        : currentView,
+                  );
+                },
               ),
             ),
           ),
@@ -959,6 +1028,10 @@ class _CreationLightboxState extends State<_CreationLightbox> {
       ],
     );
   }
+
+  Widget _neighbor(GenerationItemRow item) => item.mode == MediaMode.image
+      ? _picture(item, active: false)
+      : Center(child: CreationMediaCover(item, playOverlay: false));
 
   Widget _thumbnailStrip() {
     final size = desktop ? 48.0 : 44.0;

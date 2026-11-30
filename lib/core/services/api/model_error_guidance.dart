@@ -132,6 +132,8 @@ String modelErrorGuidance(Object error, AppLocalizations l10n) {
   if (error is SocketException ||
       error is HandshakeException ||
       error is http.ClientException ||
+      detail.startsWith('clientexception:') ||
+      detail.startsWith('dioexception [connection error]') ||
       has('socketexception') ||
       has('handshakeexception') ||
       has('failed host lookup') ||

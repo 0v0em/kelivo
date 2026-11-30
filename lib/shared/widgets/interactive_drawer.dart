@@ -118,6 +118,7 @@ class InteractiveDrawer extends StatefulWidget {
     this.semanticLabel,
     this.enableDrawerTapToClose = false,
     this.tabletMode = false,
+    this.overlaysContent = false,
     this.onScrimTap,
     this.onClosedSwipeRight,
   });
@@ -157,6 +158,9 @@ class InteractiveDrawer extends StatefulWidget {
 
   /// Tablet mode: persistent sidebar with slide+fade.
   final bool tabletMode;
+
+  /// Keep the main content in place underneath the sliding drawer.
+  final bool overlaysContent;
 
   /// Material elevation for the drawer.
   final double elevation;
@@ -285,7 +289,9 @@ class _InteractiveDrawerState extends State<InteractiveDrawer>
       // In tablet mode the child is static (no translation, no scrim).
       return widget.child;
     }
-    final double dx = (_isLeft ? 1 : -1) * _drawerWidth * _anim.value;
+    final double dx = widget.overlaysContent
+        ? 0
+        : (_isLeft ? 1 : -1) * _drawerWidth * _anim.value;
     final double scrimOpacity = (widget.maxScrimOpacity * _anim.value).clamp(
       0.0,
       1.0,
@@ -327,6 +333,7 @@ class _InteractiveDrawerState extends State<InteractiveDrawer>
               child: Semantics(
                 container: true,
                 explicitChildNodes: true,
+                hidden: widget.overlaysContent && _controllerProxy.isOpen,
                 child: widget.child,
               ),
             ),
@@ -386,6 +393,9 @@ class _InteractiveDrawerState extends State<InteractiveDrawer>
         hiddenOffset * (1.0 - _anim.value); // 1->hidden, 0->onscreen
 
     final drawerBody = Material(
+      type: widget.overlaysContent
+          ? MaterialType.transparency
+          : MaterialType.canvas,
       elevation: widget.elevation,
       clipBehavior: Clip.none,
       child: Semantics(
@@ -395,21 +405,24 @@ class _InteractiveDrawerState extends State<InteractiveDrawer>
       ),
     );
 
-    return Transform.translate(
-      offset: Offset(dx, 0),
-      child: Align(
-        alignment: _isLeft ? Alignment.centerLeft : Alignment.centerRight,
-        child: SizedBox(
-          width: _drawerWidth,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragStart: _onDragStart,
-            onHorizontalDragUpdate: _onDragUpdate,
-            onHorizontalDragEnd: _onDragEnd,
-            onTap: widget.enableDrawerTapToClose
-                ? (_controllerProxy.isOpen ? _controllerProxy.close : null)
-                : null,
-            child: drawerBody,
+    return Offstage(
+      offstage: widget.overlaysContent && _anim.isDismissed,
+      child: Transform.translate(
+        offset: Offset(dx, 0),
+        child: Align(
+          alignment: _isLeft ? Alignment.centerLeft : Alignment.centerRight,
+          child: SizedBox(
+            width: _drawerWidth,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragStart: _onDragStart,
+              onHorizontalDragUpdate: _onDragUpdate,
+              onHorizontalDragEnd: _onDragEnd,
+              onTap: widget.enableDrawerTapToClose
+                  ? (_controllerProxy.isOpen ? _controllerProxy.close : null)
+                  : null,
+              child: drawerBody,
+            ),
           ),
         ),
       ),

@@ -13,6 +13,8 @@ import 'package:flutter/foundation.dart';
 
 import 'package:Kelivo/core/database/chat_database_repository.dart';
 import 'package:Kelivo/core/app_brand.dart';
+import 'package:Kelivo/core/models/media_creation.dart';
+import 'package:Kelivo/core/models/message_part.dart';
 import 'package:Kelivo/core/providers/asr_provider.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
 import 'package:Kelivo/core/providers/backup_reminder_provider.dart';
@@ -25,12 +27,16 @@ import 'package:Kelivo/core/providers/update_provider.dart';
 import 'package:Kelivo/core/providers/user_provider.dart';
 import 'package:Kelivo/core/providers/world_book_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
+import 'package:Kelivo/features/assistant/pages/assistant_settings_edit_page.dart';
+import 'package:Kelivo/features/chat/widgets/chat_message_widget.dart';
 import 'package:Kelivo/features/home/pages/home_desktop_layout.dart';
 import 'package:Kelivo/features/home/pages/home_page.dart';
+import 'package:Kelivo/features/home/services/tool_approval_service.dart';
 import 'package:Kelivo/features/home/widgets/chat_input_bar.dart';
 import 'package:Kelivo/features/home/widgets/chat_selection_app_bar.dart';
 import 'package:Kelivo/features/home/widgets/message_list_view.dart';
 import 'package:Kelivo/features/home/widgets/side_drawer.dart';
+import 'package:Kelivo/features/home/widgets/scroll_nav_buttons.dart';
 import 'package:Kelivo/features/home/widgets/user_message_edit_overlay.dart';
 import 'package:Kelivo/features/search/controllers/conversation_search_controller.dart';
 import 'package:Kelivo/icons/lucide_adapter.dart';
@@ -40,6 +46,8 @@ import 'package:flutter/cupertino.dart' show CupertinoTextField;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as image;
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:provider/provider.dart';
@@ -109,17 +117,58 @@ Future<void> _finishIo(WidgetTester tester, Future<void> operation) async {
   if (error != null) throw error!;
 }
 
+class _AvatarGallery extends ImagePickerPlatform {
+  _AvatarGallery(this.path);
+
+  final String path;
+  int selections = 0;
+
+  @override
+  Future<XFile?> getImageFromSource({
+    required ImageSource source,
+    ImagePickerOptions options = const ImagePickerOptions(),
+  }) async {
+    expect(source, ImageSource.gallery);
+    selections++;
+    return XFile(path);
+  }
+}
+
+enum _HomeScenario {
+  selection,
+  edit,
+  imageModels,
+  avatars,
+  turnNavigation,
+  drawer,
+}
+
 void main() {
-  for (final (size, editOnly) in [
-    (const Size(360, 640), false),
-    (const Size(390, 844), false),
-    (const Size(800, 1100), false),
-    (const Size(390, 844), true),
+  for (final (size, scenario) in [
+    (const Size(360, 640), _HomeScenario.selection),
+    (const Size(390, 844), _HomeScenario.selection),
+    (const Size(800, 1100), _HomeScenario.selection),
+    (const Size(390, 844), _HomeScenario.edit),
+    (const Size(390, 844), _HomeScenario.imageModels),
+    (const Size(390, 844), _HomeScenario.avatars),
+    (const Size(390, 844), _HomeScenario.turnNavigation),
+    (const Size(390, 844), _HomeScenario.drawer),
   ]) {
     testWidgets(
-      editOnly
-          ? 'Ryan phone right swipe cancels the message edit and restores the chat draft'
-          : 'selection survives cancelled exports and deletion at $size, then exits on back',
+      switch (scenario) {
+        _HomeScenario.selection =>
+          'selection survives cancelled exports and deletion at $size, then exits on back',
+        _HomeScenario.edit =>
+          'Ryan phone right swipe cancels the message edit and restores the chat draft',
+        _HomeScenario.imageModels =>
+          'Ryan reopens the header image picker with the active image first',
+        _HomeScenario.avatars =>
+          'Ryan chat avatars open the gallery and assistant settings offer a reset',
+        _HomeScenario.turnNavigation =>
+          'Ryan small arrows move between the question and the answer body',
+        _HomeScenario.drawer =>
+          'Ryan phone drawer opens over the chat and swipes closed',
+      },
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -159,6 +208,7 @@ void main() {
         late SettingsProvider settings;
         late AssistantProvider assistants;
         late ChatService chat;
+        String? avatarAssistantId;
         final oldPaths = PathProviderPlatform.instance;
         await tester.runAsync(() async {
           root = await Directory.systemTemp.createTemp('home-selection-back-');
@@ -168,18 +218,79 @@ void main() {
           assistants = AssistantProvider(preferences: harness.preferences);
           await Future.wait([settings.loaded, assistants.loaded]);
           await settings.setNewChatOnLaunch(false);
+          if (scenario == _HomeScenario.turnNavigation) {
+            await settings.setShowMessageNavButtons(true);
+            await settings.setMobileMessageNavButtonsMode(
+              MobileMessageNavButtonsMode.always,
+            );
+            await settings.setAutoCollapseThinking(false);
+            await settings.setEnableAssistantMarkdown(false);
+          }
+          if (scenario == _HomeScenario.avatars) {
+            avatarAssistantId = await assistants.addAssistant(
+              name: 'Avatar test',
+            );
+            await settings.setShowUserAvatar(true);
+          }
+          if (scenario == _HomeScenario.imageModels) {
+            const provider = 'picker-fixture';
+            await settings.setProviderConfig(
+              provider,
+              ProviderConfig(
+                id: provider,
+                name: 'Picker fixture',
+                enabled: true,
+                baseUrl: 'https://models.example.test/v1',
+                apiKey: 'fixture',
+                models: ['gpt-4o', 'gpt-image-1', 'gpt-image-2', 'sora-2'],
+              ),
+            );
+            await settings.setCurrentModel(provider, 'gpt-4o');
+            await settings.setPerChatModelEnabled(true);
+            await settings.setCreationModel(CreationModelSlot.image, (
+              providerKey: provider,
+              modelId: 'gpt-image-2',
+            ));
+          }
           chat = ChatService(
             existingRepository: ChatDatabaseRepository(harness.database),
           );
           final conversation = await chat.createConversation(
             title: 'Selection test',
-            assistantId: assistants.currentAssistantId,
+            assistantId: avatarAssistantId ?? assistants.currentAssistantId,
           );
           await chat.addMessage(
             conversationId: conversation.id,
             role: 'user',
             content: 'Select this message',
           );
+          if (scenario == _HomeScenario.turnNavigation) {
+            final answer = [
+              'Answer starts here.',
+              ...List.generate(45, (i) => 'Answer paragraph ${i + 1}'),
+            ].join('\n\n');
+            await chat.addMessage(
+              conversationId: conversation.id,
+              role: 'assistant',
+              content: answer,
+              parts: [
+                ReasoningPart(
+                  List.generate(
+                    18,
+                    (i) => 'Reasoning step ${i + 1}',
+                  ).join('\n\n'),
+                ),
+                TextPart(answer),
+              ],
+            );
+          }
+          if (scenario == _HomeScenario.avatars) {
+            await chat.addMessage(
+              conversationId: conversation.id,
+              role: 'assistant',
+              content: 'Assistant reply',
+            );
+          }
         });
         addTearDown(() async {
           await tester.pumpWidget(const SizedBox.shrink());
@@ -201,6 +312,7 @@ void main() {
               ChangeNotifierProvider.value(value: settings),
               ChangeNotifierProvider.value(value: assistants),
               ChangeNotifierProvider.value(value: chat),
+              ChangeNotifierProvider(create: (_) => ToolApprovalService()),
               ChangeNotifierProvider(create: (_) => WorkspaceRuntimeProvider()),
               ChangeNotifierProvider(
                 create: (_) => WorkspaceProvider(
@@ -246,6 +358,11 @@ void main() {
               ),
             ],
             child: MaterialApp(
+              locale:
+                  scenario == _HomeScenario.avatars ||
+                      scenario == _HomeScenario.drawer
+                  ? const Locale('zh')
+                  : const Locale('en'),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               home: defaultTargetPlatform == TargetPlatform.android
@@ -276,8 +393,191 @@ void main() {
         final list = tester.widget<MessageListView>(
           find.byType(MessageListView),
         );
+        if (scenario == _HomeScenario.drawer) {
+          final host = find.byType(InteractiveDrawer);
+          final sidebar = find.byKey(const ValueKey('ryan-phone-sidebar'));
+          final drawer = tester.widget<InteractiveDrawer>(host).controller!;
+          final chat = find.byType(MessageListView);
+          final chatLeft = tester.getTopLeft(chat).dx;
+          expect(sidebar, findsNothing);
+          await tester.timedDragFrom(
+            const Offset(24, 350),
+            const Offset(286, 0),
+            const Duration(milliseconds: 280),
+          );
+          await tester.pumpAndSettle();
+          expect(drawer.isOpen, isTrue);
+          expect(tester.getSize(sidebar).width, size.width);
+          expect(tester.getTopLeft(chat).dx, chatLeft);
+          expect(
+            find.descendant(of: sidebar, matching: find.byType(BackdropFilter)),
+            findsOneWidget,
+          );
+          Finder label(String name) =>
+              find.descendant(of: sidebar, matching: find.text(name));
+          expect(label('聊天记录'), findsNothing);
+          expect(
+            tester.getTopLeft(label('聊天')).dy,
+            greaterThan(tester.getBottomLeft(label('更多')).dy),
+          );
+          expect(label('新建聊天'), findsOneWidget);
+          await tester.timedDragFrom(
+            const Offset(340, 400),
+            const Offset(-274, 0),
+            const Duration(milliseconds: 280),
+          );
+          await tester.pumpAndSettle();
+          expect(drawer.isClosed, isTrue);
+          expect(sidebar, findsNothing);
+          return;
+        }
+        if (scenario == _HomeScenario.turnNavigation) {
+          Finder button(IconData icon) => find.descendant(
+            of: find.byType(ScrollNavButtonsPanel),
+            matching: find.byIcon(icon),
+          );
+          final question = find.byKey(
+            ValueKey('user-message-text-bubble:${list.messages.first.id}'),
+          );
+          final answer = find.textContaining(
+            'Answer starts here.',
+            findRichText: true,
+          );
+          await tester.tap(button(Lucide.ChevronsUp));
+          await tester.pumpAndSettle();
+          expect(find.text('Deep Thinking'), findsOneWidget);
+          expect(tester.getTopLeft(question).dy, lessThan(kToolbarHeight + 90));
+          await tester.tap(button(Lucide.ChevronDown));
+          await tester.pumpAndSettle();
+          final answerTop = tester.getTopLeft(answer.first).dy;
+          expect(
+            answerTop,
+            inInclusiveRange(kToolbarHeight - 1, kToolbarHeight + 24),
+          );
+          if (question.evaluate().isNotEmpty) {
+            expect(tester.getBottomLeft(question).dy, lessThan(answerTop));
+          }
+          await tester.tap(button(Lucide.ChevronUp));
+          await tester.pumpAndSettle();
+          expect(question, findsOneWidget);
+          expect(tester.getTopLeft(question).dy, lessThan(kToolbarHeight + 90));
+          return;
+        }
+        if (scenario == _HomeScenario.avatars) {
+          final path = '${root.path}/selected-avatar.png';
+          await tester.runAsync(
+            () => File(
+              path,
+            ).writeAsBytes(image.encodePng(image.Image(width: 32, height: 32))),
+          );
+          final previous = ImagePickerPlatform.instance;
+          final gallery = _AvatarGallery(path);
+          ImagePickerPlatform.instance = gallery;
+          addTearDown(() => ImagePickerPlatform.instance = previous);
+          final home = tester.element(find.byType(HomePage));
+          final user = home.read<UserProvider>();
+          final l10n = AppLocalizations.of(home)!;
+          final avatar = find.byTooltip(l10n.sideDrawerChooseImage);
+          Finder avatarFor(String role) => find.descendant(
+            of: find.byWidgetPredicate(
+              (widget) =>
+                  widget is ChatMessageWidget && widget.message.role == role,
+            ),
+            matching: avatar,
+          );
+          await tester.tap(avatarFor('user'));
+          await _pumpUntil(tester, () => user.avatarType == 'file');
+          await tester.tap(avatarFor('assistant'));
+          await _pumpUntil(
+            tester,
+            () =>
+                assistants.getById(avatarAssistantId!)?.useAssistantAvatar ==
+                true,
+          );
+          expect(gallery.selections, 2);
+          expect(assistants.getById(avatarAssistantId!)?.avatar, isNotNull);
+          expect(find.byType(BottomSheet), findsNothing);
+
+          Navigator.of(home).push<void>(
+            MaterialPageRoute(
+              builder: (_) =>
+                  AssistantSettingsEditPage(assistantId: avatarAssistantId!),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(CircleAvatar).first);
+          await tester.pumpAndSettle();
+          final sheet = find.byType(BottomSheet);
+          Finder menuItem(String label) =>
+              find.descendant(of: sheet, matching: find.text(label));
+          expect(menuItem(l10n.assistantEditAvatarChooseImage), findsOneWidget);
+          expect(menuItem(l10n.assistantEditAvatarChooseEmoji), findsNothing);
+          expect(menuItem(l10n.assistantEditAvatarEnterLink), findsNothing);
+          expect(menuItem(l10n.assistantEditAvatarImportQQ), findsNothing);
+          await tester.tap(menuItem(l10n.assistantEditAvatarReset));
+          await _pumpUntil(
+            tester,
+            () => assistants.getById(avatarAssistantId!)?.avatar == null,
+          );
+          expect(
+            assistants.getById(avatarAssistantId!)?.useAssistantAvatar,
+            isFalse,
+          );
+          return;
+        }
         expect(list.messages, hasLength(1));
-        if (editOnly) {
+        if (scenario == _HomeScenario.imageModels) {
+          final composer = find.descendant(
+            of: find.byType(ChatInputBar),
+            matching: find.byType(EditableText),
+          );
+          final sheet = find.byKey(const ValueKey('model-selector-list'));
+          Finder title(String name) => find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text(name),
+          );
+          Finder option(String name) =>
+              find.descendant(of: sheet, matching: find.text(name));
+
+          Future<void> open(String active, String other) async {
+            await _pumpUntil(tester, () => title(active).evaluate().isNotEmpty);
+            await tester.tap(title(active));
+            await _pumpUntil(
+              tester,
+              () => option(active).evaluate().isNotEmpty,
+            );
+            expect(option('gpt-4o'), findsNothing);
+            expect(option('sora-2'), findsNothing);
+            expect(
+              tester.getTopLeft(option(active)).dy,
+              lessThan(tester.getTopLeft(option(other)).dy),
+            );
+          }
+
+          await tester.enterText(composer, 'Image: A mountain lake');
+          await open('gpt-image-2', 'gpt-image-1');
+          await tester.tap(option('gpt-image-1'));
+          await _pumpUntil(tester, () => sheet.evaluate().isEmpty);
+          await open('gpt-image-1', 'gpt-image-2');
+          await tester.tap(option('gpt-image-2'));
+          await _pumpUntil(tester, () => sheet.evaluate().isEmpty);
+          await tester.enterText(composer, '');
+          await open('gpt-image-2', 'gpt-image-1');
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('Image'));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.descendant(
+              of: find.byType(BottomSheet),
+              matching: find.byTooltip('Image'),
+            ),
+          );
+          await _pumpUntil(tester, () => title('gpt-4o').evaluate().isNotEmpty);
+          expect(find.byTooltip('Create'), findsOneWidget);
+          return;
+        }
+        if (scenario == _HomeScenario.edit) {
           final editOverlay = find.byType(UserMessageEditOverlay);
           final composer = find.descendant(
             of: find.byType(ChatInputBar),
@@ -391,7 +691,14 @@ void main() {
           final l10n = AppLocalizations.of(
             tester.element(find.byType(HomePage)),
           )!;
-          await tester.tap(find.text(l10n.conversationSearchHint));
+          await tester.tap(
+            AppBrand.isVio
+                ? find.descendant(
+                    of: find.byType(SideDrawer),
+                    matching: find.byTooltip(l10n.conversationSearchHint),
+                  )
+                : find.text(l10n.conversationSearchHint),
+          );
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 100));
           final keyboard = tester.testTextInput;
@@ -600,9 +907,12 @@ void main() {
       },
       variant: TargetPlatformVariant({
         TargetPlatform.android,
-        if (!editOnly) ...[TargetPlatform.macOS, TargetPlatform.windows],
+        if (scenario == _HomeScenario.selection) ...[
+          TargetPlatform.macOS,
+          TargetPlatform.windows,
+        ],
       }),
-      skip: editOnly && !AppBrand.isVio,
+      skip: scenario != _HomeScenario.selection && !AppBrand.isVio,
     );
   }
 }

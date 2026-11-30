@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/app_brand.dart';
 import '../../../../core/models/media_creation.dart';
 import '../../../../core/services/media/media_request.dart';
 import '../../../../core/services/media/media_model_overrides.dart';
@@ -178,6 +179,30 @@ class MediaOptionsSection extends StatelessWidget {
                   label: (value) => value,
                   onChange: (values) =>
                       controller.setMediaValue('sizes', values),
+                ),
+              ),
+            if (AppBrand.isVio &&
+                PlatformUtils.isMobileTarget &&
+                (defaults.customImageEndpoint || defaults.qualities.isNotEmpty))
+              _Field(
+                title: l10n.creationQuality,
+                help: l10n.creationEnableOptionHelp,
+                child: _Choices(
+                  values: {
+                    ...defaults.qualities.where((quality) => quality != 'auto'),
+                    if (defaults.customImageEndpoint) ...[
+                      'low',
+                      'medium',
+                      'high',
+                      'standard',
+                      'hd',
+                    ],
+                    ...caps.qualities.where((quality) => quality != 'auto'),
+                  },
+                  active: caps.qualities,
+                  label: (value) => value.toUpperCase(),
+                  onChange: (values) =>
+                      controller.setMediaValue('qualities', values),
                 ),
               ),
             _Field(

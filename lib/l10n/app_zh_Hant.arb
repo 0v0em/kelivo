@@ -5872,5 +5872,6 @@
   "ryanAutomaticImageOcr": "自動辨識聊天圖片中的文字",
   "ryanBubbleChatLayout": "氣泡聊天",
   "ryanBubbleChatDescription": "在訊息氣泡旁顯示頭像。",
-  "ryanSkillUsed": "已用技能：{name}"
+  "ryanSkillUsed": "已用技能：{name}",
+  "creationSuggestedResolution": "建議解析度"
 }

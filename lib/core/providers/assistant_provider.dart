@@ -556,7 +556,7 @@ class AssistantProvider extends ChangeNotifier {
 
       if (changed) {
         final avatarPath = await _copyLocalAssetToManagedDirectory(
-          raw,
+          updated.avatar,
           directoryAsync: AppDirectories.getAvatarsDirectory,
           filenamePrefix: 'assistant',
           id: updated.id,

@@ -20314,4 +20314,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String ryanSkillUsed(String name) {
     return 'Skill used: $name';
   }
+
+  @override
+  String get creationSuggestedResolution => 'Suggested resolution';
 }

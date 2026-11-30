@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/models/media_creation.dart';
 import 'package:Kelivo/core/models/provider_oauth.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
@@ -43,6 +44,60 @@ MediaContext _context(
 );
 
 void main() {
+  test('Ryan image models send their own sizes and quality values', () async {
+    final bodies = <Map<String, dynamic>>[];
+    final client = MockClient((request) async {
+      bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
+      return http.Response('{"data":[{"b64_json":"cGl4ZWxz"}]}', 200);
+    });
+    final context = _context('https://images.example.test/v1', client);
+    final dalle = _adapter.capabilities(context.provider, 'dall-e-3');
+    expect(dalle.aspectRatios, contains('7:4'));
+    expect(dalle.qualities, ['standard', 'hd']);
+    await _adapter
+        .generate(
+          context,
+          const MediaRequest(
+            modelId: 'dall-e-3',
+            mode: MediaMode.image,
+            prompt: 'A tree',
+            aspectRatio: '7:4',
+            parameters: {'quality': 'hd'},
+          ),
+        )
+        .drain<void>();
+    await _adapter
+        .generate(
+          context,
+          const MediaRequest(
+            modelId: 'my-image-model',
+            mode: MediaMode.image,
+            prompt: 'A tree',
+            aspectRatio: '16:9',
+            parameters: {'size': '1920x1080'},
+          ),
+        )
+        .drain<void>();
+    await _adapter
+        .generate(
+          context,
+          const MediaRequest(
+            modelId: 'my-image-model',
+            mode: MediaMode.image,
+            prompt: 'A tree',
+            aspectRatio: '16:9',
+          ),
+        )
+        .drain<void>();
+    expect(bodies.map((body) => body['size']), [
+      '1792x1024',
+      '1920x1080',
+      '1376x768',
+    ]);
+    expect(bodies.first['quality'], 'hd');
+    expect(bodies.last.containsKey('quality'), isFalse);
+  }, skip: !AppBrand.isVio);
+
   test('official image stream emits partial and completed images', () async {
     final client = MockClient((request) async {
       expect(request.url.path, '/v1/images/generations');

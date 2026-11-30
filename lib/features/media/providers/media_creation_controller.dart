@@ -18,6 +18,7 @@ import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/api/chat_api_service.dart';
 import '../../../core/services/api/chat_api_helpers.dart' show apiModelId;
 import '../../../core/services/media/adapters/fal_media.dart';
+import '../../../core/services/media/adapters/openai_images.dart';
 import '../../../core/services/media/fal_model_discovery.dart';
 import '../../../core/services/media/media_adapter_resolver.dart';
 import '../../../core/services/media/media_generation_runner.dart';
@@ -464,9 +465,83 @@ class MediaCreationController extends ChangeNotifier {
 
   String ratioFor(String? topicId) {
     final ratios = ratiosFor(topicId);
+    if (parameters['size'] case final String size
+        when usesRatioPresets(topicId)) {
+      final choice = model!;
+      final matching = ratios
+          .where(
+            (ratio) =>
+                OpenAiImagesAdapter.sizeForRatio(
+                  choice.spec.upstreamId,
+                  ratio,
+                ) ==
+                size,
+          )
+          .firstOrNull;
+      if (matching != null) return matching;
+    }
     return ratios.contains(_currentOptions.ratio)
         ? _currentOptions.ratio
         : ratios.firstOrNull ?? 'auto';
+  }
+
+  bool usesRatioPresets(String? topicId) {
+    final choice = model;
+    if (!AppBrand.isVio ||
+        mode != MediaMode.image ||
+        choice == null ||
+        choice.capabilities.sizes.isEmpty ||
+        runner.resolver.resolve(choice.provider, mode, modelId: choice.spec.id)
+            is! OpenAiImagesAdapter) {
+      return false;
+    }
+    final sizesByRatio = {
+      for (final ratio in ratiosFor(topicId))
+        if (OpenAiImagesAdapter.sizeForRatio(choice.spec.upstreamId, ratio)
+            case final size?)
+          size,
+    };
+    final sizes = choice.capabilities.sizes;
+    return sizes.length == sizesByRatio.length &&
+        sizes.every(sizesByRatio.contains);
+  }
+
+  String? recommendedImageSize(String? topicId) {
+    final choice = model;
+    if (choice == null || mode != MediaMode.image) return null;
+    final sizes = choice.capabilities.sizes;
+    if (runner.resolver.resolve(choice.provider, mode, modelId: choice.spec.id)
+        is OpenAiImagesAdapter) {
+      final size = OpenAiImagesAdapter.sizeForRatio(
+        choice.spec.upstreamId,
+        ratioFor(topicId),
+      );
+      if (sizes.contains(size)) return size;
+    }
+    return sizes.where((size) => size != 'auto').firstOrNull;
+  }
+
+  bool get acceptsCustomImageSize {
+    final choice = model;
+    if (!AppBrand.isVio ||
+        mode != MediaMode.image ||
+        choice == null ||
+        !choice.capabilities.customImageEndpoint) {
+      return false;
+    }
+    final resolver = runner.resolver;
+    return resolver.resolve(choice.provider, mode, modelId: choice.spec.id)
+            is OpenAiImagesAdapter &&
+        !resolver.hasModelData(choice.provider, mode, choice.spec.id);
+  }
+
+  String? get customImageSize {
+    if (!acceptsCustomImageSize) return null;
+    final value = parameters['customImageSize']?.toString().trim() ?? '';
+    final size = RegExp(
+      r'^([1-9]\d{0,4})\s*[xX×]\s*([1-9]\d{0,4})$',
+    ).firstMatch(value);
+    return size == null ? null : '${size[1]}x${size[2]}';
   }
 
   bool canFetchFalSettings(MediaModelChoice choice) =>
@@ -573,7 +648,29 @@ class MediaCreationController extends ChangeNotifier {
     _updateOptions(modelKey: choice.key);
   }
 
-  void selectRatio(String value) => _updateOptions(ratio: value);
+  void selectRatio(String value) {
+    final key = model?.key;
+    if (AppBrand.isVio &&
+        mode == MediaMode.image &&
+        key != null &&
+        (parameters.containsKey('customImageSize') ||
+            RegExp(
+              r'^\d+[x×*]\d+$',
+            ).hasMatch(parameters['size']?.toString() ?? ''))) {
+      _updateOptions(
+        ratio: value,
+        parameters: {
+          ..._currentOptions.parameters,
+          key: {...parameters}
+            ..remove('size')
+            ..remove('customImageSize'),
+        },
+      );
+    } else {
+      _updateOptions(ratio: value);
+    }
+  }
+
   void selectCount(int value) {
     final count = value.clamp(1, MediaGenerationRunner.maxCount);
     final choice = model;
@@ -611,6 +708,8 @@ class MediaCreationController extends ChangeNotifier {
     } else {
       update[field] = value;
     }
+    if (field == 'size') update.remove('customImageSize');
+    if (field == 'customImageSize' && value != '') update.remove('size');
     final selected = model;
     if (field == 'fal:background' &&
         selected != null &&
@@ -725,6 +824,10 @@ class MediaCreationController extends ChangeNotifier {
         _deletingTopics.contains(topicId) ||
         ratiosFor(topicId).isEmpty ||
         extra == null ||
+        (acceptsCustomImageSize &&
+            (options['customImageSize']?.toString().trim().isNotEmpty ??
+                false) &&
+            customImageSize == null) ||
         (caps.supportsSeed &&
             options['seed'] != null &&
             int.tryParse(options['seed'].toString()) == null)) {
@@ -904,7 +1007,10 @@ class MediaCreationController extends ChangeNotifier {
       resolution: resolutionFor(topicId),
       references: _effectiveReferences(topicId, caps),
       parameters: {
-        if (caps.sizes.contains(options['size'])) 'size': options['size'],
+        if (customImageSize case final size?)
+          'size': size
+        else if (caps.sizes.contains(options['size']))
+          'size': options['size'],
         if (caps.qualities.contains(options['quality']))
           'quality': options['quality'],
         if (caps.formats.contains(options['format']))

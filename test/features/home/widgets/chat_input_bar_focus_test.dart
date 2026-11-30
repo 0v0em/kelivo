@@ -263,7 +263,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byTooltip('Video'));
       await tester.pumpAndSettle();
-      expect(inSheet(find.byTooltip('Text')), findsOneWidget);
+      expect(inSheet(find.byTooltip('Text')), findsNothing);
       await tester.tap(imageIcon);
       await tester.pumpAndSettle();
       expect(controller.text, 'Ocean at sunset');
@@ -272,7 +272,7 @@ void main() {
       expect(find.byIcon(LucideIcons.x400), findsNothing);
       await tester.tap(find.byTooltip('Image'));
       await tester.pumpAndSettle();
-      await tester.tap(inSheet(find.byTooltip('Text')));
+      await tester.tap(imageIcon);
       await tester.pumpAndSettle();
       expect(find.byIcon(LucideIcons.sparkles400), findsOneWidget);
       expect(find.byTooltip('Text'), findsNothing);

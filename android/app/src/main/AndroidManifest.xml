@@ -110,7 +110,7 @@
         </activity>
         <service
             android:name=".PhoneControlService"
-            android:label="@string/phone_control_service_label"
+            android:label="${phoneControlServiceLabel}"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
             <intent-filter>

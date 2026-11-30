@@ -5872,5 +5872,6 @@
   "ryanAutomaticImageOcr": "채팅 이미지의 텍스트 자동 인식",
   "ryanBubbleChatLayout": "말풍선 채팅",
   "ryanBubbleChatDescription": "메시지 말풍선 옆에 아바타를 표시합니다.",
-  "ryanSkillUsed": "사용한 스킬: {name}"
+  "ryanSkillUsed": "사용한 스킬: {name}",
+  "creationSuggestedResolution": "권장 해상도"
 }

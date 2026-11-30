@@ -26292,5 +26292,9 @@
         "type": "String"
       }
     }
+  },
+  "creationSuggestedResolution": "Suggested resolution",
+  "@creationSuggestedResolution": {
+    "description": "Label for the model and aspect ratio based resolution suggestion in the mobile image creation parameters."
   }
 }

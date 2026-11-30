@@ -49,6 +49,7 @@ import '../../../shared/widgets/emoji_text.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../core/providers/tag_provider.dart';
 import '../../assistant/widgets/assistant_select_sheet.dart';
+import '../../assistant/pages/assistant_settings_page.dart';
 import '../../../desktop/hotkeys/sidebar_tab_bus.dart';
 import '../../../desktop/desktop_settings_navigation_bus.dart';
 import 'dart:async';
@@ -65,6 +66,7 @@ import 'mobile_sidebar_layout.dart';
 import 'mobile_sidebar_search.dart';
 import 'package:Kelivo/theme/app_semantic_colors.dart';
 import '../../../shared/widgets/section_card.dart';
+import '../../../shared/widgets/action_sheet.dart';
 import '../../../shared/animations/status_animation.dart';
 
 class SideDrawer extends StatefulWidget {
@@ -78,6 +80,7 @@ class SideDrawer extends StatefulWidget {
     this.onOpenAppAssistant,
     this.onReturnToChat,
     this.creationSelected = false,
+    this.frostedPhoneDrawer = false,
     this.closePickerTicker,
     this.loadingConversationIds = const <String>{},
     this.embedded = false,
@@ -98,6 +101,7 @@ class SideDrawer extends StatefulWidget {
   final VoidCallback? onOpenAppAssistant;
   final VoidCallback? onReturnToChat;
   final bool creationSelected;
+  final bool frostedPhoneDrawer;
   final ValueNotifier<int>? closePickerTicker;
   final Set<String> loadingConversationIds;
   final bool
@@ -1650,6 +1654,27 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
       );
     }
 
+    if (widget.frostedPhoneDrawer) {
+      return ClipRect(
+        key: const ValueKey('ryan-phone-sidebar'),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 27, sigmaY: 27),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  cs.surface.withValues(alpha: .69),
+                  cs.surface.withValues(alpha: .86),
+                ],
+              ),
+            ),
+            child: inner,
+          ),
+        ),
+      );
+    }
     return Drawer(
       backgroundColor: cs.surface,
       width: MediaQuery.sizeOf(context).width,
@@ -1668,6 +1693,8 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
   }) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
+    final frosted = widget.frostedPhoneDrawer;
+    void newChat() => widget.onNewConversation?.call(closeDrawer: true);
     Widget entry(IconData icon, String title, VoidCallback? onTap) =>
         IosCardPress(
           borderRadius: BorderRadius.circular(14),
@@ -1692,6 +1719,13 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
       children: [
         if (_selectionMode)
           Padding(padding: const EdgeInsets.all(12), child: selectionHeader)
+        else if (frosted)
+          _buildRyanPhoneNavigation(
+            backupBanner: backupBanner,
+            defaultAssistant: defaultAssistant,
+            canSwitchAssistant: canSwitchAssistant,
+            loadingAssistantIds: loadingAssistantIds,
+          )
         else
           ConstrainedBox(
             constraints: BoxConstraints(
@@ -1745,18 +1779,24 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
           ),
         if (!_selectionMode)
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(25, 4, 14, 0),
+            padding: EdgeInsetsDirectional.fromSTEB(
+              26,
+              frosted ? 14 : 4,
+              14,
+              0,
+            ),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
-                    l10n.ryanDrawerChats,
+                    frosted ? l10n.desktopNavChatTooltip : l10n.ryanDrawerChats,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
                   ),
                 ),
-                if (widget.creationSelected || widget.onOpenCreation != null)
+                if (!frosted &&
+                    (widget.creationSelected || widget.onOpenCreation != null))
                   IosIconButton(
                     onTap: widget.creationSelected
                         ? widget.onReturnToChat
@@ -1782,16 +1822,23 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Row(
                     children: [
-                      IosIconButton(
-                        icon: LucideIcons.squarePen400,
-                        minSize: 44,
-                        tooltip: l10n.ryanDrawerNewChat,
-                        onTap: widget.onNewConversation == null
-                            ? null
-                            : () => widget.onNewConversation?.call(
-                                closeDrawer: true,
-                              ),
-                      ),
+                      if (frosted)
+                        FilledButton.icon(
+                          onPressed: widget.onNewConversation == null
+                              ? null
+                              : newChat,
+                          icon: const Icon(LucideIcons.squarePen400, size: 20),
+                          label: Text(l10n.ryanDrawerNewChat),
+                        )
+                      else
+                        IosIconButton(
+                          icon: LucideIcons.squarePen400,
+                          minSize: 44,
+                          tooltip: l10n.ryanDrawerNewChat,
+                          onTap: widget.onNewConversation == null
+                              ? null
+                              : newChat,
+                        ),
                       const Spacer(),
                       IosIconButton(
                         icon: LucideIcons.search400,
@@ -1814,6 +1861,93 @@ class _SideDrawerState extends State<SideDrawer> with TickerProviderStateMixin {
                 ),
         ),
       ],
+    );
+  }
+
+  Widget _buildRyanPhoneNavigation({
+    required Widget backupBanner,
+    required Assistant? defaultAssistant,
+    required bool canSwitchAssistant,
+    required Set<String> loadingAssistantIds,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final more = [
+      if (widget.onOpenCreation case final openCreation?)
+        ActionSheetItem(
+          icon: LucideIcons.sparkles400,
+          label: l10n.ryanCreationWorkbench,
+          onTap: openCreation,
+        ),
+      if (canSwitchAssistant)
+        ActionSheetItem(
+          icon: LucideIcons.users400,
+          label: l10n.sideDrawerChooseAssistantTitle,
+          onTap: _toggleAssistantPicker,
+        ),
+      ActionSheetItem(
+        icon: LucideIcons.bot400,
+        label: l10n.settingsPageAssistant,
+        onTap: () {
+          if (defaultAssistant != null) {
+            _openAssistantSettings(defaultAssistant.id);
+          } else {
+            Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const AssistantSettingsPage()),
+            );
+          }
+        },
+      ),
+    ];
+    Widget entry(IconData icon, String title, VoidCallback onTap) =>
+        IosCardPress(
+          borderRadius: BorderRadius.circular(15),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          baseColor: Colors.transparent,
+          onTap: onTap,
+          child: Row(
+            spacing: 14,
+            children: [
+              Icon(icon, size: 24, color: theme.colorScheme.onSurface),
+              Expanded(child: Text(title, style: theme.textTheme.titleLarge)),
+            ],
+          ),
+        );
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .48,
+      ),
+      child: SingleChildScrollView(
+        primary: false,
+        padding: const EdgeInsets.fromLTRB(14, 26, 14, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            backupBanner,
+            entry(
+              LucideIcons.house400,
+              l10n.ryanDrawerHome,
+              widget.onReturnToChat!,
+            ),
+            if (widget.onOpenAppAssistant case final openAssistant?)
+              entry(
+                LucideIcons.botMessageSquare400,
+                l10n.ryanAppAssistant,
+                openAssistant,
+              ),
+            entry(LucideIcons.layoutGrid400, l10n.sidebarMore, () {
+              showMobileActionSheet(context, items: more);
+            }),
+            if (canSwitchAssistant && _assistantsExpanded)
+              _buildAssistantsList(
+                context,
+                loadingAssistantIds: loadingAssistantIds,
+                inlineMode: true,
+              ),
+          ],
+        ),
+      ),
     );
   }
 

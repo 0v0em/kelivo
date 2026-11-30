@@ -24,6 +24,8 @@ android {
         if (forkBuild) applicationIdSuffix = ".fork_0v0em"
         manifestPlaceholders["kelivoAppLabel"] =
             if (forkBuild) "Ryan" else "Kelivo"
+        manifestPlaceholders["phoneControlServiceLabel"] =
+            if (forkBuild) "@string/ryan_phone_control_service_label" else "@string/phone_control_service_label"
         manifestPlaceholders["kelivoLauncherIcon"] =
             if (forkBuild) "@mipmap/ic_launcher_vio" else "@mipmap/ic_launcher"
         // You can update the following values to match your application needs.

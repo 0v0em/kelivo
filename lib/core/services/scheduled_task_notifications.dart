@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:flutter/services.dart';
 
 import '../models/scheduled_task.dart';
@@ -48,7 +49,7 @@ class IosScheduledTaskNotifications implements ScheduledTaskNotifications {
     return await _channel.invokeMethod<bool>('schedule', {
           'runId': run.id,
           'at': run.scheduledFor!.millisecondsSinceEpoch,
-          'title': hideContent ? 'Kelivo' : payload?.title ?? task.name,
+          'title': hideContent ? AppBrand.name : payload?.title ?? task.name,
           'prepared': payload != null,
           'body': payload == null
               ? reminderBody()

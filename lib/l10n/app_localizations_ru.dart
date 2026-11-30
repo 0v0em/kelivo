@@ -20667,4 +20667,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String ryanSkillUsed(String name) {
     return 'Использован навык: $name';
   }
+
+  @override
+  String get creationSuggestedResolution => 'Рекомендуемое разрешение';
 }

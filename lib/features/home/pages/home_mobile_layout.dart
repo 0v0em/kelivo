@@ -11,6 +11,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:ui' as ui;
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/responsive/breakpoints.dart';
 import '../../../shared/widgets/interactive_drawer.dart';
 import '../widgets/side_drawer.dart';
 import '../widgets/conversation_rename_dialog.dart';
@@ -104,18 +105,23 @@ class HomeMobileScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final width = MediaQuery.sizeOf(context).width;
+    final frostedPhoneDrawer = AppBrand.isVio && width < AppBreakpoints.tablet;
 
     return InteractiveDrawer(
       controller: drawerController,
       side: DrawerSide.left,
       onClosedSwipeRight: onClosedSwipeRight,
-      drawerWidth:
-          MediaQuery.sizeOf(context).width * (AppBrand.isVio ? .86 : .75),
+      drawerWidth: frostedPhoneDrawer
+          ? width
+          : width * (AppBrand.isVio ? .86 : .75),
+      overlaysContent: frostedPhoneDrawer,
       scrimColor: cs.onSurface,
-      maxScrimOpacity: 0.12,
+      maxScrimOpacity: frostedPhoneDrawer ? 0 : 0.12,
       barrierDismissible: true,
       drawer: SideDrawer(
         userName: context.watch<UserProvider>().name,
+        frostedPhoneDrawer: frostedPhoneDrawer,
         onReturnToChat: onReturnToChat,
         assistantName: _getAssistantName(context),
         onOpenCreation: onOpenCreation,

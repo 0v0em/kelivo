@@ -150,6 +150,26 @@ void main() {
       expect(tester.getCenter(launcher), parked);
       await tester.tap(launcher);
       await tester.pumpAndSettle();
+      final beforeResize = tester.getRect(panel);
+      Future<void> pinch(double amount) async {
+        final center = tester.getCenter(panel);
+        final left = await tester.startGesture(center - const Offset(65, 0));
+        final right = await tester.startGesture(center + const Offset(65, 0));
+        await left.moveBy(Offset(-amount, 0));
+        await right.moveBy(Offset(amount, 0));
+        await tester.pump();
+        await left.up();
+        await right.up();
+        await tester.pumpAndSettle();
+      }
+
+      await pinch(65);
+      final enlarged = tester.getRect(panel);
+      expect(enlarged.width, greaterThan(beforeResize.width));
+      expect(enlarged.height, greaterThan(beforeResize.height + 30));
+      expect(enlarged.bottom, lessThanOrEqualTo(548));
+      await pinch(-48);
+      expect(tester.getRect(panel).height, lessThan(enlarged.height));
       await tester.enterText(input, '帮我打开个新对话框');
       await tester.tap(find.byTooltip(l10n.chatComposerSend));
       await tester.pump();

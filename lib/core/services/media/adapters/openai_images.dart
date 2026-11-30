@@ -11,6 +11,8 @@ import '../../api/chat_api_helpers.dart';
 import '../../api/stream/sse_framing.dart';
 import '../media_adapter.dart';
 import '../media_request.dart';
+import 'native_image_size.dart';
+import '../../../app_brand.dart';
 
 class OpenAiImagesAdapter implements MediaAdapter {
   const OpenAiImagesAdapter({this.generationOnly = false});
@@ -19,6 +21,18 @@ class OpenAiImagesAdapter implements MediaAdapter {
 
   static bool _isGpt(String id) =>
       id.startsWith('gpt-image-') || id.startsWith('chatgpt-image-');
+
+  static String? sizeForRatio(String modelId, String ratio) {
+    final legacyWide = modelId.toLowerCase() == 'dall-e-3';
+    return switch (ratio) {
+      '1:1' => '1024x1024',
+      '3:2' => legacyWide ? '1792x1024' : '1536x1024',
+      '2:3' => legacyWide ? '1024x1792' : '1024x1536',
+      '7:4' when legacyWide => '1792x1024',
+      '4:7' when legacyWide => '1024x1792',
+      _ => null,
+    };
+  }
 
   static bool _isOfficial(ProviderConfig config) {
     final uri = Uri.tryParse(config.baseUrl);
@@ -42,6 +56,8 @@ class OpenAiImagesAdapter implements MediaAdapter {
     final gpt = _isGpt(id);
     final ratios = legacySquare
         ? const ['1:1']
+        : legacyWide && AppBrand.isVio
+        ? const ['auto', '1:1', '7:4', '4:7']
         : const ['auto', '1:1', '3:2', '2:3'];
     return MediaCapabilities(
       aspectRatios: ratios,
@@ -60,7 +76,11 @@ class OpenAiImagesAdapter implements MediaAdapter {
           : legacyWide
           ? const ['1024x1024', '1792x1024', '1024x1792']
           : const ['1024x1024', '1536x1024', '1024x1536'],
-      qualities: gpt ? const ['auto', 'low', 'medium', 'high'] : const [],
+      qualities: gpt
+          ? const ['auto', 'low', 'medium', 'high']
+          : legacyWide && AppBrand.isVio
+          ? const ['standard', 'hd']
+          : const [],
       formats: gpt ? const ['png', 'jpeg', 'webp'] : const [],
       supportsTransparent: gpt,
     );
@@ -78,14 +98,15 @@ class OpenAiImagesAdapter implements MediaAdapter {
     final ref = request.references;
     final editing = ref.isNotEmpty;
     final explicitSize = request.parameters['size'];
-    final size =
-        explicitSize ??
-        switch (request.aspectRatio) {
-          '1:1' => '1024x1024',
-          '3:2' => legacyWide ? '1792x1024' : '1536x1024',
-          '2:3' => legacyWide ? '1024x1792' : '1024x1536',
-          _ => null,
-        };
+    var size = explicitSize ?? sizeForRatio(model, request.aspectRatio);
+    if (size == null &&
+        AppBrand.isVio &&
+        RegExp(r'^[1-9]\d{0,2}:[1-9]\d{0,2}$').hasMatch(request.aspectRatio) &&
+        !_isGpt(model.toLowerCase()) &&
+        capabilities(context.provider, request.modelId).customImageEndpoint) {
+      final dimensions = imageDimensions(request.aspectRatio, 1024);
+      size = '${dimensions.width}x${dimensions.height}';
+    }
     final official = _isOfficial(context.provider);
     final gpt = _isGpt(model.toLowerCase());
     final body = context.body(request, {

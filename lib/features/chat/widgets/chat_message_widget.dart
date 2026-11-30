@@ -1317,6 +1317,7 @@ class ChatMessageWidget extends StatefulWidget {
   final bool useAssistantName;
   final String? assistantName;
   final String? assistantAvatar; // path/url/emoji; null => use initial
+  final VoidCallback? onPickAssistantAvatar;
   final bool showUserAvatar;
   final bool showTokenStats;
   final VoidCallback? onRegenerate;
@@ -1389,6 +1390,7 @@ class ChatMessageWidget extends StatefulWidget {
     this.useAssistantName = false,
     this.assistantName,
     this.assistantAvatar,
+    this.onPickAssistantAvatar,
     this.showUserAvatar = true,
     this.showTokenStats = true,
     this.onRegenerate,
@@ -2250,7 +2252,12 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                 if (widget.showUserAvatar) ...[
                   const SizedBox(width: 8),
                   // User avatar
-                  _buildUserAvatar(userAvatarType, userAvatarValue, cs),
+                  _withAvatarGallery(
+                    _buildUserAvatar(userAvatarType, userAvatarValue, cs),
+                    _usesRyanUserMenu
+                        ? () => pickUserAvatarImage(context)
+                        : null,
+                  ),
                 ],
               ],
             ),
@@ -2427,7 +2434,6 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       ),
     );
     if (!bubbleChat) return body;
-    final l10n = AppLocalizations.of(context)!;
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2435,14 +2441,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         Flexible(child: body),
         Padding(
           padding: const EdgeInsetsDirectional.only(top: 7, end: 16),
-          child: Tooltip(
-            message: l10n.sideDrawerChooseImage,
-            child: IosCardPress(
-              baseColor: Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => pickUserAvatarImage(context),
-              child: _buildUserAvatar(userAvatarType, userAvatarValue, cs),
-            ),
+          child: _withAvatarGallery(
+            _buildUserAvatar(userAvatarType, userAvatarValue, cs),
+            () => pickUserAvatarImage(context),
           ),
         ),
       ],
@@ -3542,6 +3543,10 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     final cs = Theme.of(context).colorScheme;
     final fg = computeChatSurfaceForegroundPalette(context);
     final l10n = AppLocalizations.of(context)!;
+    final replyAnchor = context.select<ReplyRevealTarget?, GlobalKey?>(
+      (target) =>
+          target?.messageId == widget.message.id ? target?.anchor : null,
+    );
     Widget regenerateButton() => SizedBox(
       width: 28,
       height: 28,
@@ -3700,24 +3705,26 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
               // Header: Model info and time
               Row(
                 children: [
-                  if (widget.useAssistantAvatar) ...[
-                    _buildAssistantAvatar(cs),
-                    const SizedBox(width: 8),
-                  ] else if (widget.showModelIcon) ...[
-                    widget.modelIcon ??
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: cs.secondary.withValues(alpha: 0.1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Lucide.Bot,
-                            size: 18,
-                            color: cs.secondary,
-                          ),
-                        ),
+                  if (widget.useAssistantAvatar || widget.showModelIcon) ...[
+                    _withAvatarGallery(
+                      widget.useAssistantAvatar
+                          ? _buildAssistantAvatar(cs)
+                          : widget.modelIcon ??
+                                Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    color: cs.secondary.withValues(alpha: 0.1),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Lucide.Bot,
+                                    size: 18,
+                                    color: cs.secondary,
+                                  ),
+                                ),
+                      widget.onPickAssistantAvatar,
+                    ),
                     const SizedBox(width: 8),
                   ],
                   Flexible(
@@ -3832,16 +3839,24 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
               // still has to occupy body height so a short scroll from the
               // bottom does not evict the last streaming bubble.
               if (visibleBlocks.isEmpty && visualContent.isNotEmpty) {
-                return <Widget>[
-                  ..._interleaveAssistantBubbles(
-                    _buildAssistantTextBubbles(
-                      context,
-                      visualContent,
-                      enableAssistantMarkdown,
-                      citationIndexResolver,
-                      blockKey: 'body',
-                    ),
+                final bubbles = _interleaveAssistantBubbles(
+                  _buildAssistantTextBubbles(
+                    context,
+                    visualContent,
+                    enableAssistantMarkdown,
+                    citationIndexResolver,
+                    blockKey: 'body',
                   ),
+                );
+                return <Widget>[
+                  if (replyAnchor == null)
+                    ...bubbles
+                  else
+                    Column(
+                      key: replyAnchor,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: bubbles,
+                    ),
                   if (widget.message.isStreaming && visualContent.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(left: 4, top: 4),
@@ -3850,6 +3865,14 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                 ];
               }
 
+              final replyIndex = replyAnchor == null
+                  ? -1
+                  : visibleBlocks.indexWhere(
+                      (block) =>
+                          block.isText ||
+                          block.isImage ||
+                          block.imageCallOrdinal != null,
+                    );
               final imageGroup = <String>[
                 for (final block in visibleBlocks)
                   if (block.isImage)
@@ -3883,6 +3906,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                   storageId: 'body',
                   itemCount: visibleBlocks.length,
                   revealIndex: () {
+                    if (replyIndex >= 0) return replyIndex;
                     final quote = QuoteInteractionScope.maybeOf(
                       context,
                     )?.navigationFor(widget.message.id);
@@ -3946,38 +3970,47 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                   },
                   itemBuilder: (context, index) {
                     final block = visibleBlocks[index];
+                    Widget replyBody(Widget child) => index == replyIndex
+                        ? KeyedSubtree(key: replyAnchor, child: child)
+                        : child;
                     if (block.imageCallOrdinal case final ordinal?) {
-                      return ChatCreationImages.forSlots(
-                        messageId: widget.message.id,
-                        key: ValueKey(blockKey(index)),
-                        slots: imagePlacement!.atCall[ordinal]!,
-                        streaming: widget.message.isStreaming,
+                      return replyBody(
+                        ChatCreationImages.forSlots(
+                          messageId: widget.message.id,
+                          key: ValueKey(blockKey(index)),
+                          slots: imagePlacement!.atCall[ordinal]!,
+                          streaming: widget.message.isStreaming,
+                        ),
                       );
                     }
                     if (block.isImage) {
-                      return _buildAssistantImageBlock(
-                        context,
-                        block.imageUri!,
-                        imageKey:
-                            block.imageKey ??
-                            timelineImageBlockKey(sourceOrdinal: index),
-                        group: imageGroup,
+                      return replyBody(
+                        _buildAssistantImageBlock(
+                          context,
+                          block.imageUri!,
+                          imageKey:
+                              block.imageKey ??
+                              timelineImageBlockKey(sourceOrdinal: index),
+                          group: imageGroup,
+                        ),
                       );
                     }
                     if (block.isText) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: _interleaveAssistantBubbles(
-                          _buildAssistantTextBubbles(
-                            context,
-                            block.text!,
-                            enableAssistantMarkdown,
-                            citationIndexResolver,
-                            blockKey: 'text$index',
-                            findBlock: findBodyIndices[index] ?? 0,
-                            uiSource: block.uiSource,
-                            sourceMap: block.sourceMap,
+                      return replyBody(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: _interleaveAssistantBubbles(
+                            _buildAssistantTextBubbles(
+                              context,
+                              block.text!,
+                              enableAssistantMarkdown,
+                              citationIndexResolver,
+                              blockKey: 'text$index',
+                              findBlock: findBodyIndices[index] ?? 0,
+                              uiSource: block.uiSource,
+                              sourceMap: block.sourceMap,
+                            ),
                           ),
                         ),
                       );
@@ -4538,7 +4571,10 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
               children: [
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 16, top: 7),
-                  child: _buildAssistantAvatar(cs),
+                  child: _withAvatarGallery(
+                    _buildAssistantAvatar(cs),
+                    widget.onPickAssistantAvatar,
+                  ),
                 ),
                 Expanded(child: body),
               ],
@@ -4625,6 +4661,19 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         type: NotificationType.error,
       );
     }
+  }
+
+  Widget _withAvatarGallery(Widget avatar, VoidCallback? onTap) {
+    if (onTap == null) return avatar;
+    return Tooltip(
+      message: AppLocalizations.of(context)!.sideDrawerChooseImage,
+      child: IosCardPress(
+        baseColor: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: avatar,
+      ),
+    );
   }
 
   Widget _buildAssistantAvatar(ColorScheme cs) {

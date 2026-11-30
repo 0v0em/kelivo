@@ -5872,5 +5872,6 @@
   "ryanAutomaticImageOcr": "Sohbetteki görsellerin metnini otomatik tanı",
   "ryanBubbleChatLayout": "Baloncuklu sohbet",
   "ryanBubbleChatDescription": "Mesaj baloncuklarının yanında avatarları göster.",
-  "ryanSkillUsed": "Kullanılan beceri: {name}"
+  "ryanSkillUsed": "Kullanılan beceri: {name}",
+  "creationSuggestedResolution": "Önerilen çözünürlük"
 }

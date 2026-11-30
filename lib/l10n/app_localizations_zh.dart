@@ -19106,6 +19106,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String ryanSkillUsed(String name) {
     return '已用技能：$name';
   }
+
+  @override
+  String get creationSuggestedResolution => '建议分辨率';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -38210,6 +38213,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String ryanSkillUsed(String name) {
     return '已用技能：$name';
   }
+
+  @override
+  String get creationSuggestedResolution => '建议分辨率';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -57382,4 +57388,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String ryanSkillUsed(String name) {
     return '已用技能：$name';
   }
+
+  @override
+  String get creationSuggestedResolution => '建議解析度';
 }

@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -30,7 +31,7 @@ class UpdateRestartOverlay extends StatelessWidget {
                       ClipRRect(
                         borderRadius: BorderRadius.circular(16),
                         child: Image.asset(
-                          'assets/app_icon.png',
+                          AppBrand.iconAsset,
                           width: 64,
                           height: 64,
                         ),

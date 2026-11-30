@@ -30,6 +30,7 @@ class MediaModelOverrides {
     this.maxPerRequest,
     this.maxReferences,
     this.sizes,
+    this.qualities,
     this.durations,
     this.resolutions,
     this.firstFrame,
@@ -42,7 +43,7 @@ class MediaModelOverrides {
   });
 
   final MediaApiProtocol protocol;
-  final List<String>? aspectRatios, sizes, resolutions, formats;
+  final List<String>? aspectRatios, sizes, qualities, resolutions, formats;
   final List<int>? durations;
   final int? maxPerRequest, maxReferences;
   final bool? firstFrame, lastFrame, negativePrompt, seed, transparent;
@@ -60,6 +61,7 @@ class MediaModelOverrides {
       maxPerRequest: _boundedInt(value['maxPerRequest'], 1, 16),
       maxReferences: _boundedInt(value['maxReferences'], 0, 16),
       sizes: _values<String>(value['sizes']),
+      qualities: _values<String>(value['qualities']),
       durations: _values<int>(
         value['durations'],
       )?.where((n) => n == -1 || n > 0).toList(),
@@ -84,6 +86,7 @@ class MediaModelOverrides {
     if (maxPerRequest != null) 'maxPerRequest': maxPerRequest,
     if (maxReferences != null) 'maxReferences': maxReferences,
     if (sizes != null) 'sizes': sizes,
+    if (qualities != null) 'qualities': qualities,
     if (durations != null) 'durations': durations,
     if (resolutions != null) 'resolutions': resolutions,
     if (firstFrame != null) 'firstFrame': firstFrame,
@@ -166,7 +169,11 @@ class MediaModelOverrides {
       referenceBounds: base.referenceBounds,
       maxCombinedInputsAndOutputs: base.maxCombinedInputsAndOutputs,
       sizes: sizes ?? base.sizes,
-      qualities: base.qualities,
+      qualities: qualities == null
+          ? base.qualities
+          : base.customImageEndpoint
+          ? qualities!
+          : qualities!.where(base.qualities.contains).toList(),
       formats: formats == null
           ? base.formats
           : base.customImageEndpoint

@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/app_brand.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -127,7 +128,7 @@ class _BackgroundOverlaySettingsPageState
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => const Icon(LucideIcons.sparkles, size: 28),
         ),
-        _ => Image.asset('assets/app_icon.png', width: 34, height: 34),
+        _ => Image.asset(AppBrand.iconAsset, width: 34, height: 34),
       };
 
   @override

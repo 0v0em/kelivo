@@ -25,6 +25,7 @@ import '../../../shared/widgets/model_tag_wrap.dart';
 import '../../../desktop/desktop_settings_page.dart'
     show openDesktopProviderSettings;
 import '../../home/controllers/home_page_controller.dart';
+import '../../home/services/chat_image_routing.dart' show ChatModelRoute;
 import '../../home/utils/model_display_helper.dart';
 import '../../provider/widgets/provider_avatar.dart';
 import '../../provider/widgets/provider_balance_badge.dart';
@@ -61,6 +62,7 @@ class _ModelProcessingData {
   final String? limitProviderKey;
   final CreationModelSlot? creationSlot;
   final bool allowImageModels;
+  final bool currentFirst;
 
   _ModelProcessingData({
     required this.providerConfigs,
@@ -70,6 +72,7 @@ class _ModelProcessingData {
     this.limitProviderKey,
     this.creationSlot,
     required this.allowImageModels,
+    this.currentFirst = false,
   });
 }
 
@@ -176,6 +179,10 @@ _ModelProcessingResult _processModelsInBackground(_ModelProcessingData data) {
       );
     }
     if (list.isEmpty) return;
+    if (data.currentFirst) {
+      final selectedIndex = list.indexWhere((item) => item.selected);
+      if (selectedIndex > 0) list.insert(0, list.removeAt(selectedIndex));
+    }
     groups[key] = _ProviderGroup(
       name: name.isNotEmpty ? name : key,
       items: list,
@@ -211,6 +218,7 @@ Future<ModelSelection?> showModelSelector(
   bool allowInherit = false,
   String? inheritLabel,
   bool pageByProvider = AppBrand.isVio,
+  bool currentFirst = false,
 }) async {
   if (_modelSelectorOpen) return null;
   _modelSelectorOpen = true;
@@ -248,6 +256,7 @@ Future<ModelSelection?> showModelSelector(
         allowInherit: allowInherit,
         inheritLabel: inheritLabel,
         pageByProvider: pageByProvider,
+        currentFirst: currentFirst,
       ),
     );
   } finally {
@@ -313,6 +322,7 @@ Future<ModelSelection?> showModelSelectorWithCurrentChatFallback(
 Future<void> showModelSelectSheet(
   BuildContext context, {
   required HomePageController controller,
+  ChatModelRoute? imageModel,
 }) async {
   final settings = context.read<SettingsProvider>();
   final assistantProvider = context.read<AssistantProvider>();
@@ -321,16 +331,20 @@ Future<void> showModelSelectSheet(
   final assistant = assistantProvider.resolveConversationAssistant(
     conversation?.assistantId,
   );
-  final resolved = resolveChatModel(
-    settings,
-    conversation: conversation,
-    assistant: assistant,
-    allowImageModels: true,
-  );
+  final resolved =
+      imageModel ??
+      resolveChatModel(
+        settings,
+        conversation: conversation,
+        assistant: assistant,
+        allowImageModels: true,
+      );
 
   final sel = await showModelSelector(
     context,
     allowImageModels: true,
+    creationSlot: imageModel == null ? null : CreationModelSlot.image,
+    currentFirst: imageModel != null,
     pageByProvider: true,
     // The model this chat actually sends with, whichever layer it came from.
     initialProviderKey: resolved.providerKey,
@@ -370,6 +384,7 @@ class _ModelSelectSheet extends StatefulWidget {
     this.allowInherit = false,
     this.inheritLabel,
     required this.pageByProvider,
+    this.currentFirst = false,
   });
   final String? limitProviderKey;
   final CreationModelSlot? creationSlot;
@@ -379,6 +394,7 @@ class _ModelSelectSheet extends StatefulWidget {
   final bool allowInherit;
   final String? inheritLabel;
   final bool pageByProvider;
+  final bool currentFirst;
   @override
   State<_ModelSelectSheet> createState() => _ModelSelectSheetState();
 }
@@ -599,6 +615,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet>
         limitProviderKey: widget.limitProviderKey,
         creationSlot: widget.creationSlot,
         allowImageModels: widget.allowImageModels,
+        currentFirst: widget.currentFirst,
       );
 
       final result = _processModelsInBackground(processingData);
@@ -658,6 +675,7 @@ class _ModelSelectSheetState extends State<_ModelSelectSheet>
       limitProviderKey: widget.limitProviderKey,
       creationSlot: widget.creationSlot,
       allowImageModels: widget.allowImageModels,
+      currentFirst: widget.currentFirst,
     );
 
     final result = _processModelsInBackground(processingData);

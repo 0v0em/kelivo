@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/providers/update_provider.dart';
@@ -9,7 +10,7 @@ const updateDetailsRouteName = 'kelivo-update-details';
 const updateDetailsIconSize = 52.0;
 
 ResizeImage updateDetailsIcon(BuildContext context) => ResizeImage(
-  const AssetImage('assets/app_icon.png'),
+  const AssetImage(AppBrand.iconAsset),
   width: (updateDetailsIconSize * MediaQuery.devicePixelRatioOf(context))
       .ceil(),
 );

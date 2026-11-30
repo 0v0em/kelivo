@@ -17,7 +17,6 @@ import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
 import android.system.Os
 import android.webkit.MimeTypeMap
-import com.psyche.kelivo.R
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -28,6 +27,9 @@ class WorkspaceDocumentsProvider : DocumentsProvider() {
     private lateinit var store: WorkspaceDocumentsStore
     private val directoryObservers = DirectoryObservers()
     private val authority: String get() = requireNotNull(context).packageName + ".workspace.documents"
+    private val appLabel: CharSequence get() = requireNotNull(context).let {
+        it.applicationInfo.loadLabel(it.packageManager)
+    }
 
     override fun onCreate(): Boolean {
         // path_provider_android's getApplicationDocumentsDirectory uses this directory.
@@ -41,8 +43,8 @@ class WorkspaceDocumentsProvider : DocumentsProvider() {
             addValues(mapOf(
                 Root.COLUMN_ROOT_ID to WorkspaceDocumentPaths.ROOT,
                 Root.COLUMN_DOCUMENT_ID to WorkspaceDocumentPaths.ROOT,
-                Root.COLUMN_TITLE to "Kelivo",
-                Root.COLUMN_ICON to R.mipmap.ic_launcher,
+                Root.COLUMN_TITLE to appLabel.toString(),
+                Root.COLUMN_ICON to requireNotNull(context).applicationInfo.icon,
                 Root.COLUMN_FLAGS to (Root.FLAG_LOCAL_ONLY or Root.FLAG_SUPPORTS_IS_CHILD),
                 Root.COLUMN_MIME_TYPES to "*/*",
             ))
@@ -53,7 +55,7 @@ class WorkspaceDocumentsProvider : DocumentsProvider() {
             if (documentId == WorkspaceDocumentPaths.ROOT) {
                 addValues(mapOf(
                     Document.COLUMN_DOCUMENT_ID to documentId,
-                    Document.COLUMN_DISPLAY_NAME to "Kelivo",
+                    Document.COLUMN_DISPLAY_NAME to appLabel.toString(),
                     Document.COLUMN_MIME_TYPE to Document.MIME_TYPE_DIR,
                     Document.COLUMN_FLAGS to if (Build.VERSION.SDK_INT >= 30) Document.FLAG_DIR_BLOCKS_OPEN_DOCUMENT_TREE else 0,
                 ))

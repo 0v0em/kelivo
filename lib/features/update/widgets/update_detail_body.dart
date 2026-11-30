@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:flutter/cupertino.dart' show CupertinoScrollbar;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
@@ -64,7 +65,7 @@ class UpdateDetailBody extends StatelessWidget {
                   child: Text(
                     whatsNew
                         ? l.appUpdateNotes(release.version)
-                        : 'Kelivo ${release.version}',
+                        : '${AppBrand.name} ${release.version}',
                     style: TextStyle(
                       fontSize: 18,
                       height: 24 / 18,

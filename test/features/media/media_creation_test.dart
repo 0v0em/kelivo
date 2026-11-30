@@ -24,6 +24,7 @@ import 'package:Kelivo/features/workspace/widgets/files/file_browser.dart';
 import 'package:Kelivo/shared/widgets/ios_tactile.dart';
 import 'package:Kelivo/features/media/pages/media_creation_page.dart';
 import 'package:Kelivo/features/media/providers/media_creation_controller.dart';
+import 'package:Kelivo/features/media/widgets/creation_advanced_options.dart';
 import 'package:Kelivo/features/media/widgets/creation_composer.dart';
 import 'package:Kelivo/shared/widgets/configurable_avatar.dart';
 import 'package:Kelivo/features/media/widgets/creation_enhancement_panel.dart';
@@ -71,6 +72,85 @@ final _videoProvider = ProviderConfig(
 );
 
 void main() {
+  testWidgets(
+    'Ryan suggests a resolution and accepts custom image dimensions',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const custom = 'local-diffusion-model';
+      final media = await _pumpCreationGallery(
+        tester,
+        desktop: false,
+        seedTopic: false,
+        provider: _provider.copyWith(
+          models: [_model, custom],
+          modelOverrides: {
+            custom: {
+              'type': 'image',
+              'output': ['image'],
+              'media': {
+                'protocol': 'openAiImage',
+                'qualities': ['standard'],
+              },
+            },
+          },
+        ),
+      );
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: media,
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(child: CreationAdvancedOptions()),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Suggested resolution'), findsOneWidget);
+      expect(find.text('Size'), findsNothing);
+      await tester.runAsync(() async {
+        media.selectRatio('3:2');
+        await media.preferences.flushPendingWrites();
+      });
+      await tester.pump();
+      expect(find.text('1536x1024'), findsOneWidget);
+
+      await tester.runAsync(() async {
+        media.selectModel(
+          media.models.singleWhere((model) => model.spec.id == custom),
+        );
+        media.selectRatio('auto');
+        media.updatePrompt(null, 'A forest');
+        await media.preferences.flushPendingWrites();
+      });
+      await tester.pump();
+      expect(find.text('STANDARD'), findsOneWidget);
+      final dimensions = find.descendant(
+        of: find.byKey(const ValueKey('customImageSize')),
+        matching: find.byType(EditableText),
+      );
+      await tester.ensureVisible(dimensions);
+      await tester.runAsync(() async {
+        await tester.enterText(dimensions, '0 x 640');
+        await media.preferences.flushPendingWrites();
+      });
+      await tester.pump();
+      expect(media.canSubmit(null), isFalse);
+      await tester.runAsync(() async {
+        await tester.enterText(dimensions, '1200 × 640');
+        await media.preferences.flushPendingWrites();
+      });
+      await tester.pump();
+      expect(media.customImageSize, '1200x640');
+      expect(media.canSubmit(null), isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    skip: !AppBrand.isVio,
+  );
+
   testWidgets(
     'deleting a creation also removes its mounted legacy chat preview',
     (tester) async {
@@ -1337,8 +1417,31 @@ void main() {
         of: find.text('1 / 2'),
         matching: find.byType(AnimatedOpacity),
       );
-      expect(tester.widget<AnimatedOpacity>(chrome.first).opacity, 0);
+      expect(
+        tester.widget<AnimatedOpacity>(chrome.first).opacity,
+        AppBrand.isVio ? 1 : 0,
+      );
+      if (AppBrand.isVio) {
+        final neighbor = find.byWidgetPredicate(
+          (widget) =>
+              widget is Transform && widget.key == const ValueKey('image-1'),
+        );
+        expect(neighbor, findsOneWidget);
+        final incoming = find.descendant(
+          of: neighbor,
+          matching: find.byKey(const ValueKey('image-1')),
+        );
+        expect(tester.getRect(incoming).left, lessThan(390));
+        expect(
+          tester.getRect(incoming).left - tester.getRect(viewport).right,
+          closeTo(8, .01),
+        );
+      }
       await drag.up();
+      if (AppBrand.isVio) {
+        await tester.pump();
+        expect(find.text('1 / 2'), findsOneWidget);
+      }
       await tester.pumpAndSettle();
       expect(find.text('2 / 2'), findsOneWidget);
       await tester.drag(viewport, const Offset(0, 170));
@@ -1845,6 +1948,15 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
         }
         expect(find.byType(CreationTimeline), findsOneWidget);
+        if (AppBrand.isVio) {
+          final cancel = find.byTooltip('Cancel');
+          expect(cancel, findsOneWidget);
+          expect(
+            find.descendant(of: cancel, matching: find.byIcon(LucideIcons.x)),
+            findsOneWidget,
+          );
+          expect(find.text('Cancel'), findsNothing);
+        }
         await tester.runAsync(() async {
           if (status == GenerationStatus.succeeded) {
             final folder = await Directory.systemTemp.createTemp(
@@ -1895,8 +2007,16 @@ void main() {
             .dy;
         expect(first - top, closeTo(12, 1));
         if (status == GenerationStatus.failed) {
+          final l10n = AppLocalizations.of(
+            tester.element(find.byType(CreationTimeline)),
+          )!;
           expect(find.textContaining('Payment required'), findsOneWidget);
-          expect(find.textContaining('spending limit'), findsOneWidget);
+          expect(
+            find.textContaining(
+              AppBrand.isVio ? l10n.modelErrorQuota : l10n.creationPaymentHint,
+            ),
+            findsOneWidget,
+          );
         }
         expect(tester.takeException(), isNull);
       },
@@ -2473,13 +2593,14 @@ Future<MediaCreationController> _pumpCreationGallery(
   List<ImagePart> chatAttachments = const [],
   int laterBatches = 0,
   bool withReferences = false,
+  ProviderConfig? provider,
 }) async {
   final (harness, settings, runner, controller, folder) = (await tester
       .runAsync(() async {
         final harness = await BusinessTestHarness.create();
         final settings = SettingsProvider(harness.preferences);
         await settings.loaded;
-        await settings.setProviderConfig(_provider.id, _provider);
+        await settings.setProviderConfig(_provider.id, provider ?? _provider);
         final repository = MediaRepository(harness.database);
         final runner = MediaGenerationRunner(
           repository: repository,

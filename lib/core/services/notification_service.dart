@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/app_brand.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
@@ -168,7 +169,7 @@ class NotificationService {
           enableVibration: true,
           category: AndroidNotificationCategory.message,
           visibility: NotificationVisibility.public,
-          ticker: 'Kelivo',
+          ticker: AppBrand.name,
           styleInformation: BigTextStyleInformation(
             body ?? 'Assistant reply has been generated',
           ),

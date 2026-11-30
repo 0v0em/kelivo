@@ -11,11 +11,15 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
+import '../../../core/app_brand.dart';
+import '../../../core/models/media_creation.dart';
+import '../../../utils/platform_utils.dart';
 import '../../../core/services/media/media_request.dart';
 import '../../../core/services/media/adapters/fal_media.dart';
 import '../../../core/services/media/media_models.dart';
 import '../../../core/services/media/fal_model_discovery.dart';
 import '../../provider/widgets/fal_catalog_notice.dart';
+import '../../model/pages/model_spec_edit_page.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/plain_text_input.dart';
@@ -45,6 +49,12 @@ class CreationAdvancedOptions extends StatelessWidget {
     final options = state.parameters;
     final canFetch = state.canFetchFalSettings(model);
     final invalidJson = state.extraParameters == null;
+    final ryanImage =
+        AppBrand.isVio &&
+        PlatformUtils.isMobileTarget &&
+        state.mode == MediaMode.image;
+    final usesPresets = ryanImage && state.usesRatioPresets(topicId);
+    final recommended = ryanImage ? state.recommendedImageSize(topicId) : null;
 
     Widget choices(
       String key,
@@ -87,18 +97,54 @@ class CreationAdvancedOptions extends StatelessWidget {
             l10n.creationNoCommonOptions,
             style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
           ),
-        if (caps.sizes.isNotEmpty)
-          choices('size', l10n.creationImageSize, caps.sizes, (value) => value),
+        if (recommended != null)
+          _Option(
+            label: l10n.creationSuggestedResolution,
+            child: Text(
+              recommended,
+              style: TextStyle(color: colors.onSurfaceVariant),
+            ),
+          ),
+        if (!usesPresets && caps.sizes.isNotEmpty)
+          choices(
+            'size',
+            ryanImage ? l10n.creationResolution : l10n.creationImageSize,
+            [
+              if (ryanImage && !caps.sizes.contains('auto')) 'auto',
+              ...caps.sizes,
+            ],
+            (value) => value == 'auto' && ryanImage ? l10n.creationAuto : value,
+          ),
+        if (ryanImage && state.acceptsCustomImageSize)
+          _Option(
+            label:
+                '${l10n.modelSpecFormSourceCustom} · ${l10n.creationResolution}',
+            child: _OptionText(
+              key: const ValueKey('customImageSize'),
+              value: options['customImageSize']?.toString() ?? '',
+              hint: '1024 × 1024',
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9xX× ]')),
+                LengthLimitingTextInputFormatter(15),
+              ],
+              onChanged: (value) =>
+                  state.setParameter('customImageSize', value),
+            ),
+          ),
         if (caps.qualities.isNotEmpty)
           choices(
             'quality',
             l10n.creationQuality,
-            caps.qualities,
+            [
+              if (ryanImage && !caps.qualities.contains('auto')) 'auto',
+              ...caps.qualities,
+            ],
             (value) => switch (value) {
               'low' => l10n.creationLowQuality,
               'medium' => l10n.creationMediumQuality,
               'high' => l10n.creationHighQuality,
-              _ => l10n.creationAuto,
+              'auto' => l10n.creationAuto,
+              _ => value.toUpperCase(),
             },
           ),
         if (caps.supportsTransparent)
@@ -209,6 +255,18 @@ class CreationAdvancedOptions extends StatelessWidget {
             onChanged: (value) => state.setParameter('extra', value),
           ),
         ),
+        if (ryanImage)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: () => showModelSpecEditPage(
+                context,
+                providerKey: model.provider.id,
+                modelKey: model.spec.id,
+              ),
+              child: Text(l10n.modelDetailSheetEditModel),
+            ),
+          ),
         Text(
           invalidJson
               ? l10n.modelSpecFormInvalidJson

@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import '../../../shared/widgets/export_capture_scope.dart';
 import '../../../shared/widgets/scroll_layout_anchor.dart';
 
+typedef ReplyRevealTarget = ({String messageId, GlobalKey anchor});
+
 /// Virtualizes blocks inside a message using the *outer* scroll position.
 /// There is no nested Scrollable or shrink-wrapping viewport. Only the visible
 /// range and a small cache area own element/render subtrees; measured extents

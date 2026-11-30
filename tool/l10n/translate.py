@@ -22,6 +22,8 @@ import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
+from brand_localizations import generate as generate_brand_localizations
+
 ROOT = Path(__file__).resolve().parents[2]
 ARB = ROOT / 'lib/l10n'
 STATE = Path(__file__).resolve().parent / 'state'
@@ -444,6 +446,9 @@ def main():
     if args.command == 'sync' and not args.no_generate:
         write(ARB/'app_zh_Hans.arb', zh)
         subprocess.run(['flutter', 'gen-l10n'], cwd=ROOT, check=True)
+        generate_brand_localizations()
+    if args.command == 'check':
+        generate_brand_localizations(check=True)
 
 
 if __name__ == '__main__':

@@ -19805,4 +19805,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String ryanSkillUsed(String name) {
     return '使用したスキル：$name';
   }
+
+  @override
+  String get creationSuggestedResolution => '推奨解像度';
 }

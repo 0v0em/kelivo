@@ -493,6 +493,7 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
 
   Future<void> _showAvatarPicker(BuildContext context, Assistant a) async {
     final l10n = AppLocalizations.of(context)!;
+    final galleryOnly = AppBrand.isVio && PlatformUtils.isMobileTarget;
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -556,31 +557,43 @@ class _BasicSettingsTabState extends State<_BasicSettingsTab> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    row(
-                      l10n.assistantEditAvatarChooseImage,
-                      () async => _pickLocalImage(context, a),
-                    ),
-                    row(l10n.assistantEditAvatarChooseEmoji, () async {
-                      final assistantProvider = context
-                          .read<AssistantProvider>();
-                      final emoji = await _pickEmoji(context);
-                      if (!context.mounted || emoji == null) return;
-                      await assistantProvider.updateAssistant(
-                        a.copyWith(avatar: emoji),
-                      );
+                    row(l10n.assistantEditAvatarChooseImage, () async {
+                      if (galleryOnly) {
+                        await pickAssistantAvatarImage(context, a.id);
+                      } else {
+                        await _pickLocalImage(context, a);
+                      }
                     }),
-                    row(
-                      l10n.assistantEditAvatarEnterLink,
-                      () async => _inputAvatarUrl(context, a),
-                    ),
-                    row(
-                      l10n.assistantEditAvatarImportQQ,
-                      () async => _inputQQAvatar(context, a),
-                    ),
+                    if (!galleryOnly) ...[
+                      row(l10n.assistantEditAvatarChooseEmoji, () async {
+                        final assistantProvider = context
+                            .read<AssistantProvider>();
+                        final emoji = await _pickEmoji(context);
+                        if (!context.mounted || emoji == null) return;
+                        await assistantProvider.updateAssistant(
+                          a.copyWith(avatar: emoji),
+                        );
+                      }),
+                      row(
+                        l10n.assistantEditAvatarEnterLink,
+                        () async => _inputAvatarUrl(context, a),
+                      ),
+                      row(
+                        l10n.assistantEditAvatarImportQQ,
+                        () async => _inputQQAvatar(context, a),
+                      ),
+                    ],
                     row(l10n.assistantEditAvatarReset, () async {
-                      await context.read<AssistantProvider>().updateAssistant(
-                        a.copyWith(clearAvatar: true),
-                      );
+                      final provider = context.read<AssistantProvider>();
+                      final current = provider.getById(a.id);
+                      if (current != null) {
+                        await provider.updateAssistant(
+                          current.copyWith(
+                            clearAvatar: true,
+                            useAssistantAvatar: galleryOnly ? false : null,
+                          ),
+                        );
+                      }
                     }),
                     const SizedBox(height: 4),
                   ],

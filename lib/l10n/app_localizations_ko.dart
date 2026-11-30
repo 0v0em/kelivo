@@ -19683,4 +19683,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String ryanSkillUsed(String name) {
     return '사용한 스킬: $name';
   }
+
+  @override
+  String get creationSuggestedResolution => '권장 해상도';
 }

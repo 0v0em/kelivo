@@ -13,6 +13,7 @@ import '../../chat/models/conversation_find_candidate.dart';
 import '../../chat/services/conversation_find_service.dart';
 import '../../chat/services/conversation_find_worker.dart';
 import '../../chat/widgets/conversation_find_bar.dart';
+import '../../chat/widgets/viewport_block_list.dart' show ReplyRevealTarget;
 import '../../../shared/widgets/app_selection_area.dart';
 import '../../../shared/widgets/action_sheet.dart';
 import '../../../shared/widgets/source_rect_scroll.dart';
@@ -55,6 +56,7 @@ import '../../../theme/app_font_weights.dart';
 import '../../../theme/design_tokens.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/model_spec/model_spec_resolver.dart';
+import '../../../core/services/media/media_models.dart' show resolveMediaModel;
 import '../../../core/services/api/response_speed.dart';
 import '../../../core/providers/assistant_provider.dart';
 import '../../../core/providers/quick_phrase_provider.dart';
@@ -249,6 +251,7 @@ class _HomePageState extends State<HomePage>
   int _activeUpdateReplies() =>
       _controller.chatController.loadingConversationIds.length;
   late final QuoteInteractionController _quoteInteractions;
+  final _replyReveal = ValueNotifier<ReplyRevealTarget?>(null);
   bool _quoteSyncScheduled = false;
   (String?, int)? _quoteSourceVersion;
   int _quoteJumpSerial = 0;
@@ -666,25 +669,42 @@ class _HomePageState extends State<HomePage>
 
       _batteryOptimizationPromptShown = true;
       final l10n = AppLocalizations.of(context)!;
-      final openSettings = await showDialog<bool>(
+      final manufacturer = background.status.text('manufacturer').toLowerCase();
+      final hasLaunchManager =
+          manufacturer.contains('honor') || manufacturer.contains('huawei');
+      final destination = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(l10n.backgroundBatteryOptimization),
-          content: Text(l10n.backgroundBatteryOptimizationDetail),
+          content: Text(
+            [
+              l10n.backgroundBatteryOptimizationDetail,
+              if (hasLaunchManager) l10n.backgroundAutostartDetail,
+            ].join('\n\n'),
+          ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
+              onPressed: () => Navigator.of(context).pop(),
               child: Text(l10n.sideDrawerCancel),
             ),
+            if (hasLaunchManager)
+              TextButton(
+                onPressed: () => Navigator.of(context).pop('autostart'),
+                child: Text(l10n.backgroundAutostart),
+              ),
             TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.hotkeyOpenSettings),
+              onPressed: () => Navigator.of(context).pop('battery'),
+              child: Text(
+                hasLaunchManager
+                    ? l10n.backgroundBatteryOptimization
+                    : l10n.hotkeyOpenSettings,
+              ),
             ),
           ],
         ),
       );
-      if (openSettings == true && mounted) {
-        await background.openSettings('battery');
+      if (destination != null && mounted) {
+        await background.openSettings(destination);
       }
     } finally {
       _checkingBatteryOptimization = false;
@@ -735,6 +755,7 @@ class _HomePageState extends State<HomePage>
     _controller.dispose();
     _inputController.removeListener(_syncQuoteHighlights);
     _quoteInteractions.dispose();
+    _replyReveal.dispose();
     _inputFocus.dispose();
     _inputController.dispose();
     _scrollController.dispose();
@@ -1099,7 +1120,10 @@ class _HomePageState extends State<HomePage>
             navigation: _controller.uiSearchNavigation,
             child: QuoteInteractionScope(
               controller: _quoteInteractions,
-              child: _buildPage(context),
+              child: ValueListenableProvider<ReplyRevealTarget?>.value(
+                value: _replyReveal,
+                child: _buildPage(context),
+              ),
             ),
           ),
         ),
@@ -1338,6 +1362,36 @@ class _HomePageState extends State<HomePage>
       ));
     }
 
+    Future<void> openModelPicker() {
+      ChatModelRoute? imageModel;
+      if (_isRyanPhone(context)) {
+        final draft = _controller.creationDraft.value;
+        final displayed = previewModel(draft) ?? defaultModel;
+        final providerKey = displayed.providerKey;
+        final modelId = displayed.modelId;
+        final imageMode = draft.mode == ChatCreationMode.image;
+        final displaysImageModel =
+            draft.mode != ChatCreationMode.text &&
+            draft.mode != ChatCreationMode.video &&
+            providerKey != null &&
+            modelId != null &&
+            resolveMediaModel(
+                  settings.getProviderConfig(providerKey),
+                  modelId,
+                  MediaMode.image,
+                ) !=
+                null;
+        if (imageMode || displaysImageModel) {
+          imageModel = (providerKey: providerKey, modelId: modelId);
+        }
+      }
+      return showModelSelectSheet(
+        context,
+        controller: _controller,
+        imageModel: imageModel,
+      );
+    }
+
     final creation = _surface == HomeSurface.creation;
     final welcome =
         AppBrand.isVio &&
@@ -1427,8 +1481,7 @@ class _HomePageState extends State<HomePage>
         canToggleTemporaryConversation:
             _controller.canToggleTemporaryConversation,
         temporaryConversationEnabled: _controller.isTemporaryConversation,
-        onSelectModel: () =>
-            showModelSelectSheet(context, controller: _controller),
+        onSelectModel: openModelPicker,
         onOpenSearchResult: (convId, msgId, surfaceKey) async {
           _openChatSurface();
           await _controller.openSearchResult(
@@ -1807,6 +1860,34 @@ class _HomePageState extends State<HomePage>
     composerOverlaysTimeline: !AppBrand.isVio || _usesTabletChatLayout(context),
   );
 
+  Future<void> _revealReplyBody(String id) async {
+    final conversationId = _controller.currentConversation?.id;
+    final target = (messageId: id, anchor: GlobalKey());
+    _replyReveal.value = target;
+    try {
+      await scrollToSourceGeometry(
+        isCurrent: () =>
+            mounted &&
+            _replyReveal.value == target &&
+            _controller.currentConversation?.id == conversationId &&
+            _controller.scrollCtrl.lastJumpUserMessageId == id,
+        locate: () {
+          final box = target.anchor.currentContext?.findRenderObject();
+          return box is RenderBox && box.attached && box.hasSize
+              ? box.localToGlobal(Offset.zero) & box.size
+              : null;
+        },
+        scrollToRect: (rect) => _controller.scrollCtrl.scrollToSourceRect(
+          rect,
+          bottomInset: 0,
+          alignTop: true,
+        ),
+      );
+    } finally {
+      if (mounted && _replyReveal.value == target) _replyReveal.value = null;
+    }
+  }
+
   Widget _buildMessageListView(
     BuildContext context, {
     bool fullWidth = false,
@@ -1815,7 +1896,12 @@ class _HomePageState extends State<HomePage>
     required double bottomContentPadding,
     required EdgeInsetsGeometry dividerPadding,
   }) {
-    final assistant = context.watch<AssistantProvider>().currentAssistant;
+    final assistants = context.watch<AssistantProvider>();
+    final assistant = _isRyanPhone(context)
+        ? assistants.resolveConversationAssistant(
+            _controller.currentConversation?.assistantId,
+          )
+        : assistants.currentAssistant;
     final promptFooter =
         assistant?.allowConversationSystemPrompt == true &&
             !_controller.isCurrentConversationLoading &&
@@ -2298,7 +2384,9 @@ class _HomePageState extends State<HomePage>
           bottomOffset: bottomInset + 12,
           onScrollToTop: () => _controller.scrollToTop(animate: false),
           onPreviousMessage: _controller.jumpToPreviousQuestion,
-          onNextMessage: _controller.jumpToNextQuestion,
+          onNextMessage: () => _controller.jumpToNextQuestion(
+            revealReplyBody: _isRyanPhone(context) ? _revealReplyBody : null,
+          ),
           onScrollToBottom: _controller.forceScrollToBottom,
         );
       },

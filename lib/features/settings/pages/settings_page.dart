@@ -562,6 +562,10 @@ class SettingsPage extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 16),
+      group([
+        link(Lucide.BadgeInfo, l10n.settingsPageAbout, const AboutPage()),
+      ]),
+      const SizedBox(height: 16),
     ];
   }
 

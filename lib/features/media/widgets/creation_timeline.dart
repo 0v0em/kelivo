@@ -710,14 +710,24 @@ class _BatchGroupState extends State<_BatchGroup> {
                 ),
                 const SizedBox(width: 12),
                 if (batch.status.isActive)
-                  CreationAction(
-                    small: true,
-                    onPressed: () => media.runner.cancel(batch.id),
-                    icon: const Icon(Lucide.Square, size: 13),
-                    child: Text(
-                      MaterialLocalizations.of(context).cancelButtonLabel,
-                    ),
-                  )
+                  if (AppBrand.isVio && !widget.desktop)
+                    IosIconButton(
+                      icon: Lucide.X,
+                      minSize: 44,
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).cancelButtonLabel,
+                      onTap: () => media.runner.cancel(batch.id),
+                    )
+                  else
+                    CreationAction(
+                      small: true,
+                      onPressed: () => media.runner.cancel(batch.id),
+                      icon: const Icon(Lucide.Square, size: 13),
+                      child: Text(
+                        MaterialLocalizations.of(context).cancelButtonLabel,
+                      ),
+                    )
                 else
                   CreationHoverActions(
                     visible: visible,

@@ -78,6 +78,7 @@ class _AboutPageState extends State<AboutPage> {
   }
 
   Future<void> _onAppNameTap() async {
+    if (AppBrand.isVio) return;
     final now = DateTime.now();
     if (_lastAppNameTap == null ||
         now.difference(_lastAppNameTap!) > const Duration(seconds: 2)) {
@@ -518,47 +519,64 @@ class _AboutPageState extends State<AboutPage> {
                 ),
                 _iosDivider(context),
               ],
-              _iosNavRow(
-                context,
-                icon: Lucide.Earth,
-                label: l10n.aboutPageWebsite,
-                onTap: () async {
-                  final uri = Uri.parse('https://kelivo.psycheas.top/');
-                  if (!await launchUrl(uri, mode: LaunchMode.platformDefault)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  }
-                },
-              ),
-              _iosDivider(context),
+              if (!AppBrand.isVio) ...[
+                _iosNavRow(
+                  context,
+                  icon: Lucide.Earth,
+                  label: l10n.aboutPageWebsite,
+                  onTap: () async {
+                    final uri = Uri.parse('https://kelivo.psycheas.top/');
+                    if (!await launchUrl(
+                      uri,
+                      mode: LaunchMode.platformDefault,
+                    )) {
+                      await launchUrl(
+                        uri,
+                        mode: LaunchMode.externalApplication,
+                      );
+                    }
+                  },
+                ),
+                _iosDivider(context),
+              ],
               _iosNavRowSvgLeading(
                 context,
                 svgAsset: 'assets/icons/github.svg',
                 label: l10n.aboutPageGithub,
-                onTap: () => _openUrl('https://github.com/Chevey339/kelivo'),
+                onTap: () => _openUrl(
+                  AppBrand.isVio
+                      ? 'https://github.com/0v0em/kelivo'
+                      : 'https://github.com/Chevey339/kelivo',
+                ),
               ),
               _iosDivider(context),
               _iosNavRow(
                 context,
                 icon: Lucide.FileText,
                 label: l10n.aboutPageLicense,
+                detailText: AppBrand.isVio ? 'Kelivo · GNU AGPL v3' : null,
                 onTap: () => _openUrl(
-                  'https://github.com/Chevey339/kelivo/blob/master/LICENSE',
+                  AppBrand.isVio
+                      ? 'https://github.com/0v0em/kelivo/blob/master/LICENSE'
+                      : 'https://github.com/Chevey339/kelivo/blob/master/LICENSE',
                 ),
               ),
-              _iosDivider(context),
-              _iosNavRowSvgLeading(
-                context,
-                svgAsset: 'assets/icons/tencent-qq.svg',
-                label: l10n.aboutPageJoinQQGroup,
-                onTap: () => showQQGroupJoinSheet(context: context),
-              ),
-              _iosDivider(context),
-              _iosNavRowSvgLeading(
-                context,
-                svgAsset: 'assets/icons/discord.svg',
-                label: l10n.aboutPageJoinDiscord,
-                onTap: () => _openUrl('https://discord.gg/Tb8DyvvV5T'),
-              ),
+              if (!AppBrand.isVio) ...[
+                _iosDivider(context),
+                _iosNavRowSvgLeading(
+                  context,
+                  svgAsset: 'assets/icons/tencent-qq.svg',
+                  label: l10n.aboutPageJoinQQGroup,
+                  onTap: () => showQQGroupJoinSheet(context: context),
+                ),
+                _iosDivider(context),
+                _iosNavRowSvgLeading(
+                  context,
+                  svgAsset: 'assets/icons/discord.svg',
+                  label: l10n.aboutPageJoinDiscord,
+                  onTap: () => _openUrl('https://discord.gg/Tb8DyvvV5T'),
+                ),
+              ],
             ],
           ),
 

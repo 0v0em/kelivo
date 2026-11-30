@@ -35371,6 +35371,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Skill used: {name}'**
   String ryanSkillUsed(String name);
+
+  /// Label for the model and aspect ratio based resolution suggestion in the mobile image creation parameters.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested resolution'**
+  String get creationSuggestedResolution;
 }
 
 class _AppLocalizationsDelegate

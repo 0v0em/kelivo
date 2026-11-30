@@ -1801,20 +1801,20 @@ class _ChatInputBarState extends State<ChatInputBar>
     }
   }
 
-  String _hint(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+  bool get _usesImageModel {
     final provider = widget.chatModelProviderKey;
     final model = widget.chatModelId;
-    if (provider != null && model != null) {
-      final config = context.read<SettingsProvider>().getProviderConfig(
-        provider,
-      );
-      if (ModelSpecResolver.instance.spec(config, model).type ==
-          ModelType.image) {
-        return l10n.creationImagePrompt;
-      }
-    }
-    return l10n.chatInputBarHint;
+    if (provider == null || model == null) return false;
+    final config = context.read<SettingsProvider>().getProviderConfig(provider);
+    return ModelSpecResolver.instance.spec(config, model).type ==
+        ModelType.image;
+  }
+
+  String _hint(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return _usesImageModel && _selectedCreationMode != ChatCreationMode.text
+        ? l10n.creationImagePrompt
+        : l10n.chatInputBarHint;
   }
 
   // ---------------------------------------------------------------------------
@@ -2459,6 +2459,8 @@ class _ChatInputBarState extends State<ChatInputBar>
       return;
     }
     final submittedMode = _selectedCreationMode;
+    final keepTextMode =
+        submittedMode == ChatCreationMode.text && _usesImageModel;
     final routingText = submittedMode == null
         ? text
         : '${submittedMode.label(AppLocalizations.of(context)!)}: $text';
@@ -2495,7 +2497,7 @@ class _ChatInputBarState extends State<ChatInputBar>
     setState(() {
       _resetInputHistory();
       _uiContext = null;
-      _selectedCreationMode = null;
+      _selectedCreationMode = keepTextMode ? ChatCreationMode.text : null;
       _controller.clear();
       _images.removeWhere((image) => submittedImageIds.contains(image.id));
       for (final document in submittedDocuments) {
@@ -4853,10 +4855,14 @@ class _ChatInputBarState extends State<ChatInputBar>
     ChatCreationMode.defaultModel => LucideIcons.messageCircle400,
   };
 
+  ChatCreationMode? _visibleCreationMode(String text) =>
+      _selectedCreationMode ??
+      parseChatCreation(text).mode ??
+      (_usesImageModel ? ChatCreationMode.image : null);
+
   Widget _buildPhoneLeadingActions() {
     final l10n = AppLocalizations.of(context)!;
-    final mode =
-        _selectedCreationMode ?? parseChatCreation(_controller.text).mode;
+    final mode = _visibleCreationMode(_controller.text);
     final active = mode != null && mode.mediaMode != null;
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -4928,20 +4934,11 @@ class _ChatInputBarState extends State<ChatInputBar>
     required bool sendEnabled,
     required bool stopVisible,
   }) {
-    final colors = Theme.of(context).colorScheme;
     return Row(
       key: const ValueKey('actions'),
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Flexible(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(30),
-            ),
-            child: _buildPhoneLeadingActions(),
-          ),
-        ),
+        Flexible(child: _buildPhoneLeadingActions()),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -4983,7 +4980,6 @@ class _ChatInputBarState extends State<ChatInputBar>
         tooltip: stopVisible
             ? l10n.chatMessageWidgetStopTooltip
             : widget.sendButtonTooltip ?? l10n.chatComposerSend,
-        prominent: true,
         onTap: stopVisible ? widget.onStop : (sendEnabled ? _handleSend : null),
       ),
     );
@@ -4996,10 +4992,7 @@ class _ChatInputBarState extends State<ChatInputBar>
     if (!mounted || _composerLocked || !identical(controller, _controller)) {
       return;
     }
-    final selected =
-        _selectedCreationMode ??
-        parseChatCreation(controller.text).mode ??
-        ChatCreationMode.text;
+    final selected = _visibleCreationMode(controller.text);
     final choice = await showModalBottomSheet<ChatCreationMode>(
       context: context,
       showDragHandle: true,
@@ -5018,7 +5011,6 @@ class _ChatInputBarState extends State<ChatInputBar>
                 spacing: 10,
                 children: [
                   for (final mode in [
-                    ChatCreationMode.text,
                     ChatCreationMode.image,
                     ChatCreationMode.video,
                   ])
@@ -5057,7 +5049,7 @@ class _ChatInputBarState extends State<ChatInputBar>
         !identical(controller, _controller)) {
       return;
     }
-    _applyCreationMode(choice);
+    _applyCreationMode(choice == selected ? ChatCreationMode.text : choice);
   }
 
   void _applyCreationMode(ChatCreationMode mode) {
@@ -6158,43 +6150,29 @@ class _PhoneComposerButton extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     this.active = false,
-    this.prominent = false,
   });
 
   final IconData icon;
   final VoidCallback? onTap;
   final String tooltip;
   final bool active;
-  final bool prominent;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final enabled = onTap != null;
-    final (background, foreground) = switch ((prominent, enabled, active)) {
-      (true, true, _) => (colors.onSurface, colors.surface),
-      (true, false, _) => (colors.surfaceContainerHigh, colors.onSurface),
-      (_, _, true) => (colors.secondaryContainer, colors.onSecondaryContainer),
-      _ => (Colors.transparent, colors.onSurface),
-    };
     return Semantics(
       selected: active ? true : null,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: IosIconButton(
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
-          minSize: extent,
-          borderRadius: 24,
-          color: foreground,
-          onTap: onTap,
-          enabled: enabled,
-          tooltip: tooltip,
-          icon: icon,
-          size: 22,
-        ),
+      child: IosIconButton(
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+        minSize: extent,
+        borderRadius: 24,
+        color: active ? colors.primary : colors.onSurface,
+        onTap: onTap,
+        enabled: enabled,
+        tooltip: tooltip,
+        icon: icon,
+        size: 22,
       ),
     );
   }
