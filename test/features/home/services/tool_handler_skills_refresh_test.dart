@@ -1,8 +1,11 @@
 import 'package:Kelivo/core/models/tool_permission_mode.dart';
 import 'dart:io';
 
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/database/app_database.dart';
 import 'package:Kelivo/core/database/extension_entity_store.dart';
+import 'package:Kelivo/core/models/conversation.dart';
+import 'package:Kelivo/core/models/skills_binding.dart';
 import 'package:Kelivo/core/models/workspace.dart';
 import 'package:Kelivo/core/models/workspace_binding.dart';
 import 'package:Kelivo/core/providers/assistant_provider.dart';
@@ -87,6 +90,82 @@ void main() {
     await database.close();
     await tmp.delete(recursive: true);
   });
+
+  testWidgets(
+    'Ryan keeps skills in chats whose assistant was deleted',
+    (tester) async {
+      final settings = SettingsProvider(createBusinessTestPreferences());
+      final assistants = AssistantProvider(
+        preferences: createBusinessTestPreferences(),
+      );
+      final mcp = McpProvider(preferences: createBusinessTestPreferences());
+      final toolService = McpToolService();
+      final chat = FakeChatService(
+        conversation: Conversation(
+          id: 'chat',
+          title: 'Old chat',
+          assistantId: 'deleted',
+          extras: const {
+            SkillsBinding.keyIds: ['existing'],
+          },
+        ),
+      );
+      addTearDown(settings.dispose);
+      addTearDown(assistants.dispose);
+      addTearDown(mcp.dispose);
+      addTearDown(toolService.dispose);
+      addTearDown(chat.dispose);
+      await Future.wait([settings.loaded, assistants.loaded]);
+      await assistants.addAssistant(name: 'Recovery assistant');
+      await tester.runAsync(() => skills.setEnabled('existing', true));
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+            ChangeNotifierProvider<AssistantProvider>.value(value: assistants),
+            ChangeNotifierProvider<McpProvider>.value(value: mcp),
+            ChangeNotifierProvider<McpToolService>.value(value: toolService),
+            ChangeNotifierProvider<ChatService>.value(value: chat),
+            ChangeNotifierProvider<SkillsService>.value(value: skills),
+          ],
+          child: const SizedBox.shrink(),
+        ),
+      );
+      final assistant = assistants.resolveConversationAssistant('deleted')!;
+      final handler =
+          ToolHandlerService(
+            contextProvider: tester.element(find.byType(SizedBox)),
+          ).buildToolCallHandler(
+            settings,
+            assistant,
+            conversationId: 'chat',
+            workspaceContext: WorkspaceToolContext.skillsOnly(
+              skillsHostDir: skills.skillsDirectory.path,
+              conversationId: 'chat',
+              assistantId: assistant.id,
+            ),
+          )!;
+
+      await tester.runAsync(() async {
+        Future<WorkspaceToolMetadata> readSkill() async {
+          final result = await handler('read_file', {
+            'path': '/skills/existing/SKILL.md',
+          });
+          return WorkspaceToolMetadata.fromJson(
+            ClientToolResult.fromHandler(result).metadata!,
+          );
+        }
+
+        expect((await readSkill()).status, 'ok');
+        await chat.updateConversationExtras('chat', (extras) {
+          return {...extras, SkillsBinding.keyIds: <String>[]};
+        });
+        expect((await readSkill()).code, 'skill_disabled');
+      });
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+    skip: !AppBrand.isVio,
+  );
 
   for (final platform in [
     TargetPlatform.android,

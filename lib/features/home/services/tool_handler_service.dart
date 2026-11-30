@@ -108,9 +108,15 @@ class ToolHandlerService {
       if (conversationId != null && conversation == null) return false;
       final assistants = contextProvider.read<AssistantProvider>();
       final skills = contextProvider.read<SkillsService?>();
-      final owner = conversation?.assistantId ?? assistantId;
-      final assistant = owner == null ? null : assistants.getById(owner);
-      if (owner != null && assistant == null) return false;
+      final owner = conversation?.assistantId;
+      final assistant = owner != null
+          ? assistants.resolveConversationAssistant(owner)
+          : assistantId == null
+          ? null
+          : assistants.getById(assistantId);
+      if ((owner != null || assistantId != null) && assistant == null) {
+        return false;
+      }
       return skills
               ?.resolveForAssistant(
                 assistant,

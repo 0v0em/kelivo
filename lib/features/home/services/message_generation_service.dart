@@ -15,6 +15,7 @@ import 'dart:async';
 import '../../../core/models/quote_ref.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
+import '../../../core/app_brand.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/chat_input_data.dart';
 import '../../../core/models/chat_message.dart';
@@ -47,6 +48,7 @@ import '../../../core/services/workspace/workspace_tools_service.dart';
 import '../../../core/utils/multimodal_input_utils.dart';
 import '../../../utils/sandbox_path_resolver.dart';
 import '../../../utils/kelivo_file_uri.dart';
+import '../../../utils/platform_utils.dart';
 import '../../../utils/assistant_regex.dart';
 import '../../../core/models/assistant_regex.dart';
 import '../controllers/stream_controller.dart' as stream_ctrl;
@@ -1584,7 +1586,9 @@ class MessageGenerationService {
       return WorkspaceToolContext.skillsOnly(
         skillsHostDir: skillsService.skillsDirectory.path,
         conversationId: conversation?.id,
-        assistantId: conversation?.assistantId,
+        assistantId: AppBrand.isVio && PlatformUtils.isMobileTarget
+            ? assistant?.id
+            : conversation?.assistantId,
       );
     } catch (_) {
       return null;

@@ -487,7 +487,9 @@ class WorkspaceToolsService {
     final access = WorkspaceFileAccess(
       paths: ctx.paths,
       skillsOnly: ctx.skillsOnly,
-      canAccessSkill: isSkillAllowed == null
+      // An independently authorized workspace write may install a new skill.
+      // Skill selection still controls reads, including edits that return a diff.
+      canAccessSkill: isSkillAllowed == null || name == 'write_file'
           ? null
           : (resolved) {
               final skillId = _skillIdUnderSkillsRoot(ctx, resolved);
