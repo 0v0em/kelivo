@@ -612,6 +612,8 @@ void main() {
 
           Future<void> open(String active, String other) async {
             await _pumpUntil(tester, () => title(active).evaluate().isNotEmpty);
+            expect(title('picker-fixture'), findsNothing);
+            expect(title('·'), findsNothing);
             await tester.tap(title(active));
             await _pumpUntil(
               tester,
@@ -625,6 +627,8 @@ void main() {
             );
           }
 
+          expect(title('gpt-4o'), findsOneWidget);
+          expect(title('picker-fixture'), findsNothing);
           await tester.enterText(composer, 'Image: A mountain lake');
           await open('gpt-image-2', 'gpt-image-1');
           await tester.tap(option('gpt-image-1'));

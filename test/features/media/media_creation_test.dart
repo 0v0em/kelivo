@@ -1673,6 +1673,13 @@ void main() {
     });
     await tester.pumpAndSettle();
     final initialModel = media.model!.spec.displayName;
+    expect(
+      find.descendant(
+        of: find.byType(CreationMobileBar),
+        matching: find.text(media.model!.provider.id),
+      ),
+      findsNothing,
+    );
     await tester.tap(find.text(initialModel).hitTestable().last);
     await tester.pumpAndSettle();
     final sheet = find.byType(BottomSheet);

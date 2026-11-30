@@ -440,7 +440,6 @@ class _CreationModelTitle extends StatelessWidget {
     final model = media.model;
     return MobileModelTitle(
       model: model?.spec.displayName,
-      providerId: model?.provider.id,
       onTap: media.models.isEmpty
           ? null
           : () => unawaited(showMobileCreationModelPicker(context, media)),

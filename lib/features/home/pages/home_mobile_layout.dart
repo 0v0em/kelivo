@@ -210,9 +210,6 @@ class HomeMobileScaffold extends StatelessWidget {
     Widget modelTitle(ModelDisplayInfo? preview) => AppBrand.isVio
         ? MobileModelTitle(
             model: preview == null ? modelDisplay : preview.modelDisplay,
-            providerId: preview == null
-                ? providerName
-                : preview.providerKey ?? preview.providerName,
             asCaption: true,
             onTap: onSelectModel,
           )

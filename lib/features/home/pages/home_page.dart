@@ -1447,9 +1447,7 @@ class _HomePageState extends State<HomePage>
         assistantPickerCloseTick: _assistantPickerCloseTick,
         loadingConversationIds: _controller.loadingConversationIds,
         conversationId: _controller.currentConversation?.id,
-        providerName: AppBrand.isVio
-            ? defaultModel.providerKey
-            : defaultModel.providerName,
+        providerName: defaultModel.providerName,
         modelDisplay: defaultModel.modelDisplay,
         creationDraft: AppBrand.isVio ? _controller.creationDraft : null,
         previewModel: AppBrand.isVio ? previewModel : null,
