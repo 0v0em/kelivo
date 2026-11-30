@@ -1778,6 +1778,14 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     super.dispose();
   }
 
+  bool get _usesMobileMessageMenu =>
+      AppBrand.isVio && PlatformUtils.isMobileTarget && widget.onMore != null;
+
+  VoidCallback? get _messageLongPress =>
+      _usesMobileMessageMenu && !widget.message.isStreaming
+      ? widget.onMore
+      : null;
+
   void _showUserContextMenu() {
     // Haptic feedback (optional)
     try {
@@ -2172,14 +2180,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
           const SizedBox(height: 8),
           // Message content (context menu: long-press on mobile, right-click on desktop)
           GestureDetector(
-            onLongPressStart: (_) {
-              final isDesktop =
-                  defaultTargetPlatform == TargetPlatform.macOS ||
-                  defaultTargetPlatform == TargetPlatform.windows ||
-                  defaultTargetPlatform == TargetPlatform.linux;
-              if (isDesktop) return; // Desktop uses right-click menu
-              _showUserContextMenu();
-            },
+            onLongPress: PlatformUtils.isMobileTarget && !_usesMobileMessageMenu
+                ? _showUserContextMenu
+                : null,
             onSecondaryTapDown: (details) {
               final isDesktop =
                   defaultTargetPlatform == TargetPlatform.macOS ||
@@ -2266,49 +2269,52 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                         ),
                         const SizedBox(width: 6),
                       ],
-                      SizedBox(
-                        width: 28,
-                        height: 28,
-                        child: Center(
-                          child: GestureDetector(
-                            key: _moreBtnKey1,
-                            onTapDown: (d) {
-                              final isDesktop =
-                                  defaultTargetPlatform ==
-                                      TargetPlatform.macOS ||
-                                  defaultTargetPlatform ==
-                                      TargetPlatform.windows ||
-                                  defaultTargetPlatform == TargetPlatform.linux;
-                              if (isDesktop) {
-                                try {
-                                  DesktopMenuAnchor.setPosition(
-                                    d.globalPosition,
-                                  );
-                                } catch (_) {}
-                              }
-                            },
-                            onTap: () {
-                              final isDesktop =
-                                  defaultTargetPlatform ==
-                                      TargetPlatform.macOS ||
-                                  defaultTargetPlatform ==
-                                      TargetPlatform.windows ||
-                                  defaultTargetPlatform == TargetPlatform.linux;
-                              if (isDesktop) {
-                                _setAnchorFromKey(_moreBtnKey1);
-                              }
-                              widget.onMore?.call();
-                            },
-                            child: IosIconButton(
-                              size: 16,
-                              padding: EdgeInsets.all(4),
-                              icon: Lucide.Ellipsis,
-                              color: cs.onSurface.withValues(alpha: 0.9),
-                              onTap: null,
+                      if (!_usesMobileMessageMenu)
+                        SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: Center(
+                            child: GestureDetector(
+                              key: _moreBtnKey1,
+                              onTapDown: (d) {
+                                final isDesktop =
+                                    defaultTargetPlatform ==
+                                        TargetPlatform.macOS ||
+                                    defaultTargetPlatform ==
+                                        TargetPlatform.windows ||
+                                    defaultTargetPlatform ==
+                                        TargetPlatform.linux;
+                                if (isDesktop) {
+                                  try {
+                                    DesktopMenuAnchor.setPosition(
+                                      d.globalPosition,
+                                    );
+                                  } catch (_) {}
+                                }
+                              },
+                              onTap: () {
+                                final isDesktop =
+                                    defaultTargetPlatform ==
+                                        TargetPlatform.macOS ||
+                                    defaultTargetPlatform ==
+                                        TargetPlatform.windows ||
+                                    defaultTargetPlatform ==
+                                        TargetPlatform.linux;
+                                if (isDesktop) {
+                                  _setAnchorFromKey(_moreBtnKey1);
+                                }
+                                widget.onMore?.call();
+                              },
+                              child: IosIconButton(
+                                size: 16,
+                                padding: EdgeInsets.all(4),
+                                icon: Lucide.Ellipsis,
+                                color: cs.onSurface.withValues(alpha: 0.9),
+                                onTap: null,
+                              ),
                             ),
                           ),
                         ),
-                      ),
                     ],
                     if (showVersionSwitcher) ...[
                       if (showUserActions) const SizedBox(width: 6),
@@ -2479,8 +2485,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         child: content,
       ),
     );
-    if (isDesktop) {
+    if (isDesktop || _messageLongPress != null) {
       content = AppSelectionArea(
+        onMessageMenuRequested: _messageLongPress,
         key: ValueKey('user_${widget.message.id}'),
         message: widget.message,
         sourceText: visualText,
@@ -3090,6 +3097,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       markdown: enableAssistantMarkdown,
       child: RepaintBoundary(
         child: AppSelectionArea(
+          onMessageMenuRequested: _messageLongPress,
           message: widget.message,
           sourceText: visualContent,
           sourceMap: sourceMap,
@@ -4056,6 +4064,8 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                           height: 1.4,
                                         ),
                                         child: AppSelectionArea(
+                                          onMessageMenuRequested:
+                                              _messageLongPress,
                                           key: ValueKey(
                                             'translation_${widget.message.id}',
                                           ),
@@ -4154,10 +4164,13 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                 ),
                               ),
                             ),
-                            if (!AppBrand.isVio) ...[
-                              Consumer<TtsProvider>(
+                            if (!AppBrand.isVio ||
+                                (widget.onSpeak != null &&
+                                    widget.message.content.trim().isNotEmpty))
+                              Consumer<TtsProvider?>(
                                 builder: (context, tts, _) {
-                                  final ttsActive = tts.playbackState.isActive;
+                                  final ttsActive =
+                                      tts?.playbackState.isActive == true;
                                   return SizedBox(
                                     width: 28,
                                     height: 28,
@@ -4166,6 +4179,9 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                         size: 16,
                                         padding: EdgeInsets.all(4),
                                         onTap: widget.onSpeak,
+                                        tooltip: ttsActive
+                                            ? l10n.ttsServicesPageStopTooltip
+                                            : l10n.chatMessageWidgetSpeakTooltip,
                                         color: cs.onSurface.withValues(
                                           alpha: 0.9,
                                         ),
@@ -4197,6 +4213,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                   );
                                 },
                               ),
+                            if (!AppBrand.isVio) ...[
                               SizedBox(
                                 width: 28,
                                 height: 28,
@@ -4246,51 +4263,54 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                                 ),
                               ),
                             ],
-                            SizedBox(
-                              width: 28,
-                              height: 28,
-                              child: Center(
-                                child: GestureDetector(
-                                  key: _moreBtnKey2,
-                                  onTapDown: (d) {
-                                    final isDesktop =
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.macOS ||
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.windows ||
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.linux;
-                                    if (isDesktop) {
-                                      try {
-                                        DesktopMenuAnchor.setPosition(
-                                          d.globalPosition,
-                                        );
-                                      } catch (_) {}
-                                    }
-                                  },
-                                  onTap: () {
-                                    final isDesktop =
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.macOS ||
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.windows ||
-                                        defaultTargetPlatform ==
-                                            TargetPlatform.linux;
-                                    if (isDesktop) {
-                                      _setAnchorFromKey(_moreBtnKey2);
-                                    }
-                                    widget.onMore?.call();
-                                  },
-                                  child: IosIconButton(
-                                    size: 16,
-                                    padding: EdgeInsets.all(4),
-                                    icon: Lucide.Ellipsis,
-                                    color: cs.onSurface.withValues(alpha: 0.9),
-                                    onTap: null,
+                            if (!_usesMobileMessageMenu)
+                              SizedBox(
+                                width: 28,
+                                height: 28,
+                                child: Center(
+                                  child: GestureDetector(
+                                    key: _moreBtnKey2,
+                                    onTapDown: (d) {
+                                      final isDesktop =
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.macOS ||
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.windows ||
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.linux;
+                                      if (isDesktop) {
+                                        try {
+                                          DesktopMenuAnchor.setPosition(
+                                            d.globalPosition,
+                                          );
+                                        } catch (_) {}
+                                      }
+                                    },
+                                    onTap: () {
+                                      final isDesktop =
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.macOS ||
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.windows ||
+                                          defaultTargetPlatform ==
+                                              TargetPlatform.linux;
+                                      if (isDesktop) {
+                                        _setAnchorFromKey(_moreBtnKey2);
+                                      }
+                                      widget.onMore?.call();
+                                    },
+                                    child: IosIconButton(
+                                      size: 16,
+                                      padding: EdgeInsets.all(4),
+                                      icon: Lucide.Ellipsis,
+                                      color: cs.onSurface.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                      onTap: null,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
                             if ((widget.versionCount ?? 1) > 1) ...[
                               _BranchSelector(
                                 index: widget.versionIndex ?? 0,
@@ -4486,7 +4506,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       context,
       target: target,
     );
-    final child = switch (target) {
+    var child = switch (target) {
       ChatBubbleStyleTarget.user => _buildUserMessage(),
       ChatBubbleStyleTarget.thinkingToolCard => _buildToolMessage(),
       ChatBubbleStyleTarget.assistant => PageStorage(
@@ -4494,6 +4514,21 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         child: _buildAssistantMessage(),
       ),
     };
+    if (target != ChatBubbleStyleTarget.thinkingToolCard &&
+        _messageLongPress != null) {
+      child = Stack(
+        children: [
+          // The message content gets first chance to handle text selection.
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onLongPress: _messageLongPress,
+            ),
+          ),
+          child,
+        ],
+      );
+    }
     return ChatSurfaceTheme(palette: palette, child: child);
   }
 }

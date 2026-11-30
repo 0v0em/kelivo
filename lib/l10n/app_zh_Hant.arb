@@ -5766,5 +5766,6 @@
   "ryanSettingsTools": "工具",
   "ryanCreationHelp": "創作先用目前線路。沒有合適模型時，Ryan 會自動切換到可用線路。",
   "ryanHelpResponsesApi": "供應商要求使用 /responses 時才打開。",
-  "ryanHelpApiPath": "通常使用 /chat/completions。供應商提供其他路徑時再改。"
+  "ryanHelpApiPath": "通常使用 /chat/completions。供應商提供其他路徑時再改。",
+  "ryanMessageActions": "訊息操作"
 }

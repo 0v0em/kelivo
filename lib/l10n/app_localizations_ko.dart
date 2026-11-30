@@ -19340,4 +19340,7 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get ryanHelpApiPath =>
       '제공업체가 다른 경로를 안내하지 않았다면 /chat/completions를 그대로 두세요.';
+
+  @override
+  String get ryanMessageActions => '메시지 작업';
 }

@@ -5766,5 +5766,6 @@
   "ryanSettingsTools": "Инструменты",
   "ryanCreationHelp": "Сначала используется поставщик чата. Если нужной модели нет, Ryan подберёт другого поставщика.",
   "ryanHelpResponsesApi": "Включите, если поставщик просит использовать /responses.",
-  "ryanHelpApiPath": "Оставьте /chat/completions, если поставщик не дал другой путь."
+  "ryanHelpApiPath": "Оставьте /chat/completions, если поставщик не дал другой путь.",
+  "ryanMessageActions": "Действия с сообщением"
 }

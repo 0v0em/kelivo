@@ -30,7 +30,6 @@ enum MessageVersionDeleteScope { current, others, all }
 
 enum MessageMoreAction {
   edit,
-  speak,
   translate,
   fork,
   deleteCurrentVersion(MessageVersionDeleteScope.current),
@@ -435,18 +434,12 @@ class _MessageMoreSheetState extends State<_MessageMoreSheet> {
           onTap: _showWebPreview,
         ),
       if (!simplified && !isUser) edit(),
-      if (simplified && !isUser && hasText) ...[
-        _actionItem(
-          icon: Lucide.Volume2,
-          label: l10n.chatMessageWidgetSpeakTooltip,
-          onTap: () => select(MessageMoreAction.speak),
-        ),
+      if (simplified && !isUser && hasText)
         _actionItem(
           icon: Lucide.Languages,
           label: l10n.chatMessageWidgetTranslateTooltip,
           onTap: () => select(MessageMoreAction.translate),
         ),
-      ],
       _actionItem(
         icon: Lucide.CheckSquare,
         label: l10n.messageMoreSheetSelectMessages,
@@ -470,20 +463,6 @@ class _MessageMoreSheetState extends State<_MessageMoreSheet> {
           label: l10n.messageMoreSheetCreateBranch,
           onTap: () => select(MessageMoreAction.fork),
         ),
-      if (simplified && widget.hasMultipleVersions) ...[
-        _actionItem(
-          icon: LucideIcons.listMinus,
-          label: l10n.homePageDeleteOtherVersions,
-          danger: true,
-          onTap: () => select(MessageMoreAction.deleteOtherVersions),
-        ),
-        _actionItem(
-          icon: Lucide.Trash,
-          label: l10n.homePageDeleteAllVersions,
-          danger: true,
-          onTap: () => select(MessageMoreAction.deleteAllVersions),
-        ),
-      ],
     ];
 
     final maxHeight = MediaQuery.sizeOf(context).height * 0.8;
@@ -520,21 +499,7 @@ class _MessageMoreSheetState extends State<_MessageMoreSheet> {
                         if (hasText || !simplified) selectCopy(),
                         if (simplified && isUser) edit(),
                       ]),
-                    if (simplified)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: ExpansionTile(
-                          leading: const Icon(LucideIcons.slidersHorizontal),
-                          title: Text(l10n.compressAdvanced),
-                          backgroundColor: sheetTileColor(context),
-                          collapsedBackgroundColor: sheetTileColor(context),
-                          shape: const Border(),
-                          collapsedShape: const Border(),
-                          children: [_actionGroup(advanced)],
-                        ),
-                      )
-                    else
-                      _actionGroup(advanced),
+                    _actionGroup(advanced),
                     _actionGroup([
                       _actionItem(
                         icon: Lucide.Trash2,
@@ -546,7 +511,7 @@ class _MessageMoreSheetState extends State<_MessageMoreSheet> {
                           ).pop(MessageMoreAction.deleteCurrentVersion);
                         },
                       ),
-                      if (!simplified && widget.hasMultipleVersions) ...[
+                      if (widget.hasMultipleVersions) ...[
                         _actionItem(
                           icon: LucideIcons.listMinus,
                           label: l10n.homePageDeleteOtherVersions,

@@ -34733,6 +34733,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Leave this as /chat/completions unless your provider gives you a different path.'**
   String get ryanHelpApiPath;
+
+  /// Text selection toolbar button that opens actions for the entire chat message.
+  ///
+  /// In en, this message translates to:
+  /// **'Message actions'**
+  String get ryanMessageActions;
 }
 
 class _AppLocalizationsDelegate

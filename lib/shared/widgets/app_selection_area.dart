@@ -55,6 +55,7 @@ class AppSelectionArea extends StatefulWidget {
     this.sourceOffset,
     this.sourceMap,
     this.onQuoteSelected,
+    this.onMessageMenuRequested,
     this.quoteTextOnly = false,
   });
 
@@ -68,6 +69,7 @@ class AppSelectionArea extends StatefulWidget {
   final int? sourceOffset;
   final SourceTextMap? sourceMap;
   final VoidCallback? onQuoteSelected;
+  final VoidCallback? onMessageMenuRequested;
 
   /// Capture a quote chip without linking its text to message body offsets.
   final bool quoteTextOnly;
@@ -443,6 +445,22 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
     }
   }
 
+  ContextMenuButtonItem? _messageActionsItem(
+    BuildContext context,
+    SelectableRegionState region,
+  ) {
+    final open = widget.onMessageMenuRequested;
+    if (open == null) return null;
+    return ContextMenuButtonItem(
+      label: AppLocalizations.of(context)!.ryanMessageActions,
+      onPressed: () {
+        region.hideToolbar();
+        region.clearSelection();
+        open();
+      },
+    );
+  }
+
   Widget _buildMenu(BuildContext context, SelectableRegionState region) {
     final text = _selectedText;
     // Reading these anchors consumes Flutter's saved right-click position.
@@ -474,6 +492,7 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
             )
           else
             item,
+        if (_messageActionsItem(context, region) case final actions?) actions,
         if (_markdownSelection.hasSelection)
           ContextMenuButtonItem(
             label: AppLocalizations.of(context)!.markdownCopyMarkdownAction,
@@ -560,6 +579,7 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
           : l10n.selectionTranslate,
       onPressed: () => _translate(snapshot, anchor),
     );
+    final messageActions = _messageActionsItem(context, region);
     final selectAll =
         items
             .where((item) => item.type == ContextMenuButtonType.selectAll)
@@ -599,6 +619,7 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
         onDismiss: () => region.hideToolbar(false),
         buttonItems: [
           copy,
+          if (messageActions != null) messageActions,
           quote,
           if (systemTranslate != null) systemTranslate,
           translate,
@@ -618,6 +639,7 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
     ];
     final buttonItems = [
       copy,
+      if (messageActions != null) messageActions,
       quote,
       translate,
       markdown,

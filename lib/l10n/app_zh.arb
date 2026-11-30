@@ -7068,5 +7068,6 @@
   "ryanSettingsTools": "工具",
   "ryanCreationHelp": "创作先用当前线路。没有合适模型时，Ryan 会自动换一条可用线路。",
   "ryanHelpResponsesApi": "供应商要求用 /responses 时才打开。",
-  "ryanHelpApiPath": "通常用 /chat/completions。供应商给了其他路径时再改。"
+  "ryanHelpApiPath": "通常用 /chat/completions。供应商给了其他路径时再改。",
+  "ryanMessageActions": "消息操作"
 }

@@ -19958,4 +19958,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ryanHelpApiPath =>
       'Leave this as /chat/completions unless your provider gives you a different path.';
+
+  @override
+  String get ryanMessageActions => 'Message actions';
 }

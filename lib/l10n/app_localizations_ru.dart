@@ -20312,4 +20312,7 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get ryanHelpApiPath =>
       'Оставьте /chat/completions, если поставщик не дал другой путь.';
+
+  @override
+  String get ryanMessageActions => 'Действия с сообщением';
 }

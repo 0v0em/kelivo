@@ -5766,5 +5766,6 @@
   "ryanSettingsTools": "Araçlar",
   "ryanCreationHelp": "Önce sohbetin sağlayıcısı kullanılır. Uygun model yoksa Ryan başka bir sağlayıcı seçer.",
   "ryanHelpResponsesApi": "Sağlayıcın /responses kullanmanı istiyorsa aç.",
-  "ryanHelpApiPath": "Sağlayıcın farklı bir yol vermediyse /chat/completions olarak bırak."
+  "ryanHelpApiPath": "Sağlayıcın farklı bir yol vermediyse /chat/completions olarak bırak.",
+  "ryanMessageActions": "Mesaj işlemleri"
 }

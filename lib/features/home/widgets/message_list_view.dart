@@ -2732,8 +2732,6 @@ class _MessageListViewState extends State<MessageListView> {
           if (start != null) widget.onUndoContextOperation?.call(start);
         } else if (action?.deleteScope case final scope?) {
           await widget.onDeleteMessage?.call(message, scope);
-        } else if (action == MessageMoreAction.speak) {
-          widget.onSpeakMessage?.call(message);
         } else if (action == MessageMoreAction.translate) {
           widget.onTranslateMessage?.call(message);
         } else if (action == MessageMoreAction.edit) {

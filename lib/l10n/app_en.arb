@@ -25863,5 +25863,9 @@
   "ryanHelpApiPath": "Leave this as /chat/completions unless your provider gives you a different path.",
   "@ryanHelpApiPath": {
     "description": "Brief help for the path of a Chat Completions API."
+  },
+  "ryanMessageActions": "Message actions",
+  "@ryanMessageActions": {
+    "description": "Text selection toolbar button that opens actions for the entire chat message."
   }
 }

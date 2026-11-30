@@ -20069,4 +20069,7 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get ryanHelpApiPath =>
       'Sağlayıcın farklı bir yol vermediyse /chat/completions olarak bırak.';
+
+  @override
+  String get ryanMessageActions => 'Mesaj işlemleri';
 }

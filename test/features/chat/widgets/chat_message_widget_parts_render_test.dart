@@ -1,3 +1,8 @@
+import 'dart:async';
+import 'package:Kelivo/core/app_brand.dart';
+import 'package:Kelivo/features/chat/widgets/message_more_sheet.dart';
+import 'package:Kelivo/icons/lucide_adapter.dart';
+import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'package:Kelivo/core/database/app_database.dart';
 import 'package:Kelivo/core/database/media_repository.dart';
@@ -9,6 +14,7 @@ import 'package:Kelivo/features/media/providers/media_creation_controller.dart';
 import 'package:Kelivo/core/services/tools/generate_image_tool.dart';
 import 'package:Kelivo/features/chat/widgets/chat_creation_images.dart';
 import 'package:Kelivo/features/media/widgets/creation_lightbox.dart';
+import '../../../support/android_selection_menu_mock.dart';
 import '../../../support/markdown_render_helpers.dart';
 import '../../../support/business_test_harness.dart';
 import 'package:Kelivo/core/models/chat_message.dart';
@@ -80,6 +86,100 @@ void expectAbove(WidgetTester tester, Object upper, Object lower) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+    'Ryan reads from the reply row and keeps word copying and message actions',
+    (tester) async {
+      final androidMenu = AndroidSelectionMenuMock();
+      addTearDown(androidMenu.dispose);
+      final message = ChatMessage(
+        id: 'menu-reply',
+        conversationId: 'menu-chat',
+        role: 'assistant',
+        content: 'alpha beta gamma',
+      );
+      String? copied;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      var spoke = 0;
+      await tester.pumpWidget(
+        _buildHarness(
+          child: Builder(
+            builder: (context) => ChatMessageWidget(
+              message: message,
+              onSpeak: () => spoke++,
+              onMore: () {
+                unawaited(
+                  showMessageMoreSheet(
+                    context,
+                    message,
+                    hasMultipleVersions: false,
+                    canCreateBranch: true,
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(ChatMessageWidget)),
+      )!;
+      final row = find.byKey(const ValueKey('assistant-actions'));
+      expect(
+        find.descendant(of: row, matching: find.byIcon(Lucide.Ellipsis)),
+        findsNothing,
+      );
+      await tester.tap(find.byTooltip(l10n.chatMessageWidgetSpeakTooltip));
+      expect(spoke, 1);
+
+      Future<void> selectFirstWord() async {
+        final paragraph = renderedParagraphsWith('alpha beta gamma').single;
+        final word = paragraph
+            .getBoxesForSelection(
+              const TextSelection(baseOffset: 0, extentOffset: 5),
+            )
+            .first
+            .toRect()
+            .center;
+        await tester.longPressAt(paragraph.localToGlobal(word));
+        await tester.pumpAndSettle();
+      }
+
+      await selectFirstWord();
+      expect(androidMenu.labels.take(2), ['Copy', l10n.ryanMessageActions]);
+      await androidMenu.press('Copy');
+      await tester.pumpAndSettle();
+      expect(copied, 'alpha');
+
+      await selectFirstWord();
+      await androidMenu.press(l10n.ryanMessageActions);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.genuiCopySourceMarkdown), findsOneWidget);
+      expect(find.text(l10n.chatMessageWidgetTranslateTooltip), findsOneWidget);
+      expect(find.text(l10n.chatMessageWidgetSpeakTooltip), findsNothing);
+      expect(find.text(l10n.messageMoreSheetCreateBranch), findsOneWidget);
+
+      Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+      await tester.pumpAndSettle();
+      await tester.longPressAt(
+        tester.getTopLeft(find.byType(ChatMessageWidget)) + const Offset(8, 24),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.messageMoreSheetCreateBranch), findsOneWidget);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+    skip: !AppBrand.isVio,
+  );
 
   testWidgets(
     'multiple generated images follow their calls and unlinked outputs stay below the reply',

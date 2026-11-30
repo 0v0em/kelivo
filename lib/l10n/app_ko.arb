@@ -5766,5 +5766,6 @@
   "ryanSettingsTools": "도구",
   "ryanCreationHelp": "현재 대화의 제공업체를 먼저 써요. 알맞은 모델이 없으면 Ryan이 다른 제공업체를 찾아요.",
   "ryanHelpResponsesApi": "제공업체가 /responses를 쓰라고 안내할 때 켜세요.",
-  "ryanHelpApiPath": "제공업체가 다른 경로를 안내하지 않았다면 /chat/completions를 그대로 두세요."
+  "ryanHelpApiPath": "제공업체가 다른 경로를 안내하지 않았다면 /chat/completions를 그대로 두세요.",
+  "ryanMessageActions": "메시지 작업"
 }

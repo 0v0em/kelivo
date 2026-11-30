@@ -18778,6 +18778,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ryanHelpApiPath => '通常用 /chat/completions。供应商给了其他路径时再改。';
+
+  @override
+  String get ryanMessageActions => '消息操作';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -37554,6 +37557,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ryanHelpApiPath => '通常用 /chat/completions。供应商给了其他路径时再改。';
+
+  @override
+  String get ryanMessageActions => '消息操作';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -56399,4 +56405,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ryanHelpApiPath => '通常使用 /chat/completions。供應商提供其他路徑時再改。';
+
+  @override
+  String get ryanMessageActions => '訊息操作';
 }
