@@ -138,8 +138,12 @@ class DefaultModelPage extends StatelessWidget {
             icon: Lucide.MessagesSquare,
             title: l10n.defaultModelPageSuggestionModelTitle,
             subtitle: l10n.defaultModelPageSuggestionModelSubtitle,
-            modelProvider: settings.suggestionModelProvider,
-            modelId: settings.suggestionModelId,
+            modelProvider: settings.isSuggestionGenerationEnabled
+                ? settings.suggestionModelProvider
+                : null,
+            modelId: settings.isSuggestionGenerationEnabled
+                ? settings.suggestionModelId
+                : null,
             fallbackProvider: settings.currentModelProvider,
             fallbackModelId: settings.currentModelId,
             disabledWhenUnset: !settings.isSuggestionGenerationEnabled,

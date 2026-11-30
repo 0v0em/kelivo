@@ -1,3 +1,6 @@
+import 'package:Kelivo/core/models/media_creation.dart';
+import 'package:Kelivo/features/home/services/chat_image_routing.dart';
+import 'package:Kelivo/features/home/utils/model_display_helper.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -181,6 +184,8 @@ void main() {
     bool showChatListDate = false,
     AssistantProvider? assistantProvider,
     InteractiveDrawerController? mobileDrawer,
+    ValueListenable<ChatCreationDraft>? creationDraft,
+    ModelDisplayInfo? Function(ChatCreationDraft)? previewModel,
     SettingsProvider? settingsProvider,
     FutureOr<void> Function(String id, {bool closeDrawer})?
     onSelectConversation,
@@ -215,6 +220,8 @@ void main() {
                   conversationId: service.currentConversationId,
                   providerName: null,
                   modelDisplay: null,
+                  creationDraft: creationDraft,
+                  previewModel: previewModel,
                   onToggleDrawer: mobileDrawer.toggle,
                   onDismissKeyboard: () {},
                   onSelectConversation: (id) => onSelectConversation?.call(id),
@@ -707,6 +714,52 @@ void main() {
       expect(find.text('Orphaned topic'), findsOneWidget);
       expect(find.text('Second topic'), findsOneWidget);
     });
+  });
+
+  testWidgets('the chat header shows the actual creation model', (
+    tester,
+  ) async {
+    final service = createService();
+    await tester.runAsync(() => service.createConversation(title: 'Open chat'));
+    final drawer = InteractiveDrawerController();
+    final draft = ValueNotifier<ChatCreationDraft>((
+      mode: null,
+      referenceCount: 0,
+    ));
+    addTearDown(drawer.dispose);
+    addTearDown(draft.dispose);
+    await pumpDrawer(
+      tester,
+      service,
+      mobileDrawer: drawer,
+      creationDraft: draft,
+      previewModel: (value) => switch (value.mode) {
+        MediaMode.image => const ModelDisplayInfo(
+          modelDisplay: 'image-model',
+          providerName: 'Photo line',
+        ),
+        MediaMode.video => const ModelDisplayInfo(
+          modelDisplay: 'video-model',
+          providerName: 'Video line',
+        ),
+        null => null,
+      },
+    );
+    final l10n = AppLocalizations.of(tester.element(find.byType(AppBar)))!;
+    final select = find.text(l10n.chatInputBarSelectModelTooltip);
+    expect(select, findsOneWidget);
+    draft.value = (mode: MediaMode.image, referenceCount: 0);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('image-model (Photo line)'), findsOneWidget);
+    draft.value = (mode: MediaMode.video, referenceCount: 0);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('video-model (Video line)'), findsOneWidget);
+    draft.value = (mode: null, referenceCount: 0);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(select, findsOneWidget);
   });
 
   testWidgets('the open chat header rebuilds only for its own title', (

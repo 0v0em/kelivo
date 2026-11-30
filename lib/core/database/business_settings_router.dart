@@ -172,6 +172,7 @@ final class BusinessKeyRegistry {
     'summary_prompt_v1',
     'suggestion_model_v1',
     'suggestion_generation_enabled_v1',
+    'ryan_suggestion_generation_enabled_v1',
     'suggestion_prompt_v1',
     'suggestion_insert_on_tap_only_v1',
     'compress_model_v1',

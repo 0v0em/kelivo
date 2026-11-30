@@ -18732,7 +18732,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatCreationNoVideoOnLine => '当前线路没有可用的视频模型。先到供应商设置里启用一个。';
 
   @override
-  String get chatCreationReferenceMismatch => '当前线路的模型不支持这些参考图。调整图片数量后再试。';
+  String get chatCreationReferenceMismatch => '没有模型支持这些参考图。调整照片数量后再试。';
 
   @override
   String get chatCreationPhotoAttachments => '创作图片或视频时只能附照片。要发文档，请切到聊天模型。';
@@ -18771,7 +18771,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ryanSettingsTools => '工具';
 
   @override
-  String get ryanCreationHelp => '图片和视频都走当前对话的线路。附上照片，就能用它作参考。';
+  String get ryanCreationHelp => '创作先用当前线路。没有合适模型时，Ryan 会自动换一条可用线路。';
 
   @override
   String get ryanHelpResponsesApi => '供应商要求用 /responses 时才打开。';
@@ -37508,7 +37508,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get chatCreationNoVideoOnLine => '当前线路没有可用的视频模型。先到供应商设置里启用一个。';
 
   @override
-  String get chatCreationReferenceMismatch => '当前线路的模型不支持这些参考图。调整图片数量后再试。';
+  String get chatCreationReferenceMismatch => '没有模型支持这些参考图。调整照片数量后再试。';
 
   @override
   String get chatCreationPhotoAttachments => '创作图片或视频时只能附照片。要发文档，请切到聊天模型。';
@@ -37547,7 +37547,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ryanSettingsTools => '工具';
 
   @override
-  String get ryanCreationHelp => '图片和视频都走当前对话的线路。附上照片，就能用它作参考。';
+  String get ryanCreationHelp => '创作先用当前线路。没有合适模型时，Ryan 会自动换一条可用线路。';
 
   @override
   String get ryanHelpResponsesApi => '供应商要求用 /responses 时才打开。';
@@ -56353,7 +56353,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get chatCreationNoVideoOnLine => '目前線路沒有可用的影片模型。先在供應商設定中啟用一個。';
 
   @override
-  String get chatCreationReferenceMismatch => '目前線路的模型不支援這些參考圖。調整圖片數量後再試。';
+  String get chatCreationReferenceMismatch => '沒有模型支援這些參考圖。調整照片數量後再試。';
 
   @override
   String get chatCreationPhotoAttachments => '創作圖片或影片時只能附照片。要傳文件，請切換到聊天模型。';
@@ -56392,7 +56392,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ryanSettingsTools => '工具';
 
   @override
-  String get ryanCreationHelp => '圖片和影片都走目前對話的線路。附上照片就能作為參考。';
+  String get ryanCreationHelp => '創作先用目前線路。沒有合適模型時，Ryan 會自動切換到可用線路。';
 
   @override
   String get ryanHelpResponsesApi => '供應商要求使用 /responses 時才打開。';

@@ -19906,7 +19906,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatCreationReferenceMismatch =>
-      'This provider’s models need a different number of photos. Change the attachments and retry.';
+      'No available model accepts this number of photos. Change the attachments and retry.';
 
   @override
   String get chatCreationPhotoAttachments =>
@@ -19949,7 +19949,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ryanCreationHelp =>
-      'Images and videos use the provider for this chat. Attach a photo to use it as a reference.';
+      'Creation uses the current provider first. Ryan can switch providers if a model is missing.';
 
   @override
   String get ryanHelpResponsesApi =>

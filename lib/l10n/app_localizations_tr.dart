@@ -20060,7 +20060,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ryanCreationHelp =>
-      'Görselleri ve videoları bu sohbetin sağlayıcısı üretir. Referans için fotoğraf ekle.';
+      'Önce sohbetin sağlayıcısı kullanılır. Uygun model yoksa Ryan başka bir sağlayıcı seçer.';
 
   @override
   String get ryanHelpResponsesApi =>

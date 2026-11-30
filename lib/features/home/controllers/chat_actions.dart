@@ -1256,13 +1256,21 @@ class ChatActions {
           assistant,
           conversation: conversation,
         );
-    final route = routeChatCreation(
-      settings,
-      creationLabels,
-      modelConfig,
-      input.text,
-      input.imagePaths.toSet().length,
-    );
+    final ChatCreationRoute route = creationLabels == null
+        ? (selection: null, error: null)
+        : await planChatCreation(
+            settings,
+            creationLabels,
+            modelConfig,
+            input.text,
+            input.imagePaths.toSet().length,
+            conversationId: conversation.id,
+          );
+    if (creationLabels != null &&
+        (!contextProvider.mounted ||
+            chatService.getConversation(conversation.id) == null)) {
+      return ChatActionResult.error('conversation_not_found');
+    }
     if (route.error case final error?) return ChatActionResult.error(error);
     final mediaSelection = route.selection;
     if (mediaSelection case final selected?) {
@@ -1792,13 +1800,21 @@ class ChatActions {
     final creationLabels = AppBrand.isVio && !scheduled && modelOverride == null
         ? l10n
         : null;
-    final route = routeChatCreation(
-      settings,
-      creationLabels,
-      modelConfig,
-      originalText,
-      references.toSet().length,
-    );
+    final ChatCreationRoute route = creationLabels == null
+        ? (selection: null, error: null)
+        : await planChatCreation(
+            settings,
+            creationLabels,
+            modelConfig,
+            originalText,
+            references.toSet().length,
+            conversationId: conversation.id,
+          );
+    if (creationLabels != null &&
+        (!contextProvider.mounted ||
+            chatService.getConversation(conversation.id) == null)) {
+      return ChatActionResult.error('conversation_not_found');
+    }
     if (route.error case final error?) return ChatActionResult.error(error);
     final mediaSelection = route.selection;
     if (mediaSelection case final selected?) {

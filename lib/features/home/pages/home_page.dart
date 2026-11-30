@@ -1,3 +1,5 @@
+import '../../../core/models/media_creation.dart';
+import '../services/chat_image_routing.dart';
 import '../../../core/app_brand.dart';
 import '../widgets/mobile_chat_welcome.dart';
 import '../../../core/providers/update_provider.dart';
@@ -1167,19 +1169,65 @@ class _HomePageState extends State<HomePage>
       );
     }
 
-    return _buildMobileLayout(
-      context,
-      providerName: modelInfo.providerName,
-      modelDisplay: modelInfo.modelDisplay,
-    );
+    return _buildMobileLayout(context, modelInfo: modelInfo);
   }
 
   Widget _buildMobileLayout(
     BuildContext context, {
-    required String? providerName,
-    required String? modelDisplay,
+    required ModelDisplayInfo modelInfo,
   }) {
     final allSelected = _controller.allSelectableMessagesSelected;
+
+    final settings = context.read<SettingsProvider>();
+    var defaultModel = modelInfo;
+    if (AppBrand.isVio) {
+      final conversation = _controller.currentConversation;
+      defaultModel = getModelDisplayInfo(
+        settings,
+        conversation: conversation,
+        assistant: context
+            .read<AssistantProvider>()
+            .resolveConversationAssistant(conversation?.assistantId),
+      );
+    }
+
+    ModelDisplayInfo? previewModel(ChatCreationDraft draft) {
+      if (draft.mode case final mode?) {
+        final l10n = AppLocalizations.of(context)!;
+        final route = routeChatCreationMode(
+          settings,
+          l10n,
+          (
+            providerKey: defaultModel.providerKey,
+            modelId: defaultModel.modelId,
+          ),
+          mode,
+          draft.referenceCount,
+        );
+        if (route.selection case final selection?) {
+          return describeModel(settings, (
+            providerKey: selection.model.provider.id,
+            modelId: selection.model.spec.id,
+          ));
+        }
+        return ModelDisplayInfo(
+          modelDisplay: mode == MediaMode.image
+              ? l10n.creationNoImageModels
+              : l10n.creationNoVideoModels,
+        );
+      }
+      if (!_controller.isCurrentConversationLoading) return null;
+      final active = _controller.messages.reversed
+          .where(
+            (message) => message.role == 'assistant' && message.isStreaming,
+          )
+          .firstOrNull;
+      if (active?.providerId == null || active?.modelId == null) return null;
+      return describeModel(settings, (
+        providerKey: active!.providerId,
+        modelId: active.modelId,
+      ));
+    }
 
     final creation = _surface == HomeSurface.creation;
     final welcome =
@@ -1217,8 +1265,10 @@ class _HomePageState extends State<HomePage>
         assistantPickerCloseTick: _assistantPickerCloseTick,
         loadingConversationIds: _controller.loadingConversationIds,
         conversationId: _controller.currentConversation?.id,
-        providerName: providerName,
-        modelDisplay: modelDisplay,
+        providerName: defaultModel.providerName,
+        modelDisplay: defaultModel.modelDisplay,
+        creationDraft: AppBrand.isVio ? _controller.creationDraft : null,
+        previewModel: AppBrand.isVio ? previewModel : null,
         onToggleDrawer: () => _drawerController.toggle(),
         onDismissKeyboard: _controller.dismissKeyboard,
         onSelectConversation: (id) {

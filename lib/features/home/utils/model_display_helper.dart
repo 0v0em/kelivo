@@ -155,8 +155,15 @@ ModelDisplayInfo getModelDisplayInfo(
     assistant: assistant,
     allowImageModels: true,
   );
-  final providerKey = resolved.providerKey;
-  final modelId = resolved.modelId;
+  return describeModel(settings, resolved);
+}
+
+ModelDisplayInfo describeModel(
+  SettingsProvider settings,
+  ({String? providerKey, String? modelId}) model,
+) {
+  final providerKey = model.providerKey;
+  final modelId = model.modelId;
 
   if (providerKey == null || modelId == null) {
     return const ModelDisplayInfo();

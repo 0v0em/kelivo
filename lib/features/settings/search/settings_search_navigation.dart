@@ -80,8 +80,10 @@ Future<void> openMobileSettingsSearchResult(
     SettingsSearchDestination.stats => const StatsPage(),
     SettingsSearchDestination.toolSchemas => const ToolSchemaSettingsPage(),
     SettingsSearchDestination.logs => const LogViewerPage(),
-    SettingsSearchDestination.about => const AboutPage(),
-    SettingsSearchDestination.sponsor => const SponsorPage(),
+    SettingsSearchDestination.about =>
+      AppBrand.isVio ? const SizedBox.shrink() : const AboutPage(),
+    SettingsSearchDestination.sponsor =>
+      AppBrand.isVio ? const SizedBox.shrink() : const SponsorPage(),
     SettingsSearchDestination.colorMode || SettingsSearchDestination.hotkeys =>
       throw StateError('This destination is handled by its settings host.'),
   };

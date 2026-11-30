@@ -5751,7 +5751,7 @@
   "chatCreationDefaultHint": "使用目前對話的模型",
   "chatCreationNoImageOnLine": "目前線路沒有可用的圖片模型。先在供應商設定中啟用一個。",
   "chatCreationNoVideoOnLine": "目前線路沒有可用的影片模型。先在供應商設定中啟用一個。",
-  "chatCreationReferenceMismatch": "目前線路的模型不支援這些參考圖。調整圖片數量後再試。",
+  "chatCreationReferenceMismatch": "沒有模型支援這些參考圖。調整照片數量後再試。",
   "chatCreationPhotoAttachments": "創作圖片或影片時只能附照片。要傳文件，請切換到聊天模型。",
   "chatCreationImageConnectionFailed": "圖片連線失敗",
   "chatCreationVideoConnectionFailed": "影片連線失敗",
@@ -5764,7 +5764,7 @@
   "ryanWelcomeInput": "問 Ryan",
   "ryanCreationWorkbench": "創作台",
   "ryanSettingsTools": "工具",
-  "ryanCreationHelp": "圖片和影片都走目前對話的線路。附上照片就能作為參考。",
+  "ryanCreationHelp": "創作先用目前線路。沒有合適模型時，Ryan 會自動切換到可用線路。",
   "ryanHelpResponsesApi": "供應商要求使用 /responses 時才打開。",
   "ryanHelpApiPath": "通常使用 /chat/completions。供應商提供其他路徑時再改。"
 }

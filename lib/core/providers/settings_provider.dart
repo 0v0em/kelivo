@@ -174,8 +174,10 @@ class SettingsProvider extends ChangeNotifier {
   static const String _summaryModelKey = 'summary_model_v1';
   static const String _summaryPromptKey = 'summary_prompt_v1';
   static const String _suggestionModelKey = 'suggestion_model_v1';
-  static const String _suggestionGenerationEnabledKey =
-      'suggestion_generation_enabled_v1';
+  // Ryan makes suggestions a fresh opt-in, including after upgrades.
+  static const String _suggestionGenerationEnabledKey = AppBrand.isVio
+      ? 'ryan_suggestion_generation_enabled_v1'
+      : 'suggestion_generation_enabled_v1';
   static const String _suggestionPromptKey = 'suggestion_prompt_v1';
   static const String _suggestionInsertOnTapOnlyKey =
       'suggestion_insert_on_tap_only_v1';
@@ -974,7 +976,8 @@ class SettingsProvider extends ChangeNotifier {
       }
     }
     _suggestionGenerationEnabled =
-        prefs.getBool(_suggestionGenerationEnabledKey) ?? suggestionSel != null;
+        prefs.getBool(_suggestionGenerationEnabledKey) ??
+        (!AppBrand.isVio && suggestionSel != null);
     // load chat suggestion prompt
     final suggestionp = prefs.getString(_suggestionPromptKey);
     _suggestionPrompt = (suggestionp == null || suggestionp.trim().isEmpty)

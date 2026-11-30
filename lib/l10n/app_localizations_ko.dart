@@ -19332,7 +19332,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ryanCreationHelp =>
-      '이미지와 동영상은 이 대화의 제공업체에서 만들어요. 참고할 사진을 첨부할 수 있어요.';
+      '현재 대화의 제공업체를 먼저 써요. 알맞은 모델이 없으면 Ryan이 다른 제공업체를 찾아요.';
 
   @override
   String get ryanHelpResponsesApi => '제공업체가 /responses를 쓰라고 안내할 때 켜세요.';

@@ -218,7 +218,7 @@ void main() {
           'Please make a video',
           0,
         ).error,
-        l10n.chatCreationNoVideoOnLine,
+        l10n.creationNoVideoModels,
       );
       expect(
         routeChatCreation(
@@ -245,12 +245,18 @@ void main() {
         l10n.creationAddReference,
       );
       expect(
-        routeChatCreation(settings, l10n, line(drawOnly), '图片：换个姿势', 1).error,
-        l10n.chatCreationReferenceMismatch,
+        routeChatCreation(
+          settings,
+          l10n,
+          line(drawOnly),
+          '图片：换个姿势',
+          1,
+        ).selection?.model.provider.id,
+        provider.id,
       );
       expect(
         routeChatCreation(settings, l10n, current, '视频：小猫跑过草地', 0).error,
-        l10n.chatCreationNoVideoOnLine,
+        l10n.creationNoVideoModels,
       );
       expect(
         routeChatCreation(
@@ -264,6 +270,82 @@ void main() {
       );
       expect(parseChatCreation('画图：一只猫').prompt, '一只猫');
       expect(parseChatCreation('動画について聞きたい').mode, isNull);
+    },
+  );
+
+  test(
+    'the chosen chat model plans creation and a compatible line executes it',
+    () async {
+      final labels = AppLocalizationsZh();
+      final chatLine = provider.copyWith(
+        id: 'my-chat-line',
+        baseUrl: 'https://chat.example.test/v1',
+        models: ['gpt-4o'],
+      );
+      final videoLine = provider.copyWith(
+        id: 'video-line',
+        baseUrl: 'https://videos.example.test/v1',
+        models: ['sora-2'],
+      );
+      await settings.setProviderConfig(chatLine.id, chatLine);
+      await settings.setProviderConfig(videoLine.id, videoLine);
+      await settings.setCreationModel(CreationModelSlot.video, (
+        providerKey: videoLine.id,
+        modelId: 'sora-2',
+      ));
+      final current = (providerKey: chatLine.id, modelId: 'gpt-4o');
+      var classifierCalls = 0;
+      String? answer = 'video';
+      Future<String?> classify(
+        ProviderConfig config,
+        String model,
+        String text,
+        int count,
+        String conversation,
+      ) async {
+        classifierCalls++;
+        expect(config.id, chatLine.id);
+        expect(model, 'gpt-4o');
+        expect(conversation, conversationId);
+        return answer;
+      }
+
+      Future<ChatCreationRoute> route(String text) => planChatCreation(
+        settings,
+        labels,
+        current,
+        text,
+        0,
+        conversationId: conversationId,
+        classify: classify,
+      );
+      final planned = await route('做个五秒的小视频，猫走进画面');
+      expect(planned.selection?.model.provider.id, videoLine.id);
+      expect(planned.selection?.model.spec.id, 'sora-2');
+      expect(planned.selection?.mode, MediaMode.video);
+      expect(
+        routeChatCreationMode(
+          settings,
+          labels,
+          current,
+          MediaMode.video,
+          0,
+        ).selection?.model.key,
+        planned.selection?.model.key,
+      );
+      expect(classifierCalls, 1);
+
+      final image = await route('图片：一张猫咪海报');
+      expect(image.selection?.model.provider.id, provider.id);
+      expect((await route('默认模型：写一段视频脚本')).selection, isNull);
+      expect(classifierCalls, 1);
+
+      answer = 'chat';
+      expect((await route('给我一个视频脚本')).selection, isNull);
+      expect(classifierCalls, 2);
+      answer = 'invalid response';
+      expect((await route('生成一个猫咪视频')).selection?.mode, MediaMode.video);
+      expect(classifierCalls, 3);
     },
   );
 

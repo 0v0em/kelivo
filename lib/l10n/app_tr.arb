@@ -5764,7 +5764,7 @@
   "ryanWelcomeInput": "Ryan’a sor",
   "ryanCreationWorkbench": "Üretim stüdyosu",
   "ryanSettingsTools": "Araçlar",
-  "ryanCreationHelp": "Görselleri ve videoları bu sohbetin sağlayıcısı üretir. Referans için fotoğraf ekle.",
+  "ryanCreationHelp": "Önce sohbetin sağlayıcısı kullanılır. Uygun model yoksa Ryan başka bir sağlayıcı seçer.",
   "ryanHelpResponsesApi": "Sağlayıcın /responses kullanmanı istiyorsa aç.",
   "ryanHelpApiPath": "Sağlayıcın farklı bir yol vermediyse /chat/completions olarak bırak."
 }

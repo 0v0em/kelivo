@@ -5764,7 +5764,7 @@
   "ryanWelcomeInput": "Спросить Ryan",
   "ryanCreationWorkbench": "Студия",
   "ryanSettingsTools": "Инструменты",
-  "ryanCreationHelp": "Изображения и видео создаются у поставщика этого чата. Фото можно прикрепить как образец.",
+  "ryanCreationHelp": "Сначала используется поставщик чата. Если нужной модели нет, Ryan подберёт другого поставщика.",
   "ryanHelpResponsesApi": "Включите, если поставщик просит использовать /responses.",
   "ryanHelpApiPath": "Оставьте /chat/completions, если поставщик не дал другой путь."
 }

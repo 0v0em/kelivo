@@ -1,3 +1,4 @@
+import 'package:Kelivo/core/app_brand.dart';
 import "support/business_test_harness.dart";
 import 'package:flutter_test/flutter_test.dart';
 
@@ -5,6 +6,10 @@ import 'package:Kelivo/core/providers/settings_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  const enabledKey = AppBrand.isVio
+      ? 'ryan_suggestion_generation_enabled_v1'
+      : 'suggestion_generation_enabled_v1';
 
   group('SettingsProvider chat suggestions', () {
     test('defaults suggestion model to disabled', () async {
@@ -23,6 +28,28 @@ void main() {
       );
     });
 
+    test(
+      'Ryan starts with suggestions off even with an older opt-in',
+      () async {
+        final harness = await createBusinessTestHarness(
+          initial: {
+            'suggestion_model_v1': 'OpenAI::gpt-test',
+            'suggestion_generation_enabled_v1': true,
+          },
+        );
+        final settings = SettingsProvider(harness.preferences);
+        await settings.loaded;
+        expect(settings.isSuggestionGenerationEnabled, isFalse);
+
+        await settings.setSuggestionModel('OpenAI', 'gpt-test');
+        final reopened = SettingsProvider(harness.preferences);
+        await reopened.loaded;
+        expect(reopened.isSuggestionGenerationEnabled, isTrue);
+        expect(reopened.suggestionModelKey, 'OpenAI::gpt-test');
+      },
+      skip: !AppBrand.isVio,
+    );
+
     test('persists selected suggestion model and prompt', () async {
       final harness = await createBusinessTestHarness(initial: {});
       final settings = SettingsProvider(harness.preferences);
@@ -39,7 +66,7 @@ void main() {
 
       final prefs = harness.preferences;
       expect(prefs.getString('suggestion_model_v1'), 'OpenAI::gpt-test');
-      expect(prefs.getBool('suggestion_generation_enabled_v1'), isTrue);
+      expect(prefs.getBool(enabledKey), isTrue);
       expect(
         prefs.getString('suggestion_prompt_v1'),
         'Custom {content} {locale}',
@@ -88,7 +115,7 @@ void main() {
         expect(settings.isSuggestionGenerationEnabled, isFalse);
         final prefs = harness.preferences;
         expect(prefs.getString('suggestion_model_v1'), isNull);
-        expect(prefs.getBool('suggestion_generation_enabled_v1'), isFalse);
+        expect(prefs.getBool(enabledKey), isFalse);
       },
     );
 
@@ -101,18 +128,12 @@ void main() {
 
       expect(settings.isSuggestionGenerationEnabled, isTrue);
       expect(settings.suggestionModelKey, isNull);
-      expect(
-        harness.preferences.getBool('suggestion_generation_enabled_v1'),
-        isTrue,
-      );
+      expect(harness.preferences.getBool(enabledKey), isTrue);
 
       await settings.disableSuggestionGeneration();
 
       expect(settings.isSuggestionGenerationEnabled, isFalse);
-      expect(
-        harness.preferences.getBool('suggestion_generation_enabled_v1'),
-        isFalse,
-      );
+      expect(harness.preferences.getBool(enabledKey), isFalse);
     });
   });
 }

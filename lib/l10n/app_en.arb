@@ -25800,9 +25800,9 @@
   "@chatCreationNoVideoOnLine": {
     "description": "Shown when the selected provider has no compatible video model."
   },
-  "chatCreationReferenceMismatch": "This provider’s models need a different number of photos. Change the attachments and retry.",
+  "chatCreationReferenceMismatch": "No available model accepts this number of photos. Change the attachments and retry.",
   "@chatCreationReferenceMismatch": {
-    "description": "The current provider has media models, but none can use the number of attached photos."
+    "description": "No configured creation model can use the supplied number of attached photos."
   },
   "chatCreationPhotoAttachments": "Image and video creation accepts photos. Switch to a chat model to send documents.",
   "@chatCreationPhotoAttachments": {
@@ -25852,9 +25852,9 @@
   "@ryanSettingsTools": {
     "description": "Heading in Ryan’s main settings for usage statistics, logging and tool options."
   },
-  "ryanCreationHelp": "Images and videos use the provider for this chat. Attach a photo to use it as a reference.",
+  "ryanCreationHelp": "Creation uses the current provider first. Ryan can switch providers if a model is missing.",
   "@ryanCreationHelp": {
-    "description": "Help icon in chat creation explaining which provider handles the selected task."
+    "description": "Help icon in chat creation explaining how a compatible provider is chosen."
   },
   "ryanHelpResponsesApi": "Turn this on if your provider tells you to use /responses.",
   "@ryanHelpResponsesApi": {

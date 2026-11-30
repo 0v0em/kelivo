@@ -20303,7 +20303,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ryanCreationHelp =>
-      'Изображения и видео создаются у поставщика этого чата. Фото можно прикрепить как образец.';
+      'Сначала используется поставщик чата. Если нужной модели нет, Ryan подберёт другого поставщика.';
 
   @override
   String get ryanHelpResponsesApi =>

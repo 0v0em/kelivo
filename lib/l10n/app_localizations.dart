@@ -34638,10 +34638,10 @@ abstract class AppLocalizations {
   /// **'Enable a video model with this provider first.'**
   String get chatCreationNoVideoOnLine;
 
-  /// The current provider has media models, but none can use the number of attached photos.
+  /// No configured creation model can use the supplied number of attached photos.
   ///
   /// In en, this message translates to:
-  /// **'This provider’s models need a different number of photos. Change the attachments and retry.'**
+  /// **'No available model accepts this number of photos. Change the attachments and retry.'**
   String get chatCreationReferenceMismatch;
 
   /// Dedicated image and video creation APIs take photos rather than documents.
@@ -34716,10 +34716,10 @@ abstract class AppLocalizations {
   /// **'Tools'**
   String get ryanSettingsTools;
 
-  /// Help icon in chat creation explaining which provider handles the selected task.
+  /// Help icon in chat creation explaining how a compatible provider is chosen.
   ///
   /// In en, this message translates to:
-  /// **'Images and videos use the provider for this chat. Attach a photo to use it as a reference.'**
+  /// **'Creation uses the current provider first. Ryan can switch providers if a model is missing.'**
   String get ryanCreationHelp;
 
   /// Brief help for the Responses API provider toggle.

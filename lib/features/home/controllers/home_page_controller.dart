@@ -1,3 +1,4 @@
+import '../services/chat_image_routing.dart';
 import '../../../shared/utils/attachment_read_labels.dart';
 import '../../../core/app_brand.dart';
 import '../../../core/models/context_compression_task.dart'
@@ -21,7 +22,8 @@ import '../../../core/services/scheduled_tasks_service.dart';
 import '../../scheduled_tasks/scheduled_task_runner.dart';
 import 'dart:async';
 import '../../../desktop/chat_history_dialog.dart';
-import 'package:flutter/foundation.dart' show listEquals, defaultTargetPlatform;
+import 'package:flutter/foundation.dart'
+    show listEquals, defaultTargetPlatform, ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -509,7 +511,40 @@ class HomePageController extends ChangeNotifier {
     await _composerDrafts?.flush();
   }
 
+  final _creationDraft = ValueNotifier<ChatCreationDraft>((
+    mode: null,
+    referenceCount: 0,
+  ));
+  ValueListenable<ChatCreationDraft> get creationDraft => _creationDraft;
+  bool _creationDraftUpdateQueued = false;
+
+  ChatCreationDraft _currentCreationDraft() {
+    final mode = parseChatCreation(_inputController.text).mode?.mediaMode;
+    return (
+      mode: mode,
+      referenceCount: mode == null
+          ? 0
+          : _mediaController.snapshotInput('').imagePaths.toSet().length,
+    );
+  }
+
+  void _updateCreationDraft() {
+    if (!AppBrand.isVio ||
+        _composerDisposed ||
+        _creationDraftUpdateQueued ||
+        _currentCreationDraft() == _creationDraft.value) {
+      return;
+    }
+    _creationDraftUpdateQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _creationDraftUpdateQueued = false;
+      if (!_composerDisposed) _creationDraft.value = _currentCreationDraft();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   void _saveComposerDraft() {
+    _updateCreationDraft();
     final owner = _composerOwner;
     if (_applyingComposer ||
         _composerDisposed ||
@@ -4519,6 +4554,7 @@ class HomePageController extends ChangeNotifier {
       _saveComposerDraft();
     }
     _composerDisposed = true;
+    _creationDraft.dispose();
     _composerSwitch++;
     _inputController.removeListener(_saveComposerDraft);
     _composerDrafts?.removeListener(_onComposerStatusChanged);

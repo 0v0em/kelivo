@@ -1,8 +1,10 @@
+import '../services/chat_image_routing.dart';
+import '../utils/model_display_helper.dart';
 import '../../../core/app_brand.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform;
+    show defaultTargetPlatform, TargetPlatform, ValueListenable;
 import 'package:provider/provider.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -38,6 +40,8 @@ class HomeMobileScaffold extends StatelessWidget {
     required this.conversationId,
     required this.providerName,
     required this.modelDisplay,
+    this.creationDraft,
+    this.previewModel,
     required this.onToggleDrawer,
     required this.onDismissKeyboard,
     required this.onSelectConversation,
@@ -63,6 +67,8 @@ class HomeMobileScaffold extends StatelessWidget {
   final String? conversationId;
   final String? providerName;
   final String? modelDisplay;
+  final ValueListenable<ChatCreationDraft>? creationDraft;
+  final ModelDisplayInfo? Function(ChatCreationDraft)? previewModel;
   final VoidCallback onToggleDrawer;
   final VoidCallback onDismissKeyboard;
   final void Function(String id) onSelectConversation;
@@ -217,48 +223,20 @@ class HomeMobileScaffold extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 conversationTitle,
-                Tooltip(
-                  message: l10n.chatInputBarSelectModelTooltip,
-                  child: Semantics(
-                    button: true,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(6),
-                      onTap: onSelectModel,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: AnimatedTextSwap(
-                                text: modelDisplay == null
-                                    ? l10n.chatInputBarSelectModelTooltip
-                                    : providerName == null
-                                    ? modelDisplay!
-                                    : '$modelDisplay ($providerName)',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: modelDisplay == null
-                                      ? cs.primary
-                                      : cs.onSurfaceVariant,
-                                  fontWeight: AppFontWeights.medium,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 3),
-                            Icon(
-                              LucideIcons.chevronDown600,
-                              size: 13,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                if (creationDraft case final draft?)
+                  ValueListenableBuilder<ChatCreationDraft>(
+                    valueListenable: draft,
+                    builder: (context, value, _) {
+                      final preview = previewModel?.call(value);
+                      return _buildModelCaption(
+                        context,
+                        preview == null ? modelDisplay : preview.modelDisplay,
+                        preview == null ? providerName : preview.providerName,
+                      );
+                    },
+                  )
+                else
+                  _buildModelCaption(context, modelDisplay, providerName),
               ],
             ),
           ),
@@ -323,6 +301,57 @@ class HomeMobileScaffold extends StatelessWidget {
 
         const SizedBox(width: 4),
       ],
+    );
+  }
+
+  Widget _buildModelCaption(
+    BuildContext context,
+    String? modelDisplay,
+    String? providerName,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: l10n.chatInputBarSelectModelTooltip,
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: onSelectModel,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: AnimatedTextSwap(
+                    text: modelDisplay == null
+                        ? l10n.chatInputBarSelectModelTooltip
+                        : providerName == null
+                        ? modelDisplay
+                        : '$modelDisplay ($providerName)',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: modelDisplay == null
+                          ? cs.primary
+                          : cs.onSurfaceVariant,
+                      fontWeight: AppFontWeights.medium,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Icon(
+                  LucideIcons.chevronDown600,
+                  size: 13,
+                  color: cs.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
