@@ -231,9 +231,15 @@ void main() {
         addTearDown(tester.view.reset);
         final fixture = (await tester.runAsync(StorageImagesFixture.create))!;
         addTearDown(fixture.dispose);
+        final settings = (await tester.runAsync(() async {
+          final settings = SettingsProvider(fixture.preferences);
+          await settings.loaded;
+          return settings;
+        }))!;
+        addTearDown(settings.dispose);
         await tester.pumpWidget(
-          ChangeNotifierProvider(
-            create: (_) => SettingsProvider(fixture.preferences),
+          ChangeNotifierProvider.value(
+            value: settings,
             child: MaterialApp(
               locale: const Locale('zh'),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
