@@ -240,11 +240,16 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/icons/
-    - assets/update/
+    - path: assets/update/windows.ps1
+      platforms: [windows]
+    - path: assets/update/replace.sh
+      platforms: [linux, macos]
     - assets/app_icon.png
     - assets/vio_app_icon.png
-    - assets/app_icon.ico
-    - assets/icon_mac.png
+    - path: assets/app_icon.ico
+      platforms: [windows]
+    - path: assets/icon_mac.png
+      platforms: [macos]
     - assets/mermaid.min.js
     - assets/html/mark.html
     - assets/skills/skill-creator/
