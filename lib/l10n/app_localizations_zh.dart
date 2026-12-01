@@ -156,6 +156,27 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get storageSpaceQuickCleanup => '快捷清理';
+
+  @override
+  String get storageSpaceQuickCleanupConfirm => '清理缓存和普通日志？聊天、作品和备份会保留。';
+
+  @override
+  String get storageSpaceQuickCleanupDone => '清理完成';
+
+  @override
+  String get storageSpaceGroupMedia => '媒体与文件';
+
+  @override
+  String get storageSpaceGroupChats => '聊天与备份';
+
+  @override
+  String get storageSpaceGroupTemporary => '缓存与日志';
+
+  @override
+  String get storageSpaceGroupApp => '应用数据';
+
+  @override
   String get storageSpaceCategoryImages => '图片';
 
   @override
@@ -18789,7 +18810,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ryanAppAssistant => '应用助手';
 
   @override
-  String get ryanAssistantIntro => '告诉我你想在 Ryan 里改什么。';
+  String get ryanAssistantIntro => '我可以操作设置、读取当前对话，也能给它添加世界书或人设。';
 
   @override
   String get ryanAssistantExamples => '比如「切换到深色模式」或「删除当前聊天」。';
@@ -18817,6 +18838,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ryanAssistantApply => '应用更改';
+
+  @override
+  String get ryanAssistantReadChat => '读取对话';
+
+  @override
+  String ryanAssistantReadChatDetail(String title) {
+    return '把「$title」的近期文字发给已配置的模型？';
+  }
+
+  @override
+  String get ryanAssistantNoChatText => '这条对话还没有可读的消息。';
+
+  @override
+  String get ryanAssistantMissingWorldBook => '请告诉我已导入世界书的完整名称。';
 
   @override
   String get ryanAssistantOpen => '打开';
@@ -19118,6 +19153,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ryanBubbleBackgroundReset => '恢复默认聊天气泡背景？';
+
+  @override
+  String get ryanBubbleGradient => '渐变';
+
+  @override
+  String get ryanBubbleGradientStart => '起始色';
+
+  @override
+  String get ryanBubbleGradientEnd => '结束色';
+
+  @override
+  String get ryanBubbleGradientHorizontal => '横向';
+
+  @override
+  String get ryanBubbleGradientVertical => '纵向';
+
+  @override
+  String get ryanBubbleGradientDiagonal => '斜向';
 
   @override
   String get ryanConversationMyBubble => '我的气泡';
@@ -19320,6 +19373,27 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String get storageSpaceQuickCleanup => '快捷清理';
+
+  @override
+  String get storageSpaceQuickCleanupConfirm => '清理缓存和普通日志？聊天、作品和备份会保留。';
+
+  @override
+  String get storageSpaceQuickCleanupDone => '清理完成';
+
+  @override
+  String get storageSpaceGroupMedia => '媒体与文件';
+
+  @override
+  String get storageSpaceGroupChats => '聊天与备份';
+
+  @override
+  String get storageSpaceGroupTemporary => '缓存与日志';
+
+  @override
+  String get storageSpaceGroupApp => '应用数据';
+
+  @override
   String get storageSpaceCategoryImages => '图片';
 
   @override
@@ -37953,7 +38027,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ryanAppAssistant => '应用助手';
 
   @override
-  String get ryanAssistantIntro => '告诉我你想在 Ryan 里改什么。';
+  String get ryanAssistantIntro => '我可以操作设置、读取当前对话，也能给它添加世界书或人设。';
 
   @override
   String get ryanAssistantExamples => '比如「切换到深色模式」或「删除当前聊天」。';
@@ -37981,6 +38055,20 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ryanAssistantApply => '应用更改';
+
+  @override
+  String get ryanAssistantReadChat => '读取对话';
+
+  @override
+  String ryanAssistantReadChatDetail(String title) {
+    return '把「$title」的近期文字发给已配置的模型？';
+  }
+
+  @override
+  String get ryanAssistantNoChatText => '这条对话还没有可读的消息。';
+
+  @override
+  String get ryanAssistantMissingWorldBook => '请告诉我已导入世界书的完整名称。';
 
   @override
   String get ryanAssistantOpen => '打开';
@@ -38284,6 +38372,24 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get ryanBubbleBackgroundReset => '恢复默认聊天气泡背景？';
 
   @override
+  String get ryanBubbleGradient => '渐变';
+
+  @override
+  String get ryanBubbleGradientStart => '起始色';
+
+  @override
+  String get ryanBubbleGradientEnd => '结束色';
+
+  @override
+  String get ryanBubbleGradientHorizontal => '横向';
+
+  @override
+  String get ryanBubbleGradientVertical => '纵向';
+
+  @override
+  String get ryanBubbleGradientDiagonal => '斜向';
+
+  @override
   String get ryanConversationMyBubble => '我的气泡';
 
   @override
@@ -38482,6 +38588,27 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String storageSpaceClearableHint(String size) {
     return '共發現可清理空間 $size';
   }
+
+  @override
+  String get storageSpaceQuickCleanup => '快速清理';
+
+  @override
+  String get storageSpaceQuickCleanupConfirm => '清理快取和一般記錄？聊天、作品及備份將會保留。';
+
+  @override
+  String get storageSpaceQuickCleanupDone => '清理完成';
+
+  @override
+  String get storageSpaceGroupMedia => '媒體與檔案';
+
+  @override
+  String get storageSpaceGroupChats => '聊天與備份';
+
+  @override
+  String get storageSpaceGroupTemporary => '快取與記錄';
+
+  @override
+  String get storageSpaceGroupApp => '應用程式資料';
 
   @override
   String get storageSpaceCategoryImages => '圖片';
@@ -57186,7 +57313,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get ryanAppAssistant => '應用助理';
 
   @override
-  String get ryanAssistantIntro => '告訴我你想在 Ryan 裡改什麼。';
+  String get ryanAssistantIntro => '我可以操作設定、讀取目前的對話，也能為它加入世界書或角色設定。';
 
   @override
   String get ryanAssistantExamples => '例如「切換到深色模式」或「刪除目前的聊天」。';
@@ -57214,6 +57341,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ryanAssistantApply => '套用變更';
+
+  @override
+  String get ryanAssistantReadChat => '讀取對話';
+
+  @override
+  String ryanAssistantReadChatDetail(String title) {
+    return '將「$title」最近的文字傳給已設定的模型？';
+  }
+
+  @override
+  String get ryanAssistantNoChatText => '這則對話沒有可讀取的訊息。';
+
+  @override
+  String get ryanAssistantMissingWorldBook => '請告訴我已匯入世界書的完整名稱。';
 
   @override
   String get ryanAssistantOpen => '開啟';
@@ -57514,6 +57655,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ryanBubbleBackgroundReset => '恢復預設聊天氣泡背景？';
+
+  @override
+  String get ryanBubbleGradient => '漸層';
+
+  @override
+  String get ryanBubbleGradientStart => '起始色';
+
+  @override
+  String get ryanBubbleGradientEnd => '結束色';
+
+  @override
+  String get ryanBubbleGradientHorizontal => '橫向';
+
+  @override
+  String get ryanBubbleGradientVertical => '縱向';
+
+  @override
+  String get ryanBubbleGradientDiagonal => '斜向';
 
   @override
   String get ryanConversationMyBubble => '我的氣泡';

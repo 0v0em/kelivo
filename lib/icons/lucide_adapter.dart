@@ -22,6 +22,12 @@ class Lucide {
   static const IconData Ban = lucide.LucideIcons.ban;
   static const IconData Mic = lucide.LucideIcons.mic;
   static const IconData ArrowUp = lucide.LucideIcons.arrowUp;
+  static const IconData ArrowDownUp = lucide.LucideIcons.arrowDownUp;
+  static const IconData ArrowUpDown = lucide.LucideIcons.arrowUpDown;
+  static const IconData ArrowDownWideNarrow =
+      lucide.LucideIcons.arrowDownWideNarrow;
+  static const IconData ArrowUpNarrowWide =
+      lucide.LucideIcons.arrowUpNarrowWide;
   static const IconData ArrowLeft = lucide.LucideIcons.arrowLeft;
   static const IconData ArrowRight = lucide.LucideIcons.arrowRight;
   static const IconData Camera = lucide.LucideIcons.camera;

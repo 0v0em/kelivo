@@ -106,6 +106,9 @@ void main() {
           ),
         ),
       );
+      await _pumpUntilFound(tester, find.text('Chats and backups'));
+      await tester.tap(find.text('Chats and backups').last);
+      await tester.pumpAndSettle();
       await _pumpUntilFound(tester, find.text('Chat Records (Old)'));
 
       await tester.tap(find.text('Chat Records (Old)').last);
@@ -139,6 +142,9 @@ void main() {
           ),
         ),
       );
+      await _pumpUntilFound(tester, find.text('Chats and backups'));
+      await tester.tap(find.text('Chats and backups').last);
+      await tester.pumpAndSettle();
       await _pumpUntilFound(tester, find.text('Chat Records (Old)'));
 
       await tester.tap(find.text('Chat Records (Old)').last);

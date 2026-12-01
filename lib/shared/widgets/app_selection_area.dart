@@ -760,22 +760,24 @@ class _AppSelectionAreaState extends State<AppSelectionArea>
     );
     final scope = _scrollScope;
     final platform = Theme.of(context).platform;
-    final ryanAndroidChat =
-        AppBrand.isVio &&
+    final compactAndroidHandles =
         platform == TargetPlatform.android &&
-        widget.message != null;
+        (AppBrand.isVio || widget.message != null);
     if (scope == null) {
       return SelectionArea(
         key: _areaKey,
         focusNode: _regionFocus,
-        selectionControls: ryanAndroidChat ? _ryanChatSelectionControls : null,
+        selectionControls: compactAndroidHandles
+            ? _ryanChatSelectionControls
+            : null,
         onSelectionChanged: _selectionChanged,
         contextMenuBuilder: _buildMenu,
         child: child,
       );
     }
     final controls = switch (platform) {
-      TargetPlatform.android when ryanAndroidChat => _ryanChatSelectionControls,
+      TargetPlatform.android when compactAndroidHandles =>
+        _ryanChatSelectionControls,
       TargetPlatform.android ||
       TargetPlatform.fuchsia => materialTextSelectionHandleControls,
       TargetPlatform.linux ||
@@ -914,10 +916,10 @@ class _RyanChatSelectionControls extends MaterialTextSelectionControls
     final size = getHandleSize(textLineHeight);
     return switch (type) {
       TextSelectionHandleType.left => Offset(
-        size.width / 2,
+        size.width / 2 + 2,
         size.height + textLineHeight,
       ),
-      TextSelectionHandleType.right => Offset(size.width / 2, 0),
+      TextSelectionHandleType.right => Offset(size.width / 2 - 2, 0),
       TextSelectionHandleType.collapsed => super.getHandleAnchor(
         type,
         textLineHeight,
@@ -965,9 +967,9 @@ class _RyanChatSelectionHandlePainter extends CustomPainter {
     final edge = pointsDown ? size.height : 0.0;
     final dot = Offset(x, edge + (pointsDown ? -8 : 8));
     final fill = Paint()..color = color;
-    canvas.drawLine(Offset(x, edge), dot, fill..strokeWidth = 1.5);
-    canvas.drawCircle(dot, 5.25, Paint()..color = outline);
-    canvas.drawCircle(dot, 4.25, fill);
+    canvas.drawLine(Offset(x, edge), dot, fill..strokeWidth = 1.25);
+    canvas.drawCircle(dot, 4.75, Paint()..color = outline);
+    canvas.drawCircle(dot, 3.5, fill);
   }
 
   @override

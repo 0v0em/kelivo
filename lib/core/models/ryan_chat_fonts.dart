@@ -25,6 +25,18 @@ class RyanChatFont {
       'Source Han Serif',
       license: 'source-han-serif-OFL.txt',
     ),
+    RyanChatFont(
+      'zcool-kuaile',
+      'Ryan ZCOOL KuaiLe',
+      '站酷快乐体',
+      license: 'zcoolkuaile-OFL.txt',
+    ),
+    RyanChatFont(
+      'long-cang',
+      'Ryan Long Cang',
+      '龙藏体',
+      license: 'longcang-OFL.txt',
+    ),
   ];
 
   static const english = [
@@ -46,6 +58,13 @@ class RyanChatFont {
       'Atkinson Hyperlegible Next',
       license: 'atkinsonhyperlegiblenext-OFL.txt',
     ),
+    RyanChatFont(
+      'dm-sans',
+      'Ryan DM Sans',
+      'DM Sans',
+      license: 'dmsans-OFL.txt',
+    ),
+    RyanChatFont('lora', 'Ryan Lora', 'Lora', license: 'lora-OFL.txt'),
   ];
 }
 

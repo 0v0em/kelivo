@@ -35,7 +35,7 @@ class CreationSurface extends StatelessWidget {
       type: MaterialType.transparency,
       textStyle: style,
       child: TooltipTheme(
-        data: TooltipThemeData(
+        data: TooltipTheme.of(context).copyWith(
           waitDuration: const Duration(milliseconds: 300),
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           decoration: BoxDecoration(

@@ -1,11 +1,16 @@
+import 'dart:io';
+import 'dart:isolate';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import '../../../core/models/conversation_appearance.dart';
 import '../../../core/models/ryan_chat_fonts.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
+import '../../../core/services/fonts/font_archive.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_settings_rows.dart';
@@ -53,13 +58,15 @@ class _RyanChatFontsPageState extends State<RyanChatFontsPage> {
     try {
       final picked = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['ttf', 'otf', 'ttc'],
+        allowedExtensions: ['ttf', 'otf', 'ttc', 'zip'],
       );
       final file = picked?.files.singleOrNull;
       if (file == null || !mounted) return;
       final path = file.path;
       final font = path == null
           ? null
+          : p.extension(file.name).toLowerCase() == '.zip'
+          ? await _importArchive(settings, path, file.name)
           : await settings.importRyanChatFont(path, file.name);
       if (font == null) throw const FormatException();
       if (!mounted) return;
@@ -75,6 +82,22 @@ class _RyanChatFontsPageState extends State<RyanChatFontsPage> {
       }
     } finally {
       if (mounted) setState(() => _importing = false);
+    }
+  }
+
+  Future<RyanChatFont?> _importArchive(
+    SettingsProvider settings,
+    String path,
+    String name,
+  ) async {
+    final font = await Isolate.run(() => readFontArchive(path));
+    final temporary = await Directory.systemTemp.createTemp('ryan-chat-font-');
+    try {
+      final file = File(p.join(temporary.path, 'font${font.extension}'));
+      await file.writeAsBytes(font.bytes);
+      return await settings.importRyanChatFont(file.path, name);
+    } finally {
+      await temporary.delete(recursive: true);
     }
   }
 
@@ -166,7 +189,7 @@ class _RyanChatFontsPageState extends State<RyanChatFontsPage> {
                   IosNavRow(
                     icon: Lucide.FileUp,
                     label: l10n.ryanChatFontImport,
-                    subtitle: 'TTF · OTF · TTC',
+                    subtitle: 'TTF · OTF · TTC · ZIP',
                     trailing: _importing
                         ? const SizedBox.square(
                             dimension: 16,

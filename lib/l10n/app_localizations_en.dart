@@ -169,6 +169,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get storageSpaceQuickCleanup => 'Quick cleanup';
+
+  @override
+  String get storageSpaceQuickCleanupConfirm =>
+      'Clear cache and regular logs? Your chats, creations, and backups will be kept.';
+
+  @override
+  String get storageSpaceQuickCleanupDone => 'Cleanup complete';
+
+  @override
+  String get storageSpaceGroupMedia => 'Media and files';
+
+  @override
+  String get storageSpaceGroupChats => 'Chats and backups';
+
+  @override
+  String get storageSpaceGroupTemporary => 'Cache and logs';
+
+  @override
+  String get storageSpaceGroupApp => 'App data';
+
+  @override
   String get storageSpaceCategoryImages => 'Images';
 
   @override
@@ -19969,7 +19991,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ryanAppAssistant => 'App assistant';
 
   @override
-  String get ryanAssistantIntro => 'Tell me what you want to change in Ryan.';
+  String get ryanAssistantIntro =>
+      'I can open settings, read the current chat, and add world books or personas.';
 
   @override
   String get ryanAssistantExamples =>
@@ -20001,6 +20024,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ryanAssistantApply => 'Apply';
+
+  @override
+  String get ryanAssistantReadChat => 'Read chat';
+
+  @override
+  String ryanAssistantReadChatDetail(String title) {
+    return 'Send recent text from “$title” to your configured model?';
+  }
+
+  @override
+  String get ryanAssistantNoChatText =>
+      'There are no messages to read in this chat.';
+
+  @override
+  String get ryanAssistantMissingWorldBook =>
+      'Which world book should I add? Use its exact name from your library.';
 
   @override
   String get ryanAssistantOpen => 'Open';
@@ -20325,6 +20364,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ryanBubbleBackgroundReset => 'Reset chat bubble backgrounds?';
+
+  @override
+  String get ryanBubbleGradient => 'Gradient';
+
+  @override
+  String get ryanBubbleGradientStart => 'Start color';
+
+  @override
+  String get ryanBubbleGradientEnd => 'End color';
+
+  @override
+  String get ryanBubbleGradientHorizontal => 'Horizontal';
+
+  @override
+  String get ryanBubbleGradientVertical => 'Vertical';
+
+  @override
+  String get ryanBubbleGradientDiagonal => 'Diagonal';
 
   @override
   String get ryanConversationMyBubble => 'My bubble';

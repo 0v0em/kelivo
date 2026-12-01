@@ -82,6 +82,34 @@
     },
     "description": "Hint line stating the total reclaimable space found; size is a formatted size string placeholder."
   },
+  "storageSpaceQuickCleanup": "Quick cleanup",
+  "@storageSpaceQuickCleanup": {
+    "description": "Storage space overview action and confirmation title for clearing cache and regular logs together."
+  },
+  "storageSpaceQuickCleanupConfirm": "Clear cache and regular logs? Your chats, creations, and backups will be kept.",
+  "@storageSpaceQuickCleanupConfirm": {
+    "description": "Confirmation message in the storage space overview before clearing cache and regular logs together. The startup recovery log is kept."
+  },
+  "storageSpaceQuickCleanupDone": "Cleanup complete",
+  "@storageSpaceQuickCleanupDone": {
+    "description": "Success snackbar after the storage space quick cleanup finishes."
+  },
+  "storageSpaceGroupMedia": "Media and files",
+  "@storageSpaceGroupMedia": {
+    "description": "Expandable storage overview category for images, uploaded files, and generated creations. Also used in the usage chart legend."
+  },
+  "storageSpaceGroupChats": "Chats and backups",
+  "@storageSpaceGroupChats": {
+    "description": "Expandable storage overview category for chat records, local snapshots, and recovery data. Also used in the usage chart legend."
+  },
+  "storageSpaceGroupTemporary": "Cache and logs",
+  "@storageSpaceGroupTemporary": {
+    "description": "Expandable storage overview category for cache and logs. Also used in the usage chart legend."
+  },
+  "storageSpaceGroupApp": "App data",
+  "@storageSpaceGroupApp": {
+    "description": "Expandable storage overview category for app data such as fonts, workspace files, local models, skills, and the sandbox. Also used in the usage chart legend."
+  },
   "storageSpaceCategoryImages": "Images",
   "storageSpaceCategoryFiles": "Files",
   "storageSpaceCategoryFonts": "Fonts",
@@ -25876,9 +25904,9 @@
   "@ryanAppAssistant": {
     "description": "Default name of the built-in app assistant in Ryan navigation and its floating panel. Users can give this assistant a custom name."
   },
-  "ryanAssistantIntro": "Tell me what you want to change in Ryan.",
+  "ryanAssistantIntro": "I can open settings, read the current chat, and add world books or personas.",
   "@ryanAssistantIntro": {
-    "description": "Ryan in-app assistant interface text. Tell me what you want to change in Ryan."
+    "description": "Intro text at the top of the Ryan app assistant panel. Describes settings, current-chat reading, world books, and chat personas."
   },
   "ryanAssistantExamples": "Try “Use dark mode” or “Delete the current chat.”",
   "@ryanAssistantExamples": {
@@ -25913,6 +25941,27 @@
     "description": "Ryan in-app assistant interface text. Done."
   },
   "ryanAssistantApply": "Apply",
+  "ryanAssistantReadChat": "Read chat",
+  "@ryanAssistantReadChat": {
+    "description": "Title and approval button for reading the current conversation in the Ryan app assistant."
+  },
+  "ryanAssistantReadChatDetail": "Send recent text from “{title}” to your configured model?",
+  "@ryanAssistantReadChatDetail": {
+    "description": "Review prompt before the app assistant sends recent conversation text to the configured model. The title placeholder is the conversation name.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ryanAssistantNoChatText": "There are no messages to read in this chat.",
+  "@ryanAssistantNoChatText": {
+    "description": "Shown after a reviewed app assistant request to read a chat with no available message text."
+  },
+  "ryanAssistantMissingWorldBook": "Which world book should I add? Use its exact name from your library.",
+  "@ryanAssistantMissingWorldBook": {
+    "description": "App assistant asks for an exact name when it cannot find one enabled world book to attach."
+  },
   "@ryanAssistantApply": {
     "description": "Ryan in-app assistant interface text. Apply"
   },
@@ -26305,6 +26354,30 @@
   },
   "@ryanBubbleBackground": {
     "description": "Ryan settings entry and editor title for the background of user and assistant chat bubbles."
+  },
+  "ryanBubbleGradient": "Gradient",
+  "@ryanBubbleGradient": {
+    "description": "Style option in Ryan Personalization for a chat bubble with a two-color gradient."
+  },
+  "ryanBubbleGradientStart": "Start color",
+  "@ryanBubbleGradientStart": {
+    "description": "Color picker label for the first endpoint of a chat bubble gradient."
+  },
+  "ryanBubbleGradientEnd": "End color",
+  "@ryanBubbleGradientEnd": {
+    "description": "Color picker label for the second endpoint of a chat bubble gradient."
+  },
+  "ryanBubbleGradientHorizontal": "Horizontal",
+  "@ryanBubbleGradientHorizontal": {
+    "description": "Chat bubble gradient direction from left to right."
+  },
+  "ryanBubbleGradientVertical": "Vertical",
+  "@ryanBubbleGradientVertical": {
+    "description": "Chat bubble gradient direction from top to bottom."
+  },
+  "ryanBubbleGradientDiagonal": "Diagonal",
+  "@ryanBubbleGradientDiagonal": {
+    "description": "Chat bubble gradient direction from the top left to the bottom right."
   },
   "@ryanBubbleBackgroundReset": {
     "description": "Confirmation question before restoring the chat bubble backgrounds to their default style."

@@ -1,5 +1,6 @@
 import 'app_assistant_page.dart';
 import '../../../core/models/conversation_appearance.dart';
+import '../../../core/models/conversation_prompt_settings.dart';
 import '../../settings/pages/ryan_personalization_page.dart';
 import '../services/app_assistant_actions.dart';
 import '../../../core/models/media_creation.dart';
@@ -2742,16 +2743,23 @@ class _HomePageState extends State<HomePage>
     final books = provider.books;
     if (books.isEmpty) return;
 
+    final conversationId = _controller.currentConversation?.id;
     final scoped =
-        context
-            .read<AssistantProvider>()
-            .currentAssistant
-            ?.allowConversationPromptInjection ??
-        false;
+        (context
+                .read<AssistantProvider>()
+                .currentAssistant
+                ?.allowConversationPromptInjection ??
+            false) ||
+        (conversationId != null &&
+            context
+                    .read<ChatService>()
+                    .getConversation(conversationId)
+                    ?.extras[ConversationPromptSettings.worldBookScopeKey] ==
+                true);
     final scopeId = scoped
         ? await ensureConversationId(
             context,
-            conversationId: _controller.currentConversation?.id,
+            conversationId: conversationId,
             assistantId: assistantId,
           )
         : null;

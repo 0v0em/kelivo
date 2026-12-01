@@ -20,7 +20,9 @@ import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
 import 'package:Kelivo/utils/icon_cache.dart';
 import 'package:Kelivo/core/services/storage/attachment_file_lock.dart';
+import 'package:Kelivo/core/services/storage/storage_usage_service.dart';
 import 'package:Kelivo/features/settings/pages/storage_space_page.dart';
+import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 import 'package:Kelivo/shared/widgets/ios_checkbox.dart';
 import 'package:Kelivo/shared/widgets/ios_tile_button.dart';
@@ -36,6 +38,14 @@ Future<void> _until(WidgetTester tester, bool Function() ready) async {
     await tester.pump(const Duration(milliseconds: 20));
   }
   expect(ready(), isTrue);
+}
+
+Future<void> _showMediaCategories(WidgetTester tester) async {
+  final group = find.text('媒体与文件');
+  await _until(tester, () => group.evaluate().isNotEmpty);
+  if (find.text('文件').evaluate().isNotEmpty) return;
+  await tester.tap(group.last);
+  await tester.pumpAndSettle();
 }
 
 Widget _storagePage(StorageImagesFixture fixture, {ChatService? chat}) =>
@@ -61,6 +71,110 @@ Widget _storagePage(StorageImagesFixture fixture, {ChatService? chat}) =>
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('quick cleanup only clears confirmed cache and regular logs', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final fixture = (await tester.runAsync(StorageImagesFixture.create))!;
+    addTearDown(fixture.dispose);
+    final (cache, log, recoveryLog, attachment, creation) = (await tester
+        .runAsync(() async {
+          return (
+            await fixture.file('cache/cache.bin', List.filled(40, 1)),
+            await fixture.file('logs/request.log', List.filled(60, 2)),
+            await fixture.file('logs/$startupRecoveryLogFileName'),
+            await fixture.file('upload/chat.png'),
+            await fixture.file('generations/creation.png'),
+          );
+        }))!;
+
+    await tester.pumpWidget(_storagePage(fixture));
+    final button = find.text('快捷清理');
+    await _until(tester, () => button.evaluate().isNotEmpty);
+    expect(find.text('共发现可清理空间 100 B'), findsOneWidget);
+    expect(find.text('缓存'), findsNothing);
+    expect(find.text('图片'), findsNothing);
+    await tester.tap(find.text('缓存与日志').last);
+    await tester.pumpAndSettle();
+    expect(find.text('缓存'), findsOneWidget);
+    expect(find.text('日志'), findsOneWidget);
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    final cancel = find.widgetWithText(TextButton, '取消');
+    expect(cancel, findsOneWidget);
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+    expect(cache.existsSync() && log.existsSync(), isTrue);
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, '清理'));
+    await _until(tester, () => button.evaluate().isEmpty);
+    expect(cache.existsSync(), isFalse);
+    expect(log.existsSync(), isFalse);
+    expect(recoveryLog.existsSync(), isTrue);
+    expect(attachment.existsSync(), isTrue);
+    expect(creation.existsSync(), isTrue);
+    AppSnackBarManager().dismissAll();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('two icon buttons toggle image order by date and size', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final fixture = (await tester.runAsync(StorageImagesFixture.create))!;
+    addTearDown(fixture.dispose);
+    final (older, newer) = (await tester.runAsync(() async {
+      final older = await fixture.file(
+        'upload/old.png',
+        img.encodePng(img.Image(width: 32, height: 32)),
+      );
+      final newer = await fixture.file(
+        'upload/new.png',
+        img.encodePng(img.Image(width: 2, height: 2)),
+      );
+      await older.setLastModified(DateTime(2025));
+      await newer.setLastModified(DateTime(2026));
+      return (older, newer);
+    }))!;
+    await tester.pumpWidget(_storagePage(fixture));
+    await _showMediaCategories(tester);
+    await tester.tap(find.text('图片'));
+    final oldTile = find.byKey(ValueKey('storage-image-${older.path}'));
+    final newTile = find.byKey(ValueKey('storage-image-${newer.path}'));
+    await _until(tester, () => oldTile.evaluate().isNotEmpty);
+    expect(
+      tester.getCenter(newTile).dx,
+      lessThan(tester.getCenter(oldTile).dx),
+    );
+    for (final (icon, first, second) in [
+      (Lucide.ArrowDownUp, oldTile, newTile),
+      (Lucide.ArrowUpDown, newTile, oldTile),
+      (Lucide.ArrowDownWideNarrow, oldTile, newTile),
+      (Lucide.ArrowDownWideNarrow, newTile, oldTile),
+      (Lucide.ArrowUpNarrowWide, oldTile, newTile),
+    ]) {
+      await tester.tap(find.byIcon(icon));
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(first).dx, lessThan(tester.getCenter(second).dx));
+    }
+    for (final text in ['最新', '最旧', '最大', '最小']) {
+      expect(find.text(text), findsNothing);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets(
     'a used chat photo requires explicit confirmation showing its chats',
     (tester) async {
@@ -78,6 +192,7 @@ void main() {
         return photo;
       }))!;
       await tester.pumpWidget(_storagePage(fixture));
+      await _showMediaCategories(tester);
       await _until(tester, () => find.text('图片').evaluate().isNotEmpty);
       await tester.tap(find.text('图片').last);
       final details = find.text('对话：Images');
@@ -95,7 +210,7 @@ void main() {
       await tester.tap(find.widgetWithText(IosTileButton, '取消'));
       await tester.pumpAndSettle();
       expect(file.existsSync(), isTrue);
-      await tester.tap(details);
+      await tester.tap(find.byTooltip('删除本地图片'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(IosTileButton, '删除本地图片'));
       await _until(tester, () => find.text('已删除 1 个项目').evaluate().isNotEmpty);
@@ -140,6 +255,7 @@ void main() {
         final sub = ChatActionBus.instance.navigationStream.listen(events.add);
         addTearDown(sub.cancel);
         await tester.pumpWidget(_storagePage(fixture, chat: chat));
+        await _showMediaCategories(tester);
         await _until(tester, () => find.text('图片').evaluate().isNotEmpty);
         if (!desktop) await tester.tap(find.text('图片').last);
         final details = find.textContaining('对话：');
@@ -193,6 +309,7 @@ void main() {
         );
         addTearDown(() => AttachmentFileLock.unregisterTransientOwner(owner));
         await tester.pumpWidget(_storagePage(fixture));
+        await _showMediaCategories(tester);
         await _until(tester, () => find.text('文件').evaluate().isNotEmpty);
         final release = Completer<void>();
         late Future<void> transaction;
@@ -268,6 +385,7 @@ void main() {
         () => fixture.file('upload/icon.dat'),
       ))!;
       await tester.pumpWidget(_storagePage(fixture));
+      await _showMediaCategories(tester);
       await _until(tester, () => find.text('文件').evaluate().isNotEmpty);
       await tester.tap(find.text('文件').last);
       await _until(tester, () => find.text('未使用').evaluate().isNotEmpty);
@@ -322,6 +440,7 @@ void main() {
     });
     addTearDown(chat.close);
     await tester.pumpWidget(_storagePage(fixture, chat: chat));
+    await _showMediaCategories(tester);
     await _until(tester, () => find.text('文件').evaluate().isNotEmpty);
     await tester.tap(find.text('文件').last);
     await _until(tester, () => find.text('暂无内容').evaluate().isNotEmpty);
@@ -387,6 +506,7 @@ void main() {
         await setPayload('private message content');
       });
       await tester.pumpWidget(_storagePage(fixture));
+      await _showMediaCategories(tester);
       await _until(tester, () => find.text('文件').evaluate().isNotEmpty);
       await tester.tap(find.text('文件').last);
       await _until(tester, () => find.text('复制错误详情').evaluate().isNotEmpty);
@@ -457,6 +577,7 @@ void main() {
         ),
       ),
     );
+    await _showMediaCategories(tester);
     await _until(tester, () => find.text('文件').evaluate().isNotEmpty);
     await tester.tap(find.text('文件').last);
     await _until(tester, () => find.text('使用中').evaluate().isNotEmpty);
@@ -501,6 +622,7 @@ void main() {
           }
         });
         await tester.pumpWidget(_storagePage(fixture));
+        await _showMediaCategories(tester);
         await _until(tester, () => find.text('图片').evaluate().isNotEmpty);
         if (!desktop) await tester.tap(find.text('图片').last);
 
@@ -549,6 +671,7 @@ void main() {
           ]);
         });
         await tester.pumpWidget(_storagePage(fixture));
+        await _showMediaCategories(tester);
         await _until(tester, () => find.text('图片').evaluate().isNotEmpty);
         expect(find.text('助手'), findsNothing);
         if (!desktop) {

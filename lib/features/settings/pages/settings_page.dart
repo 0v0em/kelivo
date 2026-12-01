@@ -548,6 +548,11 @@ class SettingsPage extends StatelessWidget {
                 const WorkspaceSettingsPage(),
               ),
               link(
+                Lucide.BookOpen,
+                l10n.settingsPageWorldBook,
+                const WorldBookPage(),
+              ),
+              link(
                 Lucide.Brain,
                 l10n.settingsPageMemory,
                 const MemorySettingsPage(),

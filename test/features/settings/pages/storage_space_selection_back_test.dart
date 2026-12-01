@@ -81,6 +81,12 @@ void main() {
         root.deleteSync(recursive: true);
       });
       await tester.pumpWidget(_storagePage());
+      await _pumpUntil(
+        tester,
+        () => find.text('Media and files').evaluate().isNotEmpty,
+      );
+      await tester.tap(find.text('Media and files').last);
+      await tester.pumpAndSettle();
       await _pumpUntil(tester, () => find.text('Files').evaluate().isNotEmpty);
       // Settings startup also asks for Documents to clean logs. Finish that
       // lookup before measuring just the directory walks across navigation.
@@ -132,6 +138,12 @@ void main() {
         root.deleteSync(recursive: true);
       });
       await tester.pumpWidget(_storagePage());
+      await _pumpUntil(
+        tester,
+        () => find.text('Media and files').evaluate().isNotEmpty,
+      );
+      await tester.tap(find.text('Media and files').last);
+      await tester.pumpAndSettle();
       await _pumpUntil(tester, () => find.text('Files').evaluate().isNotEmpty);
       await tester.ensureVisible(find.text('Files').last);
       await tester.tap(find.text('Files').last);

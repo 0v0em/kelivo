@@ -82,12 +82,14 @@ class StorageUsageReport {
   final int totalBytes;
   final int totalFiles;
   final StorageUsageStats clearable;
+  final int quickClearableBytes;
   final List<StorageUsageCategory> categories;
   final StorageUploadFiles uploads;
   const StorageUsageReport({
     required this.totalBytes,
     required this.totalFiles,
     required this.clearable,
+    required this.quickClearableBytes,
     required this.categories,
     this.uploads = const StorageUploadFiles(),
   });
@@ -339,6 +341,7 @@ abstract final class StorageUsageService {
 
     int totalBytes = 0;
     int totalFiles = 0;
+    int quickClearableBytes = 0;
     final uploadDirectories = <String>[];
 
     if (!await root.exists() && !await contentRoot.exists()) {
@@ -346,6 +349,7 @@ abstract final class StorageUsageService {
         totalBytes: 0,
         totalFiles: 0,
         clearable: const StorageUsageStats(fileCount: 0, bytes: 0),
+        quickClearableBytes: 0,
         categories: [
           for (final k in _categoryOrder)
             if (_isAlwaysVisibleCategory(k))
@@ -478,6 +482,10 @@ abstract final class StorageUsageService {
               break;
             case 'cache':
               byCat[StorageUsageCategoryKey.cache]!.add(bytes);
+              if (p.equals(scanRoot.path, contentRoot.path) &&
+                  p.equals(parts.first, 'cache')) {
+                quickClearableBytes += bytes;
+              }
               if (parts.length >= 2 && parts[1].toLowerCase() == 'avatars') {
                 cacheSubs['avatar_cache']!.add(bytes);
               } else {
@@ -486,6 +494,11 @@ abstract final class StorageUsageService {
               break;
             case 'logs':
               byCat[StorageUsageCategoryKey.logs]!.add(bytes);
+              if (p.equals(scanRoot.path, contentRoot.path) &&
+                  p.equals(parts.first, 'logs') &&
+                  parts.last != startupRecoveryLogFileName) {
+                quickClearableBytes += bytes;
+              }
               final name = parts.last.toLowerCase();
               if (name.startsWith('context_logs')) {
                 logsSubs['context_logs']!.add(bytes);
@@ -587,6 +600,9 @@ abstract final class StorageUsageService {
           totalBytes += bytes;
           byCat[StorageUsageCategoryKey.cache]!.add(bytes);
           cacheSubs['system_cache']!.add(bytes);
+          if (!p.isWithin(cacheDir.path, ent.path)) {
+            quickClearableBytes += bytes;
+          }
         }
       }
     } catch (_) {}
@@ -808,6 +824,7 @@ abstract final class StorageUsageService {
       totalBytes: totalBytes,
       totalFiles: totalFiles,
       clearable: clearable,
+      quickClearableBytes: quickClearableBytes,
       categories: categories,
       uploads: uploads,
     );

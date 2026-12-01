@@ -1,24 +1,37 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:syncfusion_flutter_core/theme.dart';
 import 'package:syncfusion_flutter_sliders/sliders.dart';
 
 import '../../../core/app_brand.dart';
+import '../../../core/models/image_edit_document.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/services/storage/attachment_file_lock.dart';
 import '../../../icons/lucide_adapter.dart';
 import '../../../icons/reasoning_icons.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/services/haptics.dart';
+import '../../../shared/widgets/ios_settings_rows.dart';
 import '../../../shared/widgets/ios_switch.dart';
 import '../../../shared/widgets/ios_tactile.dart';
 import '../../../shared/widgets/ios_tile_button.dart';
+import '../../../shared/widgets/snackbar.dart';
 import '../../../theme/app_font_weights.dart';
 import '../../../theme/app_semantic_colors.dart';
 import '../../../theme/chat_bubble_style.dart';
 import '../../../theme/custom_theme.dart';
 import '../../../theme/palettes.dart';
 import '../../../theme/theme_factory.dart';
+import '../../../utils/app_directories.dart';
+import '../../../utils/image_compressor.dart';
 import '../../../utils/platform_utils.dart';
+import '../../../utils/sandbox_path_resolver.dart';
+import '../../chat/pages/image_editor_page.dart';
+import '../../chat/utils/image_edit_renderer.dart';
+import '../../chat/widgets/chat_surface.dart';
 import '../../chat/widgets/frosted/chat_frosted_backdrop.dart';
 import '../../chat/widgets/frosted/frosted_surface.dart';
 import '../../home/pages/home_mobile_layout.dart';
@@ -91,6 +104,7 @@ Future<void> resetMessageStyleSettings(
       await settings.setChatBubbleStyleOverridesFor(
         target,
         style.copyWith(
+          customBackground: () => null,
           backgroundArgbLight: () => null,
           backgroundArgbDark: () => null,
           frostedOpacity: () => null,
@@ -150,6 +164,340 @@ class MessageStyleSettingsBody extends StatefulWidget {
       _MessageStyleSettingsBodyState();
 }
 
+class _BubbleBackgroundEditor extends StatefulWidget {
+  const _BubbleBackgroundEditor();
+
+  @override
+  State<_BubbleBackgroundEditor> createState() =>
+      _BubbleBackgroundEditorState();
+}
+
+class _BubbleBackgroundEditorState extends State<_BubbleBackgroundEditor> {
+  ChatBubbleStyleTarget _target = ChatBubbleStyleTarget.assistant;
+  bool _choosingPhoto = false;
+
+  Future<void> _pickPhoto(
+    Future<void> Function(ChatBubbleBackground) save,
+  ) async {
+    if (_choosingPhoto) return;
+    setState(() => _choosingPhoto = true);
+    try {
+      final photo = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1440,
+        maxHeight: 1440,
+        imageQuality: 90,
+      );
+      if (photo == null || !mounted) return;
+      final image = EditorImage(id: 0, path: photo.path);
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => ImageEditorPage(
+            images: [image],
+            startInCropMode: true,
+            onRetry: (_) async => image,
+            onRemove: (_) {},
+            onSave: (edits) => AttachmentFileLock.synchronized(() async {
+              final directory = await AppDirectories.getImagesDirectory();
+              final stored = await ImageEditRenderer.export(
+                sourcePath: photo.path,
+                document: edits[image.id] ?? const ImageEditDocument(),
+                directory: Directory('${directory.path}/bubble_backgrounds'),
+                config: const ImageCompressConfig(
+                  enabled: true,
+                  quality: 85,
+                  maxLongEdge: 1440,
+                  includeTransparent: true,
+                ),
+              );
+              await save(
+                ChatBubbleBackground(
+                  ChatBubbleBackgroundKind.image,
+                  imagePath: SandboxPathResolver.canonicalize(stored.path),
+                ),
+              );
+            }),
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        showAppSnackBar(
+          context,
+          message: AppLocalizations.of(context)!.backgroundIconError,
+          type: NotificationType.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _choosingPhoto = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final settings = context.watch<SettingsProvider>();
+    final target = _target;
+    final overrides = settings.chatBubbleStyleOverridesFor(target);
+    final isDark = theme.brightness == Brightness.dark;
+    final oldColor = isDark
+        ? overrides.backgroundArgbDark ?? overrides.backgroundArgbLight
+        : overrides.backgroundArgbLight ?? overrides.backgroundArgbDark;
+    final current =
+        overrides.customBackground ??
+        ChatBubbleBackground(switch (settings.chatMessageBackgroundStyle) {
+          ChatMessageBackgroundStyle.defaultStyle =>
+            ChatBubbleBackgroundKind.defaultStyle,
+          ChatMessageBackgroundStyle.frosted =>
+            ChatBubbleBackgroundKind.frosted,
+          ChatMessageBackgroundStyle.solid => ChatBubbleBackgroundKind.solid,
+        }, colorArgb: oldColor);
+    final gradient = current.kind == ChatBubbleBackgroundKind.gradient;
+    final start = Color(
+      current.colorArgb ??
+          (gradient ? cs.primaryContainer : cs.surfaceContainerHigh).toARGB32(),
+    );
+    final end = Color(current.endArgb ?? cs.tertiaryContainer.toARGB32());
+
+    Future<void> save(ChatBubbleBackground background) {
+      final latest = settings.chatBubbleStyleOverridesFor(target);
+      return settings.setChatBubbleStyleOverridesFor(
+        target,
+        latest.copyWith(customBackground: () => background),
+      );
+    }
+
+    Future<void> pickColor(
+      String label,
+      Color initial, {
+      bool last = false,
+    }) async {
+      final color = await showAppColorPicker(
+        context,
+        title: label,
+        initial: initial,
+      );
+      if (color == null || !mounted) return;
+      await save(
+        ChatBubbleBackground(
+          current.kind,
+          colorArgb: last ? start.toARGB32() : _opaqueArgb(color),
+          endArgb: gradient
+              ? (last ? _opaqueArgb(color) : end.toARGB32())
+              : null,
+          direction: current.direction,
+        ),
+      );
+    }
+
+    Widget option(ChatBubbleBackgroundKind kind, String label, IconData icon) =>
+        IosNavRow(
+          icon: icon,
+          label: label,
+          subtitle: kind == ChatBubbleBackgroundKind.image
+              ? l10n.backgroundIconImage
+              : null,
+          trailing: current.kind == kind
+              ? Icon(Lucide.Check, size: 18, color: cs.primary)
+              : const SizedBox(width: 18),
+          onTap: () {
+            if (kind == ChatBubbleBackgroundKind.image) {
+              _pickPhoto(save);
+            } else if (current.kind != kind) {
+              final color = switch (kind) {
+                ChatBubbleBackgroundKind.gradient =>
+                  cs.primaryContainer.toARGB32(),
+                ChatBubbleBackgroundKind.solid =>
+                  cs.surfaceContainerHigh.toARGB32(),
+                _ => null,
+              };
+              save(
+                ChatBubbleBackground(
+                  kind,
+                  colorArgb: kind == ChatBubbleBackgroundKind.defaultStyle
+                      ? null
+                      : current.colorArgb ?? color,
+                  endArgb: kind == ChatBubbleBackgroundKind.gradient
+                      ? cs.tertiaryContainer.toARGB32()
+                      : null,
+                ),
+              );
+            }
+          },
+        );
+
+    return SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          _SegmentedToggle(
+            segments: [
+              (label: l10n.messageStyleSettingsPageRoleUser, icon: Lucide.User),
+              (
+                label: l10n.messageStyleSettingsPageRoleAssistant,
+                icon: Lucide.Bot,
+              ),
+            ],
+            index: target.index,
+            onChanged: (index) =>
+                setState(() => _target = ChatBubbleStyleTarget.values[index]),
+          ),
+          const SizedBox(height: 12),
+          SectionCard(
+            children: [
+              option(
+                ChatBubbleBackgroundKind.defaultStyle,
+                l10n.displaySettingsPageChatMessageBackgroundDefault,
+                Lucide.Square,
+              ),
+              const IosRowDivider(),
+              option(
+                ChatBubbleBackgroundKind.frosted,
+                l10n.displaySettingsPageChatMessageBackgroundFrosted,
+                Lucide.Droplets,
+              ),
+              const IosRowDivider(),
+              option(
+                ChatBubbleBackgroundKind.solid,
+                l10n.displaySettingsPageChatMessageBackgroundSolid,
+                Lucide.Palette,
+              ),
+              const IosRowDivider(),
+              option(
+                ChatBubbleBackgroundKind.gradient,
+                l10n.ryanBubbleGradient,
+                Lucide.SunMoon,
+              ),
+              const IosRowDivider(),
+              option(
+                ChatBubbleBackgroundKind.image,
+                l10n.creationImage,
+                Lucide.Image,
+              ),
+            ],
+          ),
+          if (current.kind == ChatBubbleBackgroundKind.frosted ||
+              current.kind == ChatBubbleBackgroundKind.solid ||
+              gradient) ...[
+            const SizedBox(height: 12),
+            SectionCard(
+              children: [
+                _ColorRow(
+                  label: gradient
+                      ? l10n.ryanBubbleGradientStart
+                      : l10n.messageStyleSettingsPageBackgroundColor,
+                  color: start,
+                  onTap: () => pickColor(
+                    gradient
+                        ? l10n.ryanBubbleGradientStart
+                        : l10n.messageStyleSettingsPageBackgroundColor,
+                    start,
+                  ),
+                ),
+                if (gradient) ...[
+                  const IosRowDivider(),
+                  _ColorRow(
+                    label: l10n.ryanBubbleGradientEnd,
+                    color: end,
+                    onTap: () =>
+                        pickColor(l10n.ryanBubbleGradientEnd, end, last: true),
+                  ),
+                ],
+              ],
+            ),
+          ],
+          if (gradient) ...[
+            const SizedBox(height: 8),
+            _SegmentedToggle(
+              segments: [
+                (label: l10n.ryanBubbleGradientHorizontal, icon: null),
+                (label: l10n.ryanBubbleGradientVertical, icon: null),
+                (label: l10n.ryanBubbleGradientDiagonal, icon: null),
+              ],
+              index: current.direction.index,
+              onChanged: (index) => save(
+                ChatBubbleBackground(
+                  current.kind,
+                  colorArgb: start.toARGB32(),
+                  endArgb: end.toARGB32(),
+                  direction: ChatBubbleGradientDirection.values[index],
+                ),
+              ),
+            ),
+          ],
+          if (settings.chatMessageBackgroundStyleFor(
+                ChatBubbleStyleTarget.assistant,
+              ) !=
+              ChatMessageBackgroundStyle.defaultStyle) ...[
+            const SizedBox(height: 12),
+            SectionCard(
+              child: _SwitchRow(
+                label: l10n.messageStyleSettingsPageShowAssistantBodyBubble,
+                subtitle: l10n
+                    .messageStyleSettingsPageShowAssistantBodyBubbleSubtitle,
+                value: settings.showAssistantBodyBubble,
+                onChanged: settings.setShowAssistantBodyBubble,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          _preview(context, settings, l10n),
+        ],
+      ),
+    );
+  }
+
+  Widget _preview(
+    BuildContext context,
+    SettingsProvider settings,
+    AppLocalizations l10n,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+    Widget bubble(bool user) => Align(
+      alignment: user
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
+      child: buildSharedChatSurface(
+        context,
+        target: user
+            ? ChatBubbleStyleTarget.user
+            : ChatBubbleStyleTarget.assistant,
+        borderRadius: BorderRadius.circular(16),
+        padding: const EdgeInsets.all(12),
+        defaultColor: user ? cs.primary.withValues(alpha: 0.12) : null,
+        bare: !user && !settings.assistantBodyBubbleVisible,
+        child: Text(
+          user
+              ? l10n.messageStyleSettingsPagePreviewUser
+              : l10n.messageStyleSettingsPagePreviewAssistant,
+        ),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: Stack(
+        children: [
+          Positioned.fill(child: ColoredBox(color: cs.surfaceContainerLow)),
+          const Positioned.fill(child: MobileBackgroundLayer()),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                bubble(true),
+                const SizedBox(height: 12),
+                bubble(false),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
   bool? _editingDark;
   ChatBubbleStyleTarget _editingTarget = ChatBubbleStyleTarget.assistant;
@@ -162,12 +510,12 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.backgroundOnly) return const _BubbleBackgroundEditor();
     final cs = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final settings = context.watch<SettingsProvider>();
     final style = settings.chatMessageBackgroundStyle;
     final customCards =
-        !widget.backgroundOnly &&
         settings.canCustomizeThinkingToolCards &&
         settings.customizeThinkingToolCards;
     final editingTarget =
@@ -234,8 +582,7 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
             value: settings.assistantBodyBubbleVisible,
             onChanged: settings.setShowAssistantBodyBubble,
           ),
-        if (!widget.backgroundOnly &&
-            settings.assistantBubbleLayoutEnabled) ...[
+        if (settings.assistantBubbleLayoutEnabled) ...[
           if (!isDefault) _iosDivider(context),
           _SwitchRow(
             label: l10n.messageStyleSettingsPageAssistantFitContent,
@@ -252,8 +599,7 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
             onChanged: settings.setAssistantBubbleSplitParagraphs,
           ),
         ],
-        if (!widget.backgroundOnly &&
-            settings.canCustomizeThinkingToolCards) ...[
+        if (settings.canCustomizeThinkingToolCards) ...[
           _iosDivider(context),
           _SwitchRow(
             label: l10n.messageStyleSettingsPageCustomizeThinkingToolCards,
@@ -351,86 +697,84 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
             },
           ),
         ),
-        if (!widget.backgroundOnly) ...[
-          _iosDivider(context, indent: 14),
-          _ColorRow(
-            label: l10n.messageStyleSettingsPageBorderColor,
-            color: resolved.border.withValues(alpha: 1),
-            onTap: () => _pickColor(
-              context,
-              title: l10n.messageStyleSettingsPageBorderColor,
-              initial: resolved.border.withValues(alpha: 1),
-              onPicked: (color) {
-                final argb = _opaqueArgb(color);
-                updateOverrides(
-                  editingDark
-                      ? overrides.copyWith(borderArgbDark: () => argb)
-                      : overrides.copyWith(borderArgbLight: () => argb),
-                );
-              },
-            ),
+        _iosDivider(context, indent: 14),
+        _ColorRow(
+          label: l10n.messageStyleSettingsPageBorderColor,
+          color: resolved.border.withValues(alpha: 1),
+          onTap: () => _pickColor(
+            context,
+            title: l10n.messageStyleSettingsPageBorderColor,
+            initial: resolved.border.withValues(alpha: 1),
+            onPicked: (color) {
+              final argb = _opaqueArgb(color);
+              updateOverrides(
+                editingDark
+                    ? overrides.copyWith(borderArgbDark: () => argb)
+                    : overrides.copyWith(borderArgbLight: () => argb),
+              );
+            },
           ),
-          _iosDivider(context, indent: 14),
-          _SliderRow(
-            label: l10n.messageStyleSettingsPageBorderOpacity,
-            valueText: '${((resolved.border.a * 100).round())}%',
-            child: _ThemedSlider(
-              value: resolved.border.a * 100,
-              min: 0,
-              max: 100,
-              stepSize: 1,
-              onChanged: (v) => updateOverrides(
-                overrides.copyWith(
-                  borderOpacity: () => (v / 100).clamp(0.0, 1.0),
-                ),
+        ),
+        _iosDivider(context, indent: 14),
+        _SliderRow(
+          label: l10n.messageStyleSettingsPageBorderOpacity,
+          valueText: '${((resolved.border.a * 100).round())}%',
+          child: _ThemedSlider(
+            value: resolved.border.a * 100,
+            min: 0,
+            max: 100,
+            stepSize: 1,
+            onChanged: (v) => updateOverrides(
+              overrides.copyWith(
+                borderOpacity: () => (v / 100).clamp(0.0, 1.0),
               ),
             ),
           ),
-          _iosDivider(context, indent: 14),
-          _SliderRow(
-            label: l10n.messageStyleSettingsPageBorderWidth,
-            valueText: resolved.borderWidth.toStringAsFixed(1),
-            child: _ThemedSlider(
-              value: resolved.borderWidth,
-              min: 0,
-              max: 3,
-              stepSize: 0.1,
-              onChanged: (v) =>
-                  updateOverrides(overrides.copyWith(borderWidth: () => v)),
-            ),
+        ),
+        _iosDivider(context, indent: 14),
+        _SliderRow(
+          label: l10n.messageStyleSettingsPageBorderWidth,
+          valueText: resolved.borderWidth.toStringAsFixed(1),
+          child: _ThemedSlider(
+            value: resolved.borderWidth,
+            min: 0,
+            max: 3,
+            stepSize: 0.1,
+            onChanged: (v) =>
+                updateOverrides(overrides.copyWith(borderWidth: () => v)),
           ),
-          _iosDivider(context, indent: 14),
-          _ColorRow(
-            label: l10n.messageStyleSettingsPageTextColor,
-            color: resolved.text.withValues(alpha: 1),
-            onTap: () => _pickColor(
-              context,
-              title: l10n.messageStyleSettingsPageTextColor,
-              initial: resolved.text.withValues(alpha: 1),
-              onPicked: (color) {
-                final argb = _opaqueArgb(color);
-                updateOverrides(
-                  editingDark
-                      ? overrides.copyWith(textArgbDark: () => argb)
-                      : overrides.copyWith(textArgbLight: () => argb),
-                );
-              },
-            ),
+        ),
+        _iosDivider(context, indent: 14),
+        _ColorRow(
+          label: l10n.messageStyleSettingsPageTextColor,
+          color: resolved.text.withValues(alpha: 1),
+          onTap: () => _pickColor(
+            context,
+            title: l10n.messageStyleSettingsPageTextColor,
+            initial: resolved.text.withValues(alpha: 1),
+            onPicked: (color) {
+              final argb = _opaqueArgb(color);
+              updateOverrides(
+                editingDark
+                    ? overrides.copyWith(textArgbDark: () => argb)
+                    : overrides.copyWith(textArgbLight: () => argb),
+              );
+            },
           ),
-          _iosDivider(context, indent: 14),
-          _SliderRow(
-            label: l10n.messageStyleSettingsPageCornerRadius,
-            valueText: resolved.radius.round().toString(),
-            child: _ThemedSlider(
-              value: resolved.radius,
-              min: 0,
-              max: 28,
-              stepSize: 1,
-              onChanged: (v) =>
-                  updateOverrides(overrides.copyWith(cornerRadius: () => v)),
-            ),
+        ),
+        _iosDivider(context, indent: 14),
+        _SliderRow(
+          label: l10n.messageStyleSettingsPageCornerRadius,
+          valueText: resolved.radius.round().toString(),
+          child: _ThemedSlider(
+            value: resolved.radius,
+            min: 0,
+            max: 28,
+            stepSize: 1,
+            onChanged: (v) =>
+                updateOverrides(overrides.copyWith(cornerRadius: () => v)),
           ),
-        ],
+        ),
       ],
     );
 
@@ -440,9 +784,7 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         child: Column(
           children: [
-            if (!widget.backgroundOnly &&
-                AppBrand.isVio &&
-                PlatformUtils.isMobileTarget) ...[
+            if (AppBrand.isVio && PlatformUtils.isMobileTarget) ...[
               SectionCard(
                 children: [
                   _SwitchRow(
@@ -457,10 +799,8 @@ class _MessageStyleSettingsBodyState extends State<MessageStyleSettingsBody> {
             ],
             stylePicker,
             const SizedBox(height: 12),
-            if (!widget.backgroundOnly || !isDefault) ...[
-              layoutCard,
-              const SizedBox(height: 12),
-            ],
+            layoutCard,
+            const SizedBox(height: 12),
             _SegmentedToggle(
               segments: [
                 (label: l10n.messageStyleSettingsPageLight, icon: Lucide.Sun),

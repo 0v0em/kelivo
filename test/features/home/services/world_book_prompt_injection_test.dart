@@ -972,6 +972,23 @@ void main() {
             );
           }
         }
+        await chat.updateConversationExtras(
+          'one',
+          (extras) => {
+            ...extras,
+            ConversationPromptSettings.worldBookScopeKey: true,
+          },
+        );
+        final messages = <Map<String, dynamic>>[
+          {'role': 'user', 'content': 'hello'},
+        ];
+        await builder.injectWorldBookPrompts(
+          messages,
+          'assistant',
+          conversation: chat.getConversation('one'),
+        );
+        expect(messages.first['content'], contains('BOOK_local'));
+        expect(messages.first['content'], isNot(contains('BOOK_shared')));
         expect(chat.getConversation('one')!.extras['keep'], true);
         expect(books.activeBookIdsFor('assistant'), ['shared']);
         expect(injections.activeIdsFor('assistant'), ['shared']);

@@ -3117,7 +3117,10 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         isUser ||
         context.watch<ConversationAppearance?>()?.assistantBubble != null ||
         context.select<SettingsProvider, bool>(
-          (s) => s.ryanBubbleChat || s.assistantBodyBubbleVisible,
+          (s) =>
+              s.assistantBodyBubbleVisible ||
+              (s.ryanBubbleChat &&
+                  s.assistantChatBubbleStyleOverrides.customBackground == null),
         );
     return buildSharedChatSurface(
       context,

@@ -30,12 +30,17 @@ void main() {
         'defaultModel',
         'backup',
         'networkProxy',
+        'worldBook',
       ]),
     );
     expect(ids, isNot(contains('scheduledTasks')));
     expect(ids, isNot(contains('toolSchemas')));
     expect(ids, isNot(contains('displaySettingsPageAppFontTitle')));
     expect(index.search('时间戳').first.id, 'ryanMessageTimes');
+    expect(
+      index.search('世界书').first.destination,
+      SettingsSearchDestination.worldBook,
+    );
     final avatar = index.search('显示用户头像').single;
     expect(avatar.destination, SettingsSearchDestination.personalization);
     expect(avatar.path, [en.settingsPageTitle, en.ryanPersonalization]);

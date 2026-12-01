@@ -27,6 +27,7 @@ import '../../../icons/lucide_adapter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/ios_checkbox.dart';
 import '../../../shared/widgets/ios_tactile.dart';
+import '../../../shared/widgets/ios_text_button.dart';
 import '../../../shared/widgets/ios_tile_button.dart';
 import '../../../shared/widgets/selection_back_scope.dart';
 import '../../../shared/widgets/snackbar.dart';
@@ -56,6 +57,65 @@ Set<String>? _conversationIdsOrNull(BuildContext context) {
   }
 }
 
+enum _StorageGroup {
+  media,
+  chats,
+  temporary,
+  app;
+
+  static _StorageGroup forCategory(StorageUsageCategoryKey key) =>
+      switch (key) {
+        StorageUsageCategoryKey.images ||
+        StorageUsageCategoryKey.files ||
+        StorageUsageCategoryKey.creations => media,
+        StorageUsageCategoryKey.chatData ||
+        StorageUsageCategoryKey.legacyChatData ||
+        StorageUsageCategoryKey.restoreTraces ||
+        StorageUsageCategoryKey.displacedDatabases ||
+        StorageUsageCategoryKey.localSnapshots => chats,
+        StorageUsageCategoryKey.cache ||
+        StorageUsageCategoryKey.logs => temporary,
+        StorageUsageCategoryKey.other ||
+        StorageUsageCategoryKey.workspaceFiles ||
+        StorageUsageCategoryKey.sandboxEnvironment ||
+        StorageUsageCategoryKey.skills ||
+        StorageUsageCategoryKey.sessionFiles => app,
+      };
+
+  String label(AppLocalizations l10n) => switch (this) {
+    media => l10n.storageSpaceGroupMedia,
+    chats => l10n.storageSpaceGroupChats,
+    temporary => l10n.storageSpaceGroupTemporary,
+    app => l10n.storageSpaceGroupApp,
+  };
+
+  IconData get icon => switch (this) {
+    media => Lucide.Image,
+    chats => Lucide.MessagesSquare,
+    temporary => Lucide.Boxes,
+    app => Lucide.Box,
+  };
+}
+
+class _StorageGroupUsage {
+  const _StorageGroupUsage(this.group, this.categories);
+
+  final _StorageGroup group;
+  final List<StorageUsageCategory> categories;
+
+  int get bytes =>
+      categories.fold(0, (total, item) => total + item.stats.bytes);
+
+  static List<_StorageGroupUsage> from(List<StorageUsageCategory> categories) =>
+      [
+        for (final group in _StorageGroup.values)
+          _StorageGroupUsage(group, [
+            for (final category in categories)
+              if (_StorageGroup.forCategory(category.key) == group) category,
+          ]),
+      ];
+}
+
 class StorageSpacePage extends StatefulWidget {
   const StorageSpacePage({
     super.key,
@@ -76,11 +136,13 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
   int _reportRequest = 0;
   bool _loading = false;
   bool _clearing = false;
+  _StorageGroup? _expandedGroup;
   StorageUsageCategoryKey _selected = StorageUsageCategoryKey.images;
 
   @override
   void initState() {
     super.initState();
+    if (PlatformUtils.isDesktopTarget) _expandedGroup = _StorageGroup.media;
     _uploads = StorageUploadSession(
       readVersion: context
           .read<BusinessRepository?>()
@@ -141,34 +203,6 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
     if (bytes >= mb) return '${(bytes / mb).toStringAsFixed(2)} MB';
     if (bytes >= kb) return '${(bytes / kb).toStringAsFixed(1)} KB';
     return '$bytes B';
-  }
-
-  Color _barColorFor(
-    StorageUsageCategoryKey key,
-    ColorScheme cs,
-    AppSemanticColors appColors,
-  ) {
-    if (key == StorageUsageCategoryKey.other) {
-      return cs.onSurface.withValues(alpha: 0.22);
-    }
-    const order = [
-      StorageUsageCategoryKey.images,
-      StorageUsageCategoryKey.files,
-      StorageUsageCategoryKey.creations,
-      StorageUsageCategoryKey.chatData,
-      StorageUsageCategoryKey.legacyChatData,
-      StorageUsageCategoryKey.restoreTraces,
-      StorageUsageCategoryKey.displacedDatabases,
-      StorageUsageCategoryKey.localSnapshots,
-      StorageUsageCategoryKey.cache,
-      StorageUsageCategoryKey.logs,
-      StorageUsageCategoryKey.workspaceFiles,
-      StorageUsageCategoryKey.sandboxEnvironment,
-      StorageUsageCategoryKey.skills,
-      StorageUsageCategoryKey.sessionFiles,
-    ];
-    final series = appColors.chartSeries;
-    return series[order.indexOf(key) % series.length];
   }
 
   IconData _iconFor(StorageUsageCategoryKey key) {
@@ -288,6 +322,53 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
         return id;
     }
   }
+
+  Future<void> _doQuickCleanup() async {
+    if (_clearing || _loading || (_report?.quickClearableBytes ?? 0) == 0) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _clearing = true);
+    try {
+      final confirmed = await _confirmStorageAction(
+        context,
+        title: l10n.storageSpaceQuickCleanup,
+        message: l10n.storageSpaceQuickCleanupConfirm,
+        actionLabel: l10n.storageSpaceClearButton,
+      );
+      if (!confirmed || !mounted || !widget.active) return;
+
+      try {
+        await Future.wait([
+          StorageUsageService.clearCache(avatarsOnly: false),
+          StorageUsageService.clearLogs(),
+        ]);
+        if (!mounted) return;
+        showAppSnackBar(
+          context,
+          message: l10n.storageSpaceQuickCleanupDone,
+          type: NotificationType.success,
+        );
+      } catch (error) {
+        if (!mounted) return;
+        showAppSnackBar(
+          context,
+          message: l10n.storageSpaceClearFailed(error.toString()),
+          type: NotificationType.error,
+        );
+      } finally {
+        if (mounted && widget.active) await _refreshReport();
+      }
+    } finally {
+      if (mounted) setState(() => _clearing = false);
+    }
+  }
+
+  Widget _quickCleanupButton(AppLocalizations l10n) => IosTextButton(
+    label: l10n.storageSpaceQuickCleanup,
+    fontSize: 13,
+    onPressed: _clearing || _loading ? null : _doQuickCleanup,
+  );
 
   Future<void> _doClearCache({required bool avatarsOnly}) async {
     if (_clearing) return;
@@ -661,6 +742,47 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
     );
   }
 
+  Widget _categoryGroups(
+    List<_StorageGroupUsage> groups,
+    AppLocalizations l10n, {
+    required bool desktop,
+  }) => SectionCard(
+    child: Column(
+      children: [
+        for (final usage in groups) ...[
+          if (usage != groups.first) _iosDivider(context),
+          _iosNavRow(
+            context,
+            icon: usage.group.icon,
+            label: usage.group.label(l10n),
+            detailText: _fmtBytes(usage.bytes),
+            expanded: _expandedGroup == usage.group,
+            onTap: () => setState(() {
+              _expandedGroup = _expandedGroup == usage.group
+                  ? null
+                  : usage.group;
+            }),
+          ),
+          if (_expandedGroup == usage.group)
+            for (final category in usage.categories)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 12),
+                child: _iosNavRow(
+                  context,
+                  icon: _iconFor(category.key),
+                  label: _titleFor(category.key, l10n),
+                  detailText: _fmtBytes(category.stats.bytes),
+                  selected: desktop && _selected == category.key,
+                  onTap: desktop
+                      ? () => setState(() => _selected = category.key)
+                      : () => _openCategoryDetail(category.key),
+                ),
+              ),
+        ],
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     if (!widget.active) return const SizedBox.shrink();
@@ -716,8 +838,8 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
             icon: Lucide.RefreshCw,
             size: 20,
             minSize: 44,
-            enabled: !_loading,
-            onTap: _loading ? null : _refreshReport,
+            enabled: !_loading && !_clearing,
+            onTap: _loading || _clearing ? null : _refreshReport,
             semanticLabel: l10n.storageSpaceRefreshTooltip,
           ),
         ],
@@ -730,7 +852,8 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
     final cs = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final total = report.totalBytes;
-    final clearable = report.clearable.bytes;
+    final clearable = report.quickClearableBytes;
+    final groups = _StorageGroupUsage.from(report.categories);
     final showTopBar = widget.embedded;
 
     StorageUsageCategory cat(StorageUsageCategoryKey k) =>
@@ -767,8 +890,8 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
             child: IosIconButton(
               icon: Lucide.RefreshCw,
               size: 18,
-              enabled: !_loading,
-              onTap: _loading ? null : _refreshReport,
+              enabled: !_loading && !_clearing,
+              onTap: _loading || _clearing ? null : _refreshReport,
               semanticLabel: l10n.storageSpaceRefreshTooltip,
             ),
           ),
@@ -786,7 +909,9 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (PlatformUtils.isWindows) const WindowsDataDirectoryTile(),
-              Row(
+              Wrap(
+                spacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     '${l10n.storageSpaceTotalLabel}: ${_fmtBytes(total)}',
@@ -797,7 +922,6 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
                     ),
                   ),
                   if (clearable > 0) ...[
-                    const SizedBox(width: 12),
                     Text(
                       l10n.storageSpaceClearableLabel(_fmtBytes(clearable)),
                       style: TextStyle(
@@ -806,6 +930,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
                         decoration: TextDecoration.none,
                       ),
                     ),
+                    _quickCleanupButton(l10n),
                   ],
                 ],
               ),
@@ -815,13 +940,10 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
                   children: [
                     SizedBox(
                       width: 280,
-                      child: _CategoryMenu(
-                        categories: report.categories,
-                        selected: _selected,
-                        iconFor: _iconFor,
-                        titleFor: (k) => _titleFor(k, l10n),
-                        fmtBytes: _fmtBytes,
-                        onSelect: (k) => setState(() => _selected = k),
+                      child: ListView(
+                        children: [
+                          _categoryGroups(groups, l10n, desktop: true),
+                        ],
                       ),
                     ),
                     VerticalDivider(
@@ -890,6 +1012,10 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
     final cs = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final total = report.totalBytes;
+    final groups = _StorageGroupUsage.from(report.categories);
+    final colors = context.appColors.chartSeries;
+
+    Color colorFor(_StorageGroup group) => colors[group.index % colors.length];
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -918,26 +1044,30 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
                 ),
                 const SizedBox(height: 10),
                 _UsageBar(
-                  categories: report.categories,
+                  groups: groups,
                   totalBytes: total,
-                  colorFor: (k) => _barColorFor(k, cs, context.appColors),
+                  colorFor: colorFor,
                 ),
                 const SizedBox(height: 10),
-                _UsageLegend(
-                  categories: report.categories,
-                  colorFor: (k) => _barColorFor(k, cs, context.appColors),
-                  titleFor: (k) => _titleFor(k, l10n),
-                ),
-                if (report.clearable.bytes > 0) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    l10n.storageSpaceClearableHint(
-                      _fmtBytes(report.clearable.bytes),
-                    ),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: cs.onSurface.withValues(alpha: 0.65),
-                    ),
+                _UsageLegend(groups: groups, colorFor: colorFor),
+                if (report.quickClearableBytes > 0) ...[
+                  const SizedBox(height: 4),
+                  OverflowBar(
+                    spacing: 8,
+                    alignment: MainAxisAlignment.spaceBetween,
+                    overflowAlignment: OverflowBarAlignment.end,
+                    children: [
+                      Text(
+                        l10n.storageSpaceClearableHint(
+                          _fmtBytes(report.quickClearableBytes),
+                        ),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: cs.onSurface.withValues(alpha: 0.65),
+                        ),
+                      ),
+                      _quickCleanupButton(l10n),
+                    ],
                   ),
                 ],
               ],
@@ -945,22 +1075,7 @@ class _StorageSpacePageState extends State<StorageSpacePage> {
           ),
         ),
         const SizedBox(height: 12),
-        SectionCard(
-          child: Column(
-            children: [
-              for (int i = 0; i < report.categories.length; i++) ...[
-                _iosNavRow(
-                  context,
-                  icon: _iconFor(report.categories[i].key),
-                  label: _titleFor(report.categories[i].key, l10n),
-                  detailText: _fmtBytes(report.categories[i].stats.bytes),
-                  onTap: () => _openCategoryDetail(report.categories[i].key),
-                ),
-                if (i != report.categories.length - 1) _iosDivider(context),
-              ],
-            ],
-          ),
-        ),
+        _categoryGroups(groups, l10n, desktop: false),
       ],
     );
   }
@@ -1462,19 +1577,19 @@ class _StorageCategoryPageState extends State<_StorageCategoryPage> {
 
 class _UsageBar extends StatelessWidget {
   const _UsageBar({
-    required this.categories,
+    required this.groups,
     required this.totalBytes,
     required this.colorFor,
   });
 
-  final List<StorageUsageCategory> categories;
+  final List<_StorageGroupUsage> groups;
   final int totalBytes;
-  final Color Function(StorageUsageCategoryKey) colorFor;
+  final Color Function(_StorageGroup) colorFor;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final items = categories.where((c) => c.stats.bytes > 0).toList();
+    final items = groups.where((group) => group.bytes > 0).toList();
     if (items.isEmpty || totalBytes <= 0) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(10),
@@ -1496,8 +1611,8 @@ class _UsageBar extends StatelessWidget {
         children: [
           for (final c in items)
             Expanded(
-              flex: flexFor(c.stats.bytes),
-              child: Container(height: 12, color: colorFor(c.key)),
+              flex: flexFor(c.bytes),
+              child: Container(height: 12, color: colorFor(c.group)),
             ),
         ],
       ),
@@ -1506,20 +1621,16 @@ class _UsageBar extends StatelessWidget {
 }
 
 class _UsageLegend extends StatelessWidget {
-  const _UsageLegend({
-    required this.categories,
-    required this.colorFor,
-    required this.titleFor,
-  });
+  const _UsageLegend({required this.groups, required this.colorFor});
 
-  final List<StorageUsageCategory> categories;
-  final Color Function(StorageUsageCategoryKey) colorFor;
-  final String Function(StorageUsageCategoryKey) titleFor;
+  final List<_StorageGroupUsage> groups;
+  final Color Function(_StorageGroup) colorFor;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final items = categories.where((c) => c.stats.bytes > 0).toList();
+    final l10n = AppLocalizations.of(context)!;
+    final items = groups.where((group) => group.bytes > 0).toList();
     if (items.isEmpty) return const SizedBox.shrink();
 
     return Wrap(
@@ -1534,106 +1645,21 @@ class _UsageLegend extends StatelessWidget {
                 width: 10,
                 height: 10,
                 decoration: BoxDecoration(
-                  color: colorFor(c.key),
+                  color: colorFor(c.group),
                   shape: BoxShape.circle,
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                titleFor(c.key),
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: cs.onSurface.withValues(alpha: 0.75),
+              Flexible(
+                child: Text(
+                  c.group.label(l10n),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: cs.onSurface.withValues(alpha: 0.75),
+                  ),
                 ),
               ),
             ],
-          ),
-      ],
-    );
-  }
-}
-
-class _CategoryMenu extends StatelessWidget {
-  const _CategoryMenu({
-    required this.categories,
-    required this.selected,
-    required this.iconFor,
-    required this.titleFor,
-    required this.fmtBytes,
-    required this.onSelect,
-  });
-
-  final List<StorageUsageCategory> categories;
-  final StorageUsageCategoryKey selected;
-  final IconData Function(StorageUsageCategoryKey) iconFor;
-  final String Function(StorageUsageCategoryKey) titleFor;
-  final String Function(int) fmtBytes;
-  final ValueChanged<StorageUsageCategoryKey> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final border = cs.onSurface.withValues(alpha: 0.08);
-
-    return ListView(
-      children: [
-        for (final c in categories)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: border),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: IosCardPress(
-                onTap: () => onSelect(c.key),
-                haptics: false,
-                pressedScale: 1.0,
-                borderRadius: BorderRadius.circular(10),
-                baseColor: c.key == selected
-                    ? cs.onSurface.withValues(alpha: 0.06)
-                    : cs.onSurface.withValues(alpha: 0.03),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 10,
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      iconFor(c.key),
-                      size: 18,
-                      color: c.key == selected
-                          ? cs.onSurface.withValues(alpha: 0.9)
-                          : cs.onSurface.withValues(alpha: 0.82),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        titleFor(c.key),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: AppFontWeights.semibold,
-                          color: c.key == selected
-                              ? cs.onSurface.withValues(alpha: 0.92)
-                              : cs.onSurface.withValues(alpha: 0.88),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      fmtBytes(c.stats.bytes),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: cs.onSurface.withValues(alpha: 0.65),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ),
       ],
     );
@@ -2490,7 +2516,7 @@ class _UploadManagerState extends State<_UploadManager> {
         ),
       ),
     );
-    if (!mounted) return;
+    if (!mounted || _deleting) return;
     if (source case final target?) {
       final chat = context.read<ChatService?>();
       if (ModalRoute.of(context)?.isCurrent != false &&
@@ -2828,6 +2854,39 @@ class _StorageImageOrganizer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final byDate =
+        sort == _StorageEntrySort.newest || sort == _StorageEntrySort.oldest;
+    final oldest = sort == _StorageEntrySort.oldest;
+    final smallest = sort == _StorageEntrySort.smallest;
+    final selectedColor = cs.primary.withValues(
+      alpha: theme.brightness == Brightness.dark ? 0.22 : 0.13,
+    );
+
+    Widget sortButton({
+      required IconData icon,
+      required bool selected,
+      required String label,
+      required _StorageEntrySort next,
+    }) => Semantics(
+      selected: selected,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: selected ? selectedColor : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: IosIconButton(
+          icon: icon,
+          size: 19,
+          minSize: 44,
+          color: selected ? cs.primary : cs.onSurfaceVariant,
+          tooltip: label,
+          onTap: () => onSortChanged(next),
+        ),
+      ),
+    );
+
     return Column(
       children: [
         _StorageChoiceRow<_StorageImageFilter>(
@@ -2842,16 +2901,36 @@ class _StorageImageOrganizer extends StatelessWidget {
           onChanged: onImageChanged,
         ),
         const SizedBox(height: 8),
-        _StorageChoiceRow<_StorageEntrySort>(
+        _StorageOrganizerRow(
           label: l10n.storageSpaceSortLabel,
-          value: sort,
-          options: [
-            (_StorageEntrySort.newest, l10n.storageSpaceSortNewest),
-            (_StorageEntrySort.oldest, l10n.storageSpaceSortOldest),
-            (_StorageEntrySort.largest, l10n.storageSpaceSortLargest),
-            (_StorageEntrySort.smallest, l10n.storageSpaceSortSmallest),
-          ],
-          onChanged: onSortChanged,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              sortButton(
+                icon: oldest ? Lucide.ArrowUpDown : Lucide.ArrowDownUp,
+                selected: byDate,
+                label: oldest
+                    ? l10n.storageSpaceSortOldest
+                    : l10n.storageSpaceSortNewest,
+                next: sort == _StorageEntrySort.newest
+                    ? _StorageEntrySort.oldest
+                    : _StorageEntrySort.newest,
+              ),
+              const SizedBox(width: 2),
+              sortButton(
+                icon: smallest
+                    ? Lucide.ArrowUpNarrowWide
+                    : Lucide.ArrowDownWideNarrow,
+                selected: !byDate,
+                label: smallest
+                    ? l10n.storageSpaceSortSmallest
+                    : l10n.storageSpaceSortLargest,
+                next: sort == _StorageEntrySort.largest
+                    ? _StorageEntrySort.smallest
+                    : _StorageEntrySort.largest,
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -2876,9 +2955,59 @@ class _StorageChoiceRow<T> extends StatelessWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final shellColor = cs.onSurface.withValues(alpha: isDark ? 0.08 : 0.05);
     final selectedColor = cs.primary.withValues(alpha: isDark ? 0.22 : 0.13);
 
+    return _StorageOrganizerRow(
+      label: label,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (option, title) in options) ...[
+            if (option != options.first.$1) const SizedBox(width: 2),
+            Semantics(
+              button: true,
+              enabled: onChanged != null,
+              selected: option == value,
+              child: IosCardPress(
+                onTap: onChanged == null ? null : () => onChanged!(option),
+                haptics: false,
+                pressedScale: 1.0,
+                borderRadius: BorderRadius.circular(8),
+                baseColor: option == value ? selectedColor : Colors.transparent,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: AppFontWeights.semibold,
+                    color: option == value
+                        ? cs.primary
+                        : cs.onSurface.withValues(alpha: 0.72),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StorageOrganizerRow extends StatelessWidget {
+  const _StorageOrganizerRow({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
     return Row(
       children: [
         SizedBox(
@@ -2901,48 +3030,12 @@ class _StorageChoiceRow<T> extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
-                  color: shellColor,
+                  color: cs.onSurface.withValues(
+                    alpha: theme.brightness == Brightness.dark ? 0.08 : 0.05,
+                  ),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (int index = 0; index < options.length; index++) ...[
-                      Semantics(
-                        button: true,
-                        enabled: onChanged != null,
-                        selected: options[index].$1 == value,
-                        child: IosCardPress(
-                          onTap: onChanged == null
-                              ? null
-                              : () => onChanged!(options[index].$1),
-                          haptics: false,
-                          pressedScale: 1.0,
-                          borderRadius: BorderRadius.circular(8),
-                          baseColor: options[index].$1 == value
-                              ? selectedColor
-                              : Colors.transparent,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                          child: Text(
-                            options[index].$2,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: AppFontWeights.semibold,
-                              color: options[index].$1 == value
-                                  ? cs.primary
-                                  : cs.onSurface.withValues(alpha: 0.72),
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (index != options.length - 1) const SizedBox(width: 2),
-                    ],
-                  ],
-                ),
+                child: child,
               ),
             ),
           ),
@@ -3034,12 +3127,29 @@ class _ImageTile extends StatelessWidget {
                     bottom: 0,
                     child: ColoredBox(
                       color: cs.surface.withValues(alpha: 0.94),
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: _AttachmentStatus(
-                          entry: entry,
-                          onShowDetails: onShowDetails,
-                        ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: _AttachmentStatus(
+                                entry: entry,
+                                onShowDetails: onShowDetails,
+                              ),
+                            ),
+                          ),
+                          if (entry.canRemoveChatImage && onShowDetails != null)
+                            IosIconButton(
+                              icon: Lucide.Trash2,
+                              size: 15,
+                              minSize: 34,
+                              color: cs.onSurfaceVariant,
+                              tooltip: AppLocalizations.of(
+                                context,
+                              )!.storageAttachmentDeleteLocalImage,
+                              onTap: onShowDetails,
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -3373,6 +3483,8 @@ Widget _iosNavRow(
   required String label,
   required String detailText,
   Widget? trailing,
+  bool? expanded,
+  bool selected = false,
   required VoidCallback onTap,
 }) {
   final cs = Theme.of(context).colorScheme;
@@ -3380,7 +3492,9 @@ Widget _iosNavRow(
     onTap: onTap,
     pressedScale: 1.0,
     borderRadius: BorderRadius.zero,
-    baseColor: Colors.transparent,
+    baseColor: selected
+        ? cs.primary.withValues(alpha: 0.10)
+        : Colors.transparent,
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
     child: Row(
       children: [
@@ -3421,7 +3535,11 @@ Widget _iosNavRow(
           const SizedBox(width: 6),
         ],
         Icon(
-          Lucide.ChevronRight,
+          switch (expanded) {
+            null => Lucide.ChevronRight,
+            true => Lucide.ChevronUp,
+            false => Lucide.ChevronDown,
+          },
           size: 16,
           color: cs.onSurface.withValues(alpha: 0.75),
         ),

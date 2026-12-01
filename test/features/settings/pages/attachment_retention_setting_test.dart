@@ -245,7 +245,7 @@ void main() {
         final button = find.byKey(
           const ValueKey('attachment-cleanup-settings'),
         );
-        for (var i = 0; i < 200 && find.text('文件').evaluate().isEmpty; i++) {
+        for (var i = 0; i < 200 && find.text('媒体与文件').evaluate().isEmpty; i++) {
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 10)),
           );
@@ -267,6 +267,10 @@ void main() {
           greaterThan((desktop ? 1100 : 400) * .65),
         );
         expect(tester.getCenter(button).dy, lessThan(120));
+        if (!desktop) {
+          await tester.tap(find.text('媒体与文件').last);
+          await tester.pumpAndSettle();
+        }
         await tester.tap(find.text('文件').first);
         for (var i = 0; i < 200 && find.text('共 0 项').evaluate().isEmpty; i++) {
           await tester.runAsync(

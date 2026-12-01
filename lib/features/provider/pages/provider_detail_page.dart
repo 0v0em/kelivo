@@ -2130,11 +2130,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
     required String message,
     required Widget child,
   }) {
-    return Tooltip(
-      message: message,
-      triggerMode: TooltipTriggerMode.longPress,
-      child: child,
-    );
+    return Tooltip(message: message, child: child);
   }
 
   Widget _buildActionToolbarButton({

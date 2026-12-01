@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:Kelivo/core/models/conversation_appearance.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/theme/chat_bubble_style.dart';
+import 'package:Kelivo/utils/sandbox_path_resolver.dart';
 
 import 'frosted/frosted_surface.dart';
 import 'package:Kelivo/shared/markdown/markdown_surface_scope.dart';
@@ -36,18 +39,25 @@ _chatSurfaceStyleSelection(BuildContext context, ChatBubbleStyleTarget target) {
     return context.select<
       SettingsProvider,
       ({ChatMessageBackgroundStyle style, ChatBubbleStyleOverrides overrides})
-    >(
-      (s) => (
-        style:
-            s.ryanBubbleChat && target != ChatBubbleStyleTarget.thinkingToolCard
-            ? ChatMessageBackgroundStyle.solid
-            : s.chatMessageBackgroundStyle,
-        overrides:
-            s.ryanBubbleChat && target != ChatBubbleStyleTarget.thinkingToolCard
-            ? const ChatBubbleStyleOverrides()
-            : s.chatBubbleStyleOverridesFor(target),
-      ),
-    );
+    >((s) {
+      final overrides = s.chatBubbleStyleOverridesFor(target);
+      if (target == ChatBubbleStyleTarget.thinkingToolCard) {
+        return (
+          style: s.chatMessageBackgroundStyle,
+          overrides: overrides.copyWith(customBackground: () => null),
+        );
+      }
+      if (s.ryanBubbleChat && overrides.customBackground == null) {
+        return (
+          style: ChatMessageBackgroundStyle.solid,
+          overrides: const ChatBubbleStyleOverrides(),
+        );
+      }
+      return (
+        style: s.chatMessageBackgroundStyleFor(target),
+        overrides: overrides,
+      );
+    });
   } on ProviderNotFoundException {
     return (
       style: ChatMessageBackgroundStyle.defaultStyle,
@@ -64,6 +74,13 @@ Color chatSurfacePlainTextColor(BuildContext context, {bool isUser = false}) {
     isUser ? ChatBubbleStyleTarget.user : ChatBubbleStyleTarget.assistant,
   );
   if (selection.style == ChatMessageBackgroundStyle.defaultStyle) {
+    return cs.onSurface;
+  }
+  if (!isUser &&
+      selection.overrides.customBackground != null &&
+      !context.select<SettingsProvider, bool>(
+        (s) => s.assistantBodyBubbleVisible,
+      )) {
     return cs.onSurface;
   }
   return resolveBubbleStyle(
@@ -91,7 +108,8 @@ Widget buildSharedChatSurface(
   final resolved = resolveBubbleStyle(cs, theme.brightness, style, overrides);
   Widget content = bare ? child : Padding(padding: padding, child: child);
   if (style != ChatMessageBackgroundStyle.defaultStyle &&
-      overrides.hasTextOverride(theme.brightness)) {
+      (overrides.hasTextOverride(theme.brightness) ||
+          (!bare && overrides.customBackground != null))) {
     content = DefaultTextStyle.merge(
       style: TextStyle(color: resolved.text),
       child: content,
@@ -99,9 +117,12 @@ Widget buildSharedChatSurface(
   }
   if (bare) return content;
 
-  final customBackgroundArgb = theme.brightness == Brightness.dark
-      ? overrides.backgroundArgbDark
-      : overrides.backgroundArgbLight;
+  final hasCustomBackground =
+      overrides.customBackground != null ||
+      (theme.brightness == Brightness.dark
+              ? overrides.backgroundArgbDark
+              : overrides.backgroundArgbLight) !=
+          null;
   // A lightly tinted bubble does not provide the .66 veil assumed by the
   // frosted block tokens. A translucent solid bubble needs the same treatment.
   final surfaceKind = resolved.background.a < .66
@@ -119,15 +140,31 @@ Widget buildSharedChatSurface(
         child: MarkdownSurfaceScope(
           kind: surfaceKind,
           backgroundColor: resolved.background,
-          hasCustomBackground: customBackgroundArgb != null,
+          hasCustomBackground: hasCustomBackground,
           child: content,
         ),
       );
     case ChatMessageBackgroundStyle.solid:
       final radius = BorderRadius.circular(resolved.radius);
+      final imagePath = resolved.imagePath;
+      final localPath = imagePath == null
+          ? null
+          : SandboxPathResolver.resolveForIo(imagePath);
       return DecoratedBox(
         decoration: BoxDecoration(
           color: resolved.background,
+          gradient: resolved.gradient,
+          image: localPath == null
+              ? null
+              : DecorationImage(
+                  image: FileImage(File(localPath)),
+                  fit: BoxFit.cover,
+                  colorFilter: ColorFilter.mode(
+                    Colors.black.withValues(alpha: 0.56),
+                    BlendMode.srcATop,
+                  ),
+                  onError: (_, _) {},
+                ),
           borderRadius: radius,
           border: Border.all(
             color: resolved.border,
@@ -137,7 +174,7 @@ Widget buildSharedChatSurface(
         child: MarkdownSurfaceScope(
           kind: surfaceKind,
           backgroundColor: resolved.background,
-          hasCustomBackground: customBackgroundArgb != null,
+          hasCustomBackground: hasCustomBackground,
           child: content,
         ),
       );

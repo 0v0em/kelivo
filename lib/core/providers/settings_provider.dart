@@ -421,9 +421,9 @@ class SettingsProvider extends ChangeNotifier {
   static const String _displayChatMessageBackgroundStyleKey =
       'display_chat_message_background_style_v1';
   static const String _chatBubbleStyleOverridesKey =
-      'chat_bubble_style_overrides_v1';
+      ChatBubbleStyleOverrides.assistantPreferenceKey;
   static const String _userChatBubbleStyleOverridesKey =
-      'chat_bubble_style_overrides_user_v1';
+      ChatBubbleStyleOverrides.userPreferenceKey;
   static const String _thinkingToolCardStyleKey =
       'chat_bubble_style_thinking_tool_card_v1';
   static const String _toolSchemaOverridesKey = 'tool_schema_overrides_v1';
@@ -626,13 +626,16 @@ class SettingsProvider extends ChangeNotifier {
   bool get useLayeredSheetTiles => _useLayeredSheetTiles;
 
   bool _showAssistantBodyBubble = true;
+  bool get showAssistantBodyBubble => _showAssistantBodyBubble;
   bool get assistantBodyBubbleVisible =>
-      _chatMessageBackgroundStyle != ChatMessageBackgroundStyle.defaultStyle &&
+      chatMessageBackgroundStyleFor(ChatBubbleStyleTarget.assistant) !=
+          ChatMessageBackgroundStyle.defaultStyle &&
       _showAssistantBodyBubble;
 
   // The default style supports both layout options even though its body is bare.
   bool get assistantBubbleLayoutEnabled =>
-      _chatMessageBackgroundStyle == ChatMessageBackgroundStyle.defaultStyle ||
+      chatMessageBackgroundStyleFor(ChatBubbleStyleTarget.assistant) ==
+          ChatMessageBackgroundStyle.defaultStyle ||
       _showAssistantBodyBubble;
 
   // When on, assistant bubbles hug their text instead of spanning the row.
@@ -3511,6 +3514,14 @@ class SettingsProvider extends ChangeNotifier {
       ChatMessageBackgroundStyle.defaultStyle;
   ChatMessageBackgroundStyle get chatMessageBackgroundStyle =>
       _chatMessageBackgroundStyle;
+
+  ChatMessageBackgroundStyle chatMessageBackgroundStyleFor(
+    ChatBubbleStyleTarget target,
+  ) => target == ChatBubbleStyleTarget.thinkingToolCard
+      ? _chatMessageBackgroundStyle
+      : chatBubbleStyleOverridesFor(target).customBackground?.style ??
+            _chatMessageBackgroundStyle;
+
   Future<void> setChatMessageBackgroundStyle(
     ChatMessageBackgroundStyle style,
   ) async {

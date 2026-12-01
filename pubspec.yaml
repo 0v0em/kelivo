@@ -269,6 +269,18 @@ flutter:
     - family: Ryan Atkinson
       fonts:
         - asset: assets/fonts/ryan/AtkinsonHyperlegibleNext.ttf
+    - family: Ryan ZCOOL KuaiLe
+      fonts:
+        - asset: assets/fonts/ryan/ZCOOLKuaiLe-Regular.ttf
+    - family: Ryan Long Cang
+      fonts:
+        - asset: assets/fonts/ryan/LongCang-Regular.ttf
+    - family: Ryan DM Sans
+      fonts:
+        - asset: assets/fonts/ryan/DMSans.ttf
+    - family: Ryan Lora
+      fonts:
+        - asset: assets/fonts/ryan/Lora.ttf
 
 
   # An image asset can refer to one or more resolution-specific "variants", see

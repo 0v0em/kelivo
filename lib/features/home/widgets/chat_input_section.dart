@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../../../core/models/chat_input_data.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/conversation_mcp_settings.dart';
+import '../../../core/models/conversation_prompt_settings.dart';
 import '../../../core/services/api/reasoning/reasoning_level_options.dart';
 import '../../../core/services/api/reasoning/reasoning_dialects.dart';
 import '../../../core/services/api/reasoning/reasoning_selection.dart';
@@ -373,7 +374,17 @@ class ChatInputSection extends StatelessWidget {
     Assistant? assistant,
     PromptSelectionKind kind,
   ) {
-    final scoped = assistant?.allowConversationPromptInjection == true;
+    final scoped =
+        assistant?.allowConversationPromptInjection == true ||
+        (kind == PromptSelectionKind.worldBook &&
+            conversationId != null &&
+            context.select<ChatService, bool>(
+              (chat) =>
+                  chat
+                      .getConversation(conversationId!)
+                      ?.extras[ConversationPromptSettings.worldBookScopeKey] ==
+                  true,
+            ));
     if (scoped && conversationId == null) return false;
     final ids = promptSelectionIds(
       context,

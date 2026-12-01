@@ -163,6 +163,28 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get storageSpaceQuickCleanup => '빠른 정리';
+
+  @override
+  String get storageSpaceQuickCleanupConfirm =>
+      '캐시와 일반 로그를 삭제할까요? 채팅, 창작물, 백업은 유지됩니다.';
+
+  @override
+  String get storageSpaceQuickCleanupDone => '정리 완료';
+
+  @override
+  String get storageSpaceGroupMedia => '미디어 및 파일';
+
+  @override
+  String get storageSpaceGroupChats => '채팅 및 백업';
+
+  @override
+  String get storageSpaceGroupTemporary => '캐시 및 로그';
+
+  @override
+  String get storageSpaceGroupApp => '앱 데이터';
+
+  @override
   String get storageSpaceCategoryImages => '이미지';
 
   @override
@@ -19351,7 +19373,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ryanAppAssistant => '앱 도우미';
 
   @override
-  String get ryanAssistantIntro => 'Ryan에서 바꾸고 싶은 것을 알려 주세요.';
+  String get ryanAssistantIntro =>
+      '설정을 열거나 현재 채팅을 읽고, 세계관 책이나 인물 설정을 추가할 수 있어요.';
 
   @override
   String get ryanAssistantExamples => '예: “다크 모드로 바꿔 줘” 또는 “현재 대화를 삭제해 줘”.';
@@ -19380,6 +19403,20 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ryanAssistantApply => '적용';
+
+  @override
+  String get ryanAssistantReadChat => '채팅 읽기';
+
+  @override
+  String ryanAssistantReadChatDetail(String title) {
+    return '“$title”의 최근 텍스트를 설정된 모델로 보낼까요?';
+  }
+
+  @override
+  String get ryanAssistantNoChatText => '읽을 수 있는 메시지가 없습니다.';
+
+  @override
+  String get ryanAssistantMissingWorldBook => '가져온 세계관 책의 정확한 이름을 알려 주세요.';
 
   @override
   String get ryanAssistantOpen => '열기';
@@ -19695,6 +19732,24 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ryanBubbleBackgroundReset => '채팅 말풍선 배경을 초기화할까요?';
+
+  @override
+  String get ryanBubbleGradient => '그라데이션';
+
+  @override
+  String get ryanBubbleGradientStart => '시작 색상';
+
+  @override
+  String get ryanBubbleGradientEnd => '끝 색상';
+
+  @override
+  String get ryanBubbleGradientHorizontal => '가로';
+
+  @override
+  String get ryanBubbleGradientVertical => '세로';
+
+  @override
+  String get ryanBubbleGradientDiagonal => '대각선';
 
   @override
   String get ryanConversationMyBubble => '내 말풍선';

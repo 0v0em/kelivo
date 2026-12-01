@@ -153,6 +153,7 @@ extension SettingsSearchDestinationDetails on SettingsSearchDestination {
     SettingsSearchDestination.background ||
     SettingsSearchDestination.mcp ||
     SettingsSearchDestination.workspace ||
+    SettingsSearchDestination.worldBook ||
     SettingsSearchDestination.memory ||
     SettingsSearchDestination.backup ||
     SettingsSearchDestination.storage ||

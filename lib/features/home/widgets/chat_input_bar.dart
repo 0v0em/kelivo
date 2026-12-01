@@ -3980,7 +3980,7 @@ class _ChatInputBarState extends State<ChatInputBar>
           );
         }
 
-        if (widget.onOpenWorldBook != null) {
+        if (!phone && widget.onOpenWorldBook != null) {
           actions.add(
             _OverflowAction(
               width: normalButtonW,
@@ -4153,6 +4153,12 @@ class _ChatInputBarState extends State<ChatInputBar>
                 icon: Lucide.ToolCase,
                 label: l10n.chatInputBarToolsTooltip,
                 onTap: lockTap(widget.onOpenTools),
+              ),
+            if (widget.onOpenWorldBook != null)
+              DesktopContextMenuItem(
+                icon: Lucide.BookOpen,
+                label: l10n.worldBookTitle,
+                onTap: lockTap(widget.onOpenWorldBook),
               ),
           ];
           return SizedBox(

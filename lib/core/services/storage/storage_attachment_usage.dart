@@ -23,6 +23,7 @@ import '../../models/native_compaction.dart';
 import '../../utils/chat_image_result.dart';
 import '../../models/mcp_presentation.dart';
 import '../../../shared/markdown/markdown_image_sources.dart';
+import '../../../theme/chat_bubble_style.dart';
 import '../../../utils/app_directories.dart';
 import '../../../utils/kelivo_file_uri.dart';
 import '../../../utils/sandbox_path_resolver.dart';
@@ -654,6 +655,27 @@ _AttachmentReferences _readReferences(
           );
         }
       }
+    }
+  }
+  for (final row in database.select(
+    'SELECT value FROM preference_rows WHERE key IN (?, ?)',
+    [
+      ChatBubbleStyleOverrides.assistantPreferenceKey,
+      ChatBubbleStyleOverrides.userPreferenceKey,
+    ],
+  )) {
+    final value = jsonDecode(row['value'] as String);
+    if (value is! String) continue;
+    try {
+      final decoded = jsonDecode(value);
+      if (decoded is Map<String, dynamic>) {
+        add(
+          appearance,
+          ChatBubbleBackground.fromJson(decoded['customBackground'])?.imagePath,
+        );
+      }
+    } on FormatException {
+      // The settings loader also ignores malformed bubble overrides.
     }
   }
 

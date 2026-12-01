@@ -193,8 +193,9 @@ class HomeMobileScaffold extends StatelessWidget {
         );
         final id = conversationId;
         if (!AppBrand.isVio || id == null) return label;
-        return Tooltip(
-          message: onOpenConversationSettings == null
+        return Semantics(
+          button: true,
+          hint: onOpenConversationSettings == null
               ? l10n.sideDrawerMenuRename
               : l10n.ryanConversationSettings,
           child: InkWell(
@@ -299,9 +300,9 @@ class HomeMobileScaffold extends StatelessWidget {
         DecoratedBox(
           decoration: BoxDecoration(
             color: AppBrand.isVio
-                ? temporarySelected
-                      ? cs.secondaryContainer
-                      : cs.surface
+                ? canToggleTemporaryConversation
+                      ? (temporarySelected ? cs.secondaryContainer : cs.surface)
+                      : Colors.transparent
                 : cs.primaryContainer,
             shape: BoxShape.circle,
           ),

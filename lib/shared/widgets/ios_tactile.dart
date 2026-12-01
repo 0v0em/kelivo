@@ -201,7 +201,7 @@ class _IosIconButtonState extends State<IosIconButton> {
         preferBelow: true,
         verticalOffset: 20,
         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        triggerMode: TooltipTriggerMode.longPress,
+        triggerMode: TooltipTriggerMode.manual,
         showDuration: const Duration(milliseconds: 1500),
         waitDuration:
             TooltipTheme.of(context).waitDuration ??

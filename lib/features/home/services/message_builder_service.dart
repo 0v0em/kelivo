@@ -2412,11 +2412,9 @@ class MessageBuilderService {
         await wb.initialize();
         books = wb.activeBooksFor(
           assistantId,
-          bookIds: conversationScoped
-              ? ConversationPromptSettings.fromExtras(
-                  conversation?.extras ?? const {},
-                ).worldBookIds
-              : null,
+          bookIds: ConversationPromptSettings.fromExtras(
+            conversation?.extras ?? const {},
+          ).worldBookSelection(assistantUsesLocalBooks: conversationScoped),
         );
       } catch (_) {}
       final latest = conversation == null

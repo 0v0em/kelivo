@@ -98,6 +98,9 @@ void main() {
           ),
         ),
       );
+      await _pumpUntilFound(tester, find.text('App data'));
+      await tester.tap(find.text('App data').last);
+      await tester.pumpAndSettle();
       await _pumpUntilFound(tester, find.text('Other'));
 
       await tester.tap(find.text('Other').last);

@@ -390,6 +390,48 @@ abstract class AppLocalizations {
   /// **'Safe to clear: {size}'**
   String storageSpaceClearableHint(String size);
 
+  /// Storage space overview action and confirmation title for clearing cache and regular logs together.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick cleanup'**
+  String get storageSpaceQuickCleanup;
+
+  /// Confirmation message in the storage space overview before clearing cache and regular logs together. The startup recovery log is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear cache and regular logs? Your chats, creations, and backups will be kept.'**
+  String get storageSpaceQuickCleanupConfirm;
+
+  /// Success snackbar after the storage space quick cleanup finishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanup complete'**
+  String get storageSpaceQuickCleanupDone;
+
+  /// Expandable storage overview category for images, uploaded files, and generated creations. Also used in the usage chart legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Media and files'**
+  String get storageSpaceGroupMedia;
+
+  /// Expandable storage overview category for chat records, local snapshots, and recovery data. Also used in the usage chart legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats and backups'**
+  String get storageSpaceGroupChats;
+
+  /// Expandable storage overview category for cache and logs. Also used in the usage chart legend.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache and logs'**
+  String get storageSpaceGroupTemporary;
+
+  /// Expandable storage overview category for app data such as fonts, workspace files, local models, skills, and the sandbox. Also used in the usage chart legend.
+  ///
+  /// In en, this message translates to:
+  /// **'App data'**
+  String get storageSpaceGroupApp;
+
   /// Storage usage category name for images.
   ///
   /// In en, this message translates to:
@@ -34754,10 +34796,10 @@ abstract class AppLocalizations {
   /// **'App assistant'**
   String get ryanAppAssistant;
 
-  /// Ryan in-app assistant interface text. Tell me what you want to change in Ryan.
+  /// Intro text at the top of the Ryan app assistant panel. Describes settings, current-chat reading, world books, and chat personas.
   ///
   /// In en, this message translates to:
-  /// **'Tell me what you want to change in Ryan.'**
+  /// **'I can open settings, read the current chat, and add world books or personas.'**
   String get ryanAssistantIntro;
 
   /// Ryan in-app assistant interface text. Try “Use dark mode” or “Delete the current chat.”
@@ -34813,6 +34855,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Apply'**
   String get ryanAssistantApply;
+
+  /// Title and approval button for reading the current conversation in the Ryan app assistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Read chat'**
+  String get ryanAssistantReadChat;
+
+  /// Review prompt before the app assistant sends recent conversation text to the configured model. The title placeholder is the conversation name.
+  ///
+  /// In en, this message translates to:
+  /// **'Send recent text from “{title}” to your configured model?'**
+  String ryanAssistantReadChatDetail(String title);
+
+  /// Shown after a reviewed app assistant request to read a chat with no available message text.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no messages to read in this chat.'**
+  String get ryanAssistantNoChatText;
+
+  /// App assistant asks for an exact name when it cannot find one enabled world book to attach.
+  ///
+  /// In en, this message translates to:
+  /// **'Which world book should I add? Use its exact name from your library.'**
+  String get ryanAssistantMissingWorldBook;
 
   /// Ryan in-app assistant interface text. Open
   ///
@@ -35395,6 +35461,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset chat bubble backgrounds?'**
   String get ryanBubbleBackgroundReset;
+
+  /// Style option in Ryan Personalization for a chat bubble with a two-color gradient.
+  ///
+  /// In en, this message translates to:
+  /// **'Gradient'**
+  String get ryanBubbleGradient;
+
+  /// Color picker label for the first endpoint of a chat bubble gradient.
+  ///
+  /// In en, this message translates to:
+  /// **'Start color'**
+  String get ryanBubbleGradientStart;
+
+  /// Color picker label for the second endpoint of a chat bubble gradient.
+  ///
+  /// In en, this message translates to:
+  /// **'End color'**
+  String get ryanBubbleGradientEnd;
+
+  /// Chat bubble gradient direction from left to right.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal'**
+  String get ryanBubbleGradientHorizontal;
+
+  /// Chat bubble gradient direction from top to bottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical'**
+  String get ryanBubbleGradientVertical;
+
+  /// Chat bubble gradient direction from the top left to the bottom right.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagonal'**
+  String get ryanBubbleGradientDiagonal;
 
   /// Conversation personalization row for selecting the background color of the user’s bubbles.
   ///

@@ -4,12 +4,87 @@ import '../core/providers/settings_provider.dart';
 
 enum ChatBubbleStyleTarget { user, assistant, thinkingToolCard }
 
+enum ChatBubbleBackgroundKind { defaultStyle, frosted, solid, gradient, image }
+
+enum ChatBubbleGradientDirection { horizontal, vertical, diagonal }
+
+class ChatBubbleBackground {
+  const ChatBubbleBackground(
+    this.kind, {
+    this.colorArgb,
+    this.endArgb,
+    this.direction = ChatBubbleGradientDirection.diagonal,
+    this.imagePath,
+  });
+
+  final ChatBubbleBackgroundKind kind;
+  final int? colorArgb;
+  final int? endArgb;
+  final ChatBubbleGradientDirection direction;
+  final String? imagePath;
+
+  ChatMessageBackgroundStyle get style => switch (kind) {
+    ChatBubbleBackgroundKind.defaultStyle =>
+      ChatMessageBackgroundStyle.defaultStyle,
+    ChatBubbleBackgroundKind.frosted => ChatMessageBackgroundStyle.frosted,
+    _ => ChatMessageBackgroundStyle.solid,
+  };
+
+  Map<String, dynamic> toJson() => {
+    'kind': kind.name,
+    if (colorArgb != null) 'color': colorArgb,
+    if (endArgb != null) 'end': endArgb,
+    if (kind == ChatBubbleBackgroundKind.gradient) 'direction': direction.name,
+    if (imagePath != null) 'imagePath': imagePath,
+  };
+
+  static ChatBubbleBackground? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final kind = ChatBubbleBackgroundKind.values
+        .where((kind) => kind.name == raw['kind'])
+        .firstOrNull;
+    if (kind == null) return null;
+    final imagePath = raw['imagePath'];
+    if (kind == ChatBubbleBackgroundKind.image &&
+        (imagePath is! String || imagePath.isEmpty)) {
+      return null;
+    }
+    return ChatBubbleBackground(
+      kind,
+      colorArgb: _asInt(raw['color']),
+      endArgb: _asInt(raw['end']),
+      direction:
+          ChatBubbleGradientDirection.values
+              .where((direction) => direction.name == raw['direction'])
+              .firstOrNull ??
+          ChatBubbleGradientDirection.diagonal,
+      imagePath: kind == ChatBubbleBackgroundKind.image
+          ? imagePath as String
+          : null,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChatBubbleBackground &&
+      kind == other.kind &&
+      colorArgb == other.colorArgb &&
+      endArgb == other.endArgb &&
+      direction == other.direction &&
+      imagePath == other.imagePath;
+
+  @override
+  int get hashCode =>
+      Object.hash(kind, colorArgb, endArgb, direction, imagePath);
+}
+
 /// Optional overrides for frosted/solid chat bubbles.
 ///
 /// Every field is nullable. `null` means keep today's hardcoded default
 /// (theme-following colors, 0.8pt border, 16pt corners, sigma 14, etc.).
 class ChatBubbleStyleOverrides {
   const ChatBubbleStyleOverrides({
+    this.customBackground,
     this.backgroundArgbLight,
     this.backgroundArgbDark,
     this.borderArgbLight,
@@ -23,6 +98,11 @@ class ChatBubbleStyleOverrides {
     this.frostedOpacity,
     this.solidOpacity,
   });
+
+  static const assistantPreferenceKey = 'chat_bubble_style_overrides_v1';
+  static const userPreferenceKey = 'chat_bubble_style_overrides_user_v1';
+
+  final ChatBubbleBackground? customBackground;
 
   // Shared colors (RGB; alpha comes from the opacity fields).
   final int? backgroundArgbLight;
@@ -43,6 +123,7 @@ class ChatBubbleStyleOverrides {
   final double? solidOpacity; // null -> 1.0
 
   bool get isDefault =>
+      customBackground == null &&
       backgroundArgbLight == null &&
       backgroundArgbDark == null &&
       borderArgbLight == null &&
@@ -61,6 +142,7 @@ class ChatBubbleStyleOverrides {
       : textArgbLight != null;
 
   ChatBubbleStyleOverrides copyWith({
+    ChatBubbleBackground? Function()? customBackground,
     int? Function()? backgroundArgbLight,
     int? Function()? backgroundArgbDark,
     int? Function()? borderArgbLight,
@@ -75,6 +157,9 @@ class ChatBubbleStyleOverrides {
     double? Function()? solidOpacity,
   }) {
     return ChatBubbleStyleOverrides(
+      customBackground: customBackground == null
+          ? this.customBackground
+          : customBackground(),
       backgroundArgbLight: backgroundArgbLight != null
           ? backgroundArgbLight()
           : this.backgroundArgbLight,
@@ -105,6 +190,8 @@ class ChatBubbleStyleOverrides {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
+    if (customBackground != null)
+      'customBackground': customBackground!.toJson(),
     if (backgroundArgbLight != null) 'backgroundArgbLight': backgroundArgbLight,
     if (backgroundArgbDark != null) 'backgroundArgbDark': backgroundArgbDark,
     if (borderArgbLight != null) 'borderArgbLight': borderArgbLight,
@@ -121,6 +208,7 @@ class ChatBubbleStyleOverrides {
 
   factory ChatBubbleStyleOverrides.fromJson(Map<String, dynamic> json) {
     return ChatBubbleStyleOverrides(
+      customBackground: ChatBubbleBackground.fromJson(json['customBackground']),
       backgroundArgbLight: _asInt(json['backgroundArgbLight']),
       backgroundArgbDark: _asInt(json['backgroundArgbDark']),
       borderArgbLight: _asInt(json['borderArgbLight']),
@@ -139,6 +227,7 @@ class ChatBubbleStyleOverrides {
   @override
   bool operator ==(Object other) =>
       other is ChatBubbleStyleOverrides &&
+      other.customBackground == customBackground &&
       other.backgroundArgbLight == backgroundArgbLight &&
       other.backgroundArgbDark == backgroundArgbDark &&
       other.borderArgbLight == borderArgbLight &&
@@ -154,6 +243,7 @@ class ChatBubbleStyleOverrides {
 
   @override
   int get hashCode => Object.hash(
+    customBackground,
     backgroundArgbLight,
     backgroundArgbDark,
     borderArgbLight,
@@ -177,6 +267,8 @@ class ResolvedBubbleStyle {
     required this.borderWidth,
     required this.radius,
     required this.blurSigma,
+    this.gradient,
+    this.imagePath,
   });
 
   final Color background;
@@ -185,6 +277,8 @@ class ResolvedBubbleStyle {
   final double borderWidth;
   final double radius;
   final double blurSigma;
+  final LinearGradient? gradient;
+  final String? imagePath;
 }
 
 /// Resolve overrides + theme + style into the values the chat surface paints.
@@ -198,9 +292,10 @@ ResolvedBubbleStyle resolveBubbleStyle(
   ChatBubbleStyleOverrides overrides,
 ) {
   final isDark = brightness == Brightness.dark;
-  final bgArgb = isDark
-      ? overrides.backgroundArgbDark
-      : overrides.backgroundArgbLight;
+  final custom = overrides.customBackground;
+  final bgArgb = custom == null
+      ? (isDark ? overrides.backgroundArgbDark : overrides.backgroundArgbLight)
+      : custom.colorArgb;
   final borderArgb = isDark
       ? overrides.borderArgbDark
       : overrides.borderArgbLight;
@@ -215,15 +310,63 @@ ResolvedBubbleStyle resolveBubbleStyle(
       overrides.borderOpacity ??
       (style == ChatMessageBackgroundStyle.frosted ? 0.14 : 0.16);
 
+  var background = (bgArgb != null ? Color(bgArgb) : cs.surfaceContainerHigh)
+      .withValues(alpha: opacity);
+  Color text = textArgb != null ? Color(textArgb) : cs.onSurface;
+  LinearGradient? gradient;
+  final imagePath = custom?.imagePath;
+  if (imagePath != null) {
+    background = const Color(0xff303239);
+    text = Colors.white;
+  } else if (custom?.kind == ChatBubbleBackgroundKind.gradient) {
+    var start = Color(custom?.colorArgb ?? cs.primaryContainer.toARGB32());
+    var end = Color(custom?.endArgb ?? cs.tertiaryContainer.toARGB32());
+    final lighter = start.computeLuminance() > end.computeLuminance()
+        ? start
+        : end;
+    final darker = lighter == start ? end : start;
+    if (darker.computeLuminance() >= 0.175) {
+      text = Colors.black;
+    } else {
+      text = Colors.white;
+      if (lighter.computeLuminance() > 0.183) {
+        final scrim = Colors.black.withValues(alpha: 0.54);
+        start = Color.alphaBlend(scrim, start);
+        end = Color.alphaBlend(scrim, end);
+      }
+    }
+    final (begin, finish) = switch (custom!.direction) {
+      ChatBubbleGradientDirection.horizontal => (
+        Alignment.centerLeft,
+        Alignment.centerRight,
+      ),
+      ChatBubbleGradientDirection.vertical => (
+        Alignment.topCenter,
+        Alignment.bottomCenter,
+      ),
+      ChatBubbleGradientDirection.diagonal => (
+        Alignment.topLeft,
+        Alignment.bottomRight,
+      ),
+    };
+    gradient = LinearGradient(begin: begin, end: finish, colors: [start, end]);
+    background = Color.lerp(start, end, 0.5)!;
+  } else if (custom != null && bgArgb != null) {
+    text = Color.alphaBlend(background, cs.surface).computeLuminance() >= 0.175
+        ? Colors.black
+        : Colors.white;
+  }
+
   return ResolvedBubbleStyle(
-    background: (bgArgb != null ? Color(bgArgb) : cs.surfaceContainerHigh)
-        .withValues(alpha: opacity),
+    background: background,
     border: (borderArgb != null ? Color(borderArgb) : cs.outlineVariant)
         .withValues(alpha: borderOpacity),
-    text: textArgb != null ? Color(textArgb) : cs.onSurface,
+    text: text,
     borderWidth: overrides.borderWidth ?? 0.8,
     radius: overrides.cornerRadius ?? 16,
     blurSigma: overrides.blurSigma ?? 14,
+    gradient: gradient,
+    imagePath: imagePath,
   );
 }
 

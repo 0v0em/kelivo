@@ -7,17 +7,20 @@ class ConversationPromptSettings {
   static const personaKey = 'prompt.persona';
   static const instructionIdsKey = 'prompt.instructionIds';
   static const worldBookIdsKey = 'prompt.worldBookIds';
+  static const worldBookScopeKey = 'prompt.worldBooksThisConversation';
 
   final String systemPrompt;
   final String persona;
   final List<String> instructionIds;
   final List<String> worldBookIds;
+  final bool worldBooksThisConversation;
 
   const ConversationPromptSettings({
     this.systemPrompt = '',
     this.persona = '',
     this.instructionIds = const [],
     this.worldBookIds = const [],
+    this.worldBooksThisConversation = false,
   });
 
   factory ConversationPromptSettings.fromExtras(Map<String, dynamic> extras) {
@@ -33,6 +36,7 @@ class ConversationPromptSettings {
       persona: extras[personaKey] is String ? extras[personaKey] as String : '',
       instructionIds: ids(instructionIdsKey),
       worldBookIds: ids(worldBookIdsKey),
+      worldBooksThisConversation: extras[worldBookScopeKey] == true,
     );
   }
 
@@ -46,6 +50,11 @@ class ConversationPromptSettings {
     return base.trim().isEmpty ? persona : '$base\n\n$persona';
   }
 
+  List<String>? worldBookSelection({required bool assistantUsesLocalBooks}) =>
+      assistantUsesLocalBooks || worldBooksThisConversation
+      ? worldBookIds
+      : null;
+
   Map<String, dynamic> applyTo(Map<String, dynamic> extras) {
     final next = Map<String, dynamic>.from(extras);
     for (final key in [
@@ -53,6 +62,7 @@ class ConversationPromptSettings {
       personaKey,
       instructionIdsKey,
       worldBookIdsKey,
+      worldBookScopeKey,
     ]) {
       next.remove(key);
     }
@@ -64,6 +74,7 @@ class ConversationPromptSettings {
     if (worldBookIds.isNotEmpty) {
       next[worldBookIdsKey] = List<String>.from(worldBookIds);
     }
+    if (worldBooksThisConversation) next[worldBookScopeKey] = true;
     return next;
   }
 }

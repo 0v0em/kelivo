@@ -107,11 +107,13 @@ ContextUsageConfiguration contextUsageConfiguration({
       worldBooks
               ?.activeBooksFor(
                 assistant?.id ?? assistantId,
-                bookIds: assistant?.allowConversationPromptInjection == true
-                    ? ConversationPromptSettings.fromExtras(
-                        conversation?.extras ?? const {},
-                      ).worldBookIds
-                    : null,
+                bookIds:
+                    ConversationPromptSettings.fromExtras(
+                      conversation?.extras ?? const {},
+                    ).worldBookSelection(
+                      assistantUsesLocalBooks:
+                          assistant?.allowConversationPromptInjection == true,
+                    ),
               )
               .map((book) => book.toJson())
               .toList() ??

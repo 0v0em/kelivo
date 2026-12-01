@@ -47,6 +47,7 @@ void main() {
     ChatInputBarController? mediaController,
     Future<ChatInputSubmissionResult> Function(ChatInputData data)? onSend,
     VoidCallback? onOpenTools,
+    VoidCallback? onOpenWorldBook,
   }) async {
     final settings = SettingsProvider(createBusinessTestPreferences());
     await settings.loaded;
@@ -81,6 +82,7 @@ void main() {
                           focusNode: focusNode,
                           mediaController: mediaController,
                           onOpenTools: onOpenTools,
+                          onOpenWorldBook: onOpenWorldBook,
                           onExpandedChanged: expandedEvents.add,
                           onSend: (data) async {
                             submissions?.add(data);
@@ -113,7 +115,13 @@ void main() {
       final controller = TextEditingController(text: 'Draft text');
       addTearDown(controller.dispose);
       var opens = 0;
-      await pumpBar(tester, controller, onOpenTools: () => opens++);
+      var openedBooks = 0;
+      await pumpBar(
+        tester,
+        controller,
+        onOpenTools: () => opens++,
+        onOpenWorldBook: () => openedBooks++,
+      );
       final editor = tester.widget<EditableText>(find.byType(EditableText));
       editor.focusNode.requestFocus();
       await tester.pumpAndSettle();
@@ -145,6 +153,10 @@ void main() {
       await tester.tap(tools);
       await tester.pumpAndSettle();
       expect(opens, 1);
+      await open();
+      await tester.tap(find.text(l10n.worldBookTitle));
+      await tester.pumpAndSettle();
+      expect(openedBooks, 1);
       expect(controller.text, 'Draft text');
     },
     skip: !AppBrand.isVio,

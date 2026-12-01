@@ -164,6 +164,28 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get storageSpaceQuickCleanup => 'クイッククリーンアップ';
+
+  @override
+  String get storageSpaceQuickCleanupConfirm =>
+      'キャッシュと通常のログを削除しますか？チャット、作品、バックアップは保持されます。';
+
+  @override
+  String get storageSpaceQuickCleanupDone => 'クリーンアップが完了しました';
+
+  @override
+  String get storageSpaceGroupMedia => 'メディアとファイル';
+
+  @override
+  String get storageSpaceGroupChats => 'チャットとバックアップ';
+
+  @override
+  String get storageSpaceGroupTemporary => 'キャッシュとログ';
+
+  @override
+  String get storageSpaceGroupApp => 'アプリデータ';
+
+  @override
   String get storageSpaceCategoryImages => '画像';
 
   @override
@@ -19472,7 +19494,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ryanAppAssistant => 'アプリ内アシスタント';
 
   @override
-  String get ryanAssistantIntro => 'Ryanで変更したいことを教えてください。';
+  String get ryanAssistantIntro => '設定を開いたり、このチャットを読んだり、世界設定集や人物設定を追加したりできます。';
 
   @override
   String get ryanAssistantExamples => '例：「ダークモードにして」「このチャットを削除して」。';
@@ -19501,6 +19523,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ryanAssistantApply => '変更を適用';
+
+  @override
+  String get ryanAssistantReadChat => 'チャットを読む';
+
+  @override
+  String ryanAssistantReadChatDetail(String title) {
+    return '「$title」の最近のテキストを設定済みのモデルに送りますか？';
+  }
+
+  @override
+  String get ryanAssistantNoChatText => 'このチャットには読み取れるメッセージがありません。';
+
+  @override
+  String get ryanAssistantMissingWorldBook => 'インポートした世界設定集の正確な名前を教えてください。';
 
   @override
   String get ryanAssistantOpen => '開く';
@@ -19817,6 +19853,24 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ryanBubbleBackgroundReset => '吹き出しの背景をリセットしますか？';
+
+  @override
+  String get ryanBubbleGradient => 'グラデーション';
+
+  @override
+  String get ryanBubbleGradientStart => '開始色';
+
+  @override
+  String get ryanBubbleGradientEnd => '終了色';
+
+  @override
+  String get ryanBubbleGradientHorizontal => '横';
+
+  @override
+  String get ryanBubbleGradientVertical => '縦';
+
+  @override
+  String get ryanBubbleGradientDiagonal => '斜め';
 
   @override
   String get ryanConversationMyBubble => '自分の吹き出し';

@@ -171,6 +171,28 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get storageSpaceQuickCleanup => 'Быстрая очистка';
+
+  @override
+  String get storageSpaceQuickCleanupConfirm =>
+      'Очистить кэш и обычные журналы? Чаты, работы и резервные копии сохранятся.';
+
+  @override
+  String get storageSpaceQuickCleanupDone => 'Очистка завершена';
+
+  @override
+  String get storageSpaceGroupMedia => 'Медиа и файлы';
+
+  @override
+  String get storageSpaceGroupChats => 'Чаты и копии';
+
+  @override
+  String get storageSpaceGroupTemporary => 'Кэш и журналы';
+
+  @override
+  String get storageSpaceGroupApp => 'Данные приложения';
+
+  @override
   String get storageSpaceCategoryImages => 'Изображения';
 
   @override
@@ -20323,7 +20345,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ryanAppAssistant => 'Помощник приложения';
 
   @override
-  String get ryanAssistantIntro => 'Скажите, что изменить в Ryan.';
+  String get ryanAssistantIntro =>
+      'Я могу открывать настройки, читать текущий чат и добавлять книги мира или настройки персонажа.';
 
   @override
   String get ryanAssistantExamples =>
@@ -20356,6 +20379,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ryanAssistantApply => 'Применить';
+
+  @override
+  String get ryanAssistantReadChat => 'Читать чат';
+
+  @override
+  String ryanAssistantReadChatDetail(String title) {
+    return 'Отправить последние сообщения из «$title» выбранной модели?';
+  }
+
+  @override
+  String get ryanAssistantNoChatText =>
+      'В этом чате пока нет сообщений для чтения.';
+
+  @override
+  String get ryanAssistantMissingWorldBook =>
+      'Укажите точное название импортированной книги мира.';
 
   @override
   String get ryanAssistantOpen => 'Открыть';
@@ -20680,6 +20719,24 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ryanBubbleBackgroundReset => 'Сбросить фон пузырей сообщений?';
+
+  @override
+  String get ryanBubbleGradient => 'Градиент';
+
+  @override
+  String get ryanBubbleGradientStart => 'Начальный цвет';
+
+  @override
+  String get ryanBubbleGradientEnd => 'Конечный цвет';
+
+  @override
+  String get ryanBubbleGradientHorizontal => 'По горизонтали';
+
+  @override
+  String get ryanBubbleGradientVertical => 'По вертикали';
+
+  @override
+  String get ryanBubbleGradientDiagonal => 'По диагонали';
 
   @override
   String get ryanConversationMyBubble => 'Мой пузырь';

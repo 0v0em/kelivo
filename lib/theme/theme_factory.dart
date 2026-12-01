@@ -233,6 +233,9 @@ ThemeData buildLightTheme(ColorScheme? dynamicScheme) {
 
   final theme = ThemeData(
     useMaterial3: true,
+    tooltipTheme: const TooltipThemeData(
+      triggerMode: TooltipTriggerMode.manual,
+    ),
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
     extensions: <ThemeExtension<dynamic>>[colors],
@@ -313,6 +316,9 @@ ThemeData buildLightThemeForScheme(
   final colors = AppSemanticColors.light(scheme, layered: layeredSurfaces);
   final theme = ThemeData(
     useMaterial3: true,
+    tooltipTheme: const TooltipThemeData(
+      triggerMode: TooltipTriggerMode.manual,
+    ),
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
     extensions: <ThemeExtension<dynamic>>[colors],
@@ -407,6 +413,9 @@ ThemeData buildDarkTheme(ColorScheme? dynamicScheme) {
 
   final theme = ThemeData(
     useMaterial3: true,
+    tooltipTheme: const TooltipThemeData(
+      triggerMode: TooltipTriggerMode.manual,
+    ),
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
     extensions: <ThemeExtension<dynamic>>[colors],
@@ -480,6 +489,9 @@ ThemeData buildDarkThemeForScheme(
   final colors = AppSemanticColors.dark(scheme, layered: layeredSurfaces);
   final theme = ThemeData(
     useMaterial3: true,
+    tooltipTheme: const TooltipThemeData(
+      triggerMode: TooltipTriggerMode.manual,
+    ),
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
     extensions: <ThemeExtension<dynamic>>[colors],

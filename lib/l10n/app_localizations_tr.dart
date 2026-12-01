@@ -170,6 +170,28 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get storageSpaceQuickCleanup => 'Hızlı temizleme';
+
+  @override
+  String get storageSpaceQuickCleanupConfirm =>
+      'Önbellek ve normal günlükler temizlensin mi? Sohbetleriniz, çalışmalarınız ve yedekleriniz korunur.';
+
+  @override
+  String get storageSpaceQuickCleanupDone => 'Temizleme tamamlandı';
+
+  @override
+  String get storageSpaceGroupMedia => 'Medya ve dosyalar';
+
+  @override
+  String get storageSpaceGroupChats => 'Sohbetler ve yedekler';
+
+  @override
+  String get storageSpaceGroupTemporary => 'Önbellek ve günlükler';
+
+  @override
+  String get storageSpaceGroupApp => 'Uygulama verileri';
+
+  @override
   String get storageSpaceCategoryImages => 'Görseller';
 
   @override
@@ -20081,7 +20103,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ryanAssistantIntro =>
-      'Ryan’da neyi değiştirmek istediğinizi söyleyin.';
+      'Ayarları açabilir, mevcut sohbeti okuyabilir, dünya kitapları veya karakter tanımları ekleyebilirim.';
 
   @override
   String get ryanAssistantExamples =>
@@ -20114,6 +20136,21 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ryanAssistantApply => 'Uygula';
+
+  @override
+  String get ryanAssistantReadChat => 'Sohbeti oku';
+
+  @override
+  String ryanAssistantReadChatDetail(String title) {
+    return '“$title” sohbetindeki son metinler yapılandırılan modele gönderilsin mi?';
+  }
+
+  @override
+  String get ryanAssistantNoChatText => 'Bu sohbette okunacak mesaj yok.';
+
+  @override
+  String get ryanAssistantMissingWorldBook =>
+      'İçe aktardığınız dünya kitabının tam adını söyleyin.';
 
   @override
   String get ryanAssistantOpen => 'Aç';
@@ -20439,6 +20476,24 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get ryanBubbleBackgroundReset =>
       'Sohbet balonu arka planları sıfırlansın mı?';
+
+  @override
+  String get ryanBubbleGradient => 'Renk geçişi';
+
+  @override
+  String get ryanBubbleGradientStart => 'Başlangıç rengi';
+
+  @override
+  String get ryanBubbleGradientEnd => 'Bitiş rengi';
+
+  @override
+  String get ryanBubbleGradientHorizontal => 'Yatay';
+
+  @override
+  String get ryanBubbleGradientVertical => 'Dikey';
+
+  @override
+  String get ryanBubbleGradientDiagonal => 'Çapraz';
 
   @override
   String get ryanConversationMyBubble => 'Benim balonum';
