@@ -59,6 +59,7 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            if (forkBuild) excludes += "lib/x86/**"
         }
     }
 
