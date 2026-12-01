@@ -9,11 +9,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../services/tts/tts_text_selection.dart';
+import '../app_brand.dart';
 import '../database/business_preferences.dart';
 import '../services/tts/network_tts.dart';
 import '../services/mobile_background.dart';
@@ -58,6 +60,7 @@ class TtsProvider extends ChangeNotifier {
   static const String _cacheNetworkAudioForReplayKey =
       'tts_cache_network_audio_for_replay_v1';
   static const int _systemChunkMaxLength = 360;
+  static const int _bundledVoiceChunkMaxLength = 120;
   static const int _networkPrefetchCount = 3;
   static const Duration _seekStep = Duration(seconds: 15);
 
@@ -96,6 +99,7 @@ class TtsProvider extends ChangeNotifier {
   String? _engineId;
   String? _languageTag;
   SystemTtsVoice? _systemVoice;
+  String? _bundledVoiceEngineId;
 
   int _sessionId = 0;
   int _readySessionId = 0;
@@ -144,6 +148,9 @@ class TtsProvider extends ChangeNotifier {
   String? get engineId => _engineId;
   String? get languageTag => _languageTag;
   SystemTtsVoice? get systemVoice => _systemVoice;
+  String? get bundledVoiceEngineId => _bundledVoiceEngineId;
+  bool get usingBundledVoice =>
+      _bundledVoiceEngineId != null && _engineId == _bundledVoiceEngineId;
   TtsPlaybackState get playbackState => _playbackState;
   Duration get seekStep => _seekStep;
   bool get canSaveNetworkAudio =>
@@ -190,6 +197,14 @@ class TtsProvider extends ChangeNotifier {
 
       await _kickEngine();
       await _ensureBound(timeout: const Duration(seconds: 5));
+      if (AppBrand.isVio && defaultTargetPlatform == TargetPlatform.android) {
+        try {
+          final package = (await PackageInfo.fromPlatform()).packageName;
+          if ((await listEngines()).contains(package)) {
+            _bundledVoiceEngineId = package;
+          }
+        } catch (_) {}
+      }
       await _selectEngine();
       await _applyConfig();
 
@@ -622,7 +637,9 @@ class TtsProvider extends ChangeNotifier {
     final chunks = TtsTextChunker.split(
       content,
       maxChunkLength: networkService == null
-          ? _systemChunkMaxLength
+          ? (usingBundledVoice
+                ? _bundledVoiceChunkMaxLength
+                : _systemChunkMaxLength)
           : networkTtsMaxCharsPerRequest(networkService),
     );
     final useCache = _cacheNetworkAudioForReplay && networkService != null;

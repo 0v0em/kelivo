@@ -93,6 +93,25 @@ class TtsServicesPage extends StatelessWidget {
                               type: MaterialType.transparency,
                               child: Column(
                                 children: [
+                                  if (tts.bundledVoiceEngineId
+                                      case final engineId?)
+                                    ListTile(
+                                      leading: const Icon(Lucide.AudioLines),
+                                      title: const Text('奶龙'),
+                                      selected:
+                                          sp.usingSystemTts &&
+                                          tts.usingBundledVoice,
+                                      trailing:
+                                          sp.usingSystemTts &&
+                                              tts.usingBundledVoice
+                                          ? const Icon(Lucide.Check, size: 16)
+                                          : null,
+                                      onTap: () async {
+                                        if (tts.isSpeaking) await tts.stop();
+                                        await tts.setEngineId(engineId);
+                                        await sp.setSelectedTtsServiceId(null);
+                                      },
+                                    ),
                                   ListTile(
                                     leading: const Icon(
                                       LucideIcons.audioWaveform400,
@@ -148,6 +167,10 @@ class TtsServicesPage extends StatelessWidget {
                               haptics: false,
                               onTap: available
                                   ? () async {
+                                      if (tts.usingBundledVoice) {
+                                        if (tts.isSpeaking) await tts.stop();
+                                        await tts.setEngineId(null);
+                                      }
                                       await sp.setSelectedTtsServiceId(null);
                                     }
                                   : null,
@@ -217,25 +240,33 @@ class TtsServicesPage extends StatelessWidget {
                                           _SmallTactileIcon(
                                             icon: Lucide.Volume2,
                                             baseColor: c,
-                                            onTap: available
+                                            onTap:
+                                                available &&
+                                                    !tts.usingBundledVoice
                                                 ? () async {
                                                     final demo = l10n
                                                         .ttsServicesPageTestSpeechText;
                                                     await tts.speakSystem(demo);
                                                   }
                                                 : () {},
-                                            enabled: available,
+                                            enabled:
+                                                available &&
+                                                !tts.usingBundledVoice,
                                           ),
                                           const SizedBox(width: 6),
                                           _SmallTactileIcon(
                                             icon: Lucide.Settings2,
                                             baseColor: c,
-                                            onTap: available
+                                            onTap:
+                                                available &&
+                                                    !tts.usingBundledVoice
                                                 ? () => _showSystemTtsConfig(
                                                     context,
                                                   )
                                                 : () {},
-                                            enabled: available,
+                                            enabled:
+                                                available &&
+                                                !tts.usingBundledVoice,
                                           ),
                                           const SizedBox(width: 8),
                                           // right indicator: show check only when selected
@@ -243,7 +274,9 @@ class TtsServicesPage extends StatelessWidget {
                                             builder: (_) {
                                               final sp2 = context
                                                   .watch<SettingsProvider>();
-                                              final sel = sp2.usingSystemTts;
+                                              final sel =
+                                                  sp2.usingSystemTts &&
+                                                  !tts.usingBundledVoice;
                                               return sel
                                                   ? Icon(
                                                       Lucide.Check,

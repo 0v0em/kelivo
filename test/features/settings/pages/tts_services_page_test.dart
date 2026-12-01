@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,6 +31,13 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues(const {});
+    PackageInfo.setMockInitialValues(
+      appName: 'Ryan',
+      packageName: 'com.psyche.kelivo.fork_0v0em',
+      version: '1.3.7',
+      buildNumber: '10019',
+      buildSignature: '',
+    );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(ttsChannel, (call) async {
           switch (call.method) {
@@ -201,6 +209,70 @@ void main() {
     await tester.pumpAndSettle();
     expect(tts.systemVoice, (name: '奶龙', locale: 'zh-CN'));
     expect(settings.ttsServices, isEmpty);
+  }, skip: !AppBrand.isVio);
+
+  testWidgets('Ryan selects its bundled voice and can return to system TTS', (
+    tester,
+  ) async {
+    const engine = 'com.psyche.kelivo.fork_0v0em';
+    final settings = SettingsProvider(createBusinessTestPreferences());
+    final tts = TtsProvider(preferences: createBusinessTestPreferences());
+    addTearDown(settings.dispose);
+    addTearDown(tts.dispose);
+    final engineChanges = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(ttsChannel, (
+      call,
+    ) async {
+      switch (call.method) {
+        case 'getLanguages':
+          return ['zh-CN'];
+        case 'getEngines':
+          return [engine, 'system-tts'];
+        case 'getDefaultEngine':
+          return 'system-tts';
+        case 'isLanguageAvailable':
+          return true;
+        case 'setEngine':
+          engineChanges.add(call.arguments as String);
+          return 1;
+        default:
+          return null;
+      }
+    });
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+          ChangeNotifierProvider<TtsProvider>.value(value: tts),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TtsServicesPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final nailong = find.widgetWithText(ListTile, '奶龙');
+    expect(tester.widget<ListTile>(nailong).selected, isFalse);
+    await tester.tap(nailong);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ListTile>(nailong).selected, isTrue);
+    expect(settings.ttsServices, isEmpty);
+    expect(engineChanges, [engine]);
+
+    await tester.tap(find.text('System TTS'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ListTile>(nailong).selected, isFalse);
+    expect(engineChanges, [engine, 'system-tts']);
   }, skip: !AppBrand.isVio);
 
   testWidgets('mobile TTS editor exposes provider advanced fields', (

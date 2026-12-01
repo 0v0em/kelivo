@@ -7,6 +7,13 @@ plugins {
 }
 
 val forkBuild = providers.gradleProperty("kelivoForkBuild").orNull == "true"
+val nailongBundle = layout.buildDirectory.dir("nailongVoice")
+val prepareNailongVoice = tasks.register<Exec>("prepareNailongVoice") {
+    val script = rootProject.file("../tool/prepare_nailong_voice.sh")
+    commandLine("bash", script.absolutePath, nailongBundle.get().asFile.absolutePath)
+    inputs.files(script, rootProject.file("../tool/nailong_voice_notice.txt"))
+    outputs.dir(nailongBundle)
+}
 
 android {
     namespace = "com.psyche.kelivo"
@@ -28,6 +35,7 @@ android {
             if (forkBuild) "@string/ryan_phone_control_service_label" else "@string/phone_control_service_label"
         manifestPlaceholders["kelivoLauncherIcon"] =
             if (forkBuild) "@mipmap/ic_launcher_vio" else "@mipmap/ic_launcher"
+        manifestPlaceholders["nailongEngineEnabled"] = forkBuild.toString()
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -51,6 +59,13 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+        }
+    }
+
+    if (forkBuild) {
+        sourceSets.getByName("main") {
+            kotlin.srcDir("src/ryanVoice/kotlin")
+            assets.srcDir(nailongBundle.map { it.dir("assets") })
         }
     }
 
@@ -129,8 +144,14 @@ tasks.whenTaskAdded {
     }
 }
 tasks.findByName("preBuild")?.dependsOn("fetchProot")
+if (forkBuild) tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(prepareNailongVoice)
+}
 
 dependencies {
+    if (forkBuild) {
+        implementation(files(nailongBundle.map { it.file("sherpa-onnx.aar") }).builtBy(prepareNailongVoice))
+    }
     implementation("com.google.mlkit:translate:17.0.3")
     implementation("com.google.mlkit:language-id:17.0.6")
     implementation("androidx.browser:browser:1.9.0")

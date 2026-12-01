@@ -1,0 +1,14 @@
+Ryan offline voice
+
+Sherpa-ONNX 2.0.3, k2-fsa contributors, Apache-2.0.
+https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.3/LICENSE
+
+ZipVoice-Distill Emilia checkpoint, k2-fsa, CC BY-NC.
+https://huggingface.co/k2-fsa/ZipVoice
+
+Vocos 24 kHz, Charactr, MIT.
+https://huggingface.co/charactr/vocos-mel-24khz
+
+NaiLong voice reference, pengyichen, from the MIT-labeled NaiLong-Voice-Clone
+model repository. The bundled reference is downmixed to mono.
+https://huggingface.co/pengyichen/NaiLong-Voice-Clone
