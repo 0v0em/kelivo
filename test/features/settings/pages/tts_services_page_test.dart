@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import "../../../support/business_test_harness.dart";
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/providers/tts_provider.dart';
 import 'package:Kelivo/core/services/tts/network_tts.dart';
@@ -149,6 +150,58 @@ void main() {
     expect(find.text('Reuse Audio for Replay'), findsOneWidget);
     expect(find.text('Text Selection'), findsOneWidget);
   });
+
+  testWidgets('Ryan selects an installed voice through Android system TTS', (
+    tester,
+  ) async {
+    final settings = SettingsProvider(createBusinessTestPreferences());
+    final tts = TtsProvider(preferences: createBusinessTestPreferences());
+    addTearDown(settings.dispose);
+    addTearDown(tts.dispose);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      ttsChannel,
+      (call) async => switch (call.method) {
+        'getLanguages' => ['zh-CN'],
+        'getEngines' => ['system-tts'],
+        'isLanguageAvailable' => true,
+        'getVoices' => [
+          {'name': '奶龙', 'locale': 'zh-CN', 'network_required': '0'},
+          {'name': 'Online only', 'locale': 'zh-CN', 'network_required': '1'},
+        ],
+        'setVoice' => 1,
+        _ => null,
+      },
+    );
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SettingsProvider>.value(value: settings),
+          ChangeNotifierProvider<TtsProvider>.value(value: tts),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: TtsServicesPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tts.isAvailable, isTrue);
+    await tester.tap(_iconBeside('System TTS', Lucide.Settings2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Voice'));
+    await tester.pumpAndSettle();
+    expect(find.text('Online only (zh-CN)'), findsNothing);
+    await tester.tap(find.text('奶龙 (zh-CN)'));
+    await tester.pumpAndSettle();
+    expect(tts.systemVoice, (name: '奶龙', locale: 'zh-CN'));
+    expect(settings.ttsServices, isEmpty);
+  }, skip: !AppBrand.isVio);
 
   testWidgets('mobile TTS editor exposes provider advanced fields', (
     tester,

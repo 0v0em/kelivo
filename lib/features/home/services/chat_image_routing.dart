@@ -147,8 +147,9 @@ ChatCreationRoute routeChatCreation(
   AppLocalizations? labels,
   ChatModelRoute current,
   String text,
-  int referenceCount,
-) {
+  int referenceCount, {
+  bool inferImages = true,
+}) {
   if (labels == null) {
     return (selection: null, error: null);
   }
@@ -161,7 +162,7 @@ ChatCreationRoute routeChatCreation(
       choice == null &&
       (_videoCommand.hasMatch(command) ||
           referenceCount > 0 && _animateReferenceCommand.hasMatch(command));
-  final intent = choice == null && !wantsVideo
+  final intent = inferImages && choice == null && !wantsVideo
       ? inferChatImageIntent(
           text,
           drawLabel: labels.chatComposerImage,
@@ -278,6 +279,11 @@ final _possibleCreation = RegExp(
   caseSensitive: false,
 );
 
+final _possibleVideo = RegExp(
+  r'视频|視頻|影片|短片|动起来|動起來|\b(?:video|clip|animate)\b',
+  caseSensitive: false,
+);
+
 Future<ChatCreationRoute> planChatCreation(
   SettingsProvider settings,
   AppLocalizations? labels,
@@ -285,6 +291,7 @@ Future<ChatCreationRoute> planChatCreation(
   String text,
   int referenceCount, {
   required String conversationId,
+  bool inferImages = true,
   ChatCreationClassifier classify = _classifyWithChatModel,
 }) async {
   final local = routeChatCreation(
@@ -293,6 +300,7 @@ Future<ChatCreationRoute> planChatCreation(
     current,
     text,
     referenceCount,
+    inferImages: inferImages,
   );
   final (providerKey: providerKey, modelId: modelId) = current;
   if (labels == null ||
@@ -302,7 +310,7 @@ Future<ChatCreationRoute> planChatCreation(
       text.length > 3000 ||
       _editCommand.hasMatch(text.trim().replaceFirst(_politeImagePrefix, '')) &&
           referenceCount == 0 ||
-      !_possibleCreation.hasMatch(text)) {
+      !(inferImages ? _possibleCreation : _possibleVideo).hasMatch(text)) {
     return local;
   }
   final provider = settings.getProviderConfig(providerKey);
@@ -310,13 +318,15 @@ Future<ChatCreationRoute> planChatCreation(
       ModelType.chat) {
     return local;
   }
-  final image = routeChatCreationMode(
-    settings,
-    labels,
-    current,
-    MediaMode.image,
-    referenceCount,
-  );
+  final image = inferImages
+      ? routeChatCreationMode(
+          settings,
+          labels,
+          current,
+          MediaMode.image,
+          referenceCount,
+        )
+      : local;
   final video = routeChatCreationMode(
     settings,
     labels,
@@ -335,8 +345,8 @@ Future<ChatCreationRoute> planChatCreation(
   );
   return switch (decision?.trim().toLowerCase()) {
     'chat' => (selection: null, error: null),
-    'image' => image,
-    'edit_image' =>
+    'image' when inferImages => image,
+    'edit_image' when inferImages =>
       referenceCount == 0
           ? (selection: null, error: labels.creationAddReference)
           : image,

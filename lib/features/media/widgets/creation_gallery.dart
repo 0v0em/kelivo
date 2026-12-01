@@ -45,10 +45,10 @@ class CreationGallery extends StatefulWidget {
   final VoidCallback? onArtworkOpened;
 
   @override
-  State<CreationGallery> createState() => _CreationGalleryState();
+  CreationGalleryState createState() => CreationGalleryState();
 }
 
-class _CreationGalleryState extends State<CreationGallery> {
+class CreationGalleryState extends State<CreationGallery> {
   CreationGalleryFilter _filter = CreationGalleryFilter.all;
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
@@ -74,6 +74,12 @@ class _CreationGalleryState extends State<CreationGallery> {
   bool _suppressPreview = false;
   Timer? _edgeScroll;
   OpenCreationArtwork? _opened;
+
+  bool dismissSelection() {
+    if (!_selecting) return false;
+    if (!_deleting) _setSelecting(false);
+    return true;
+  }
 
   @override
   void didUpdateWidget(covariant CreationGallery oldWidget) {
@@ -529,7 +535,7 @@ class _CreationGalleryState extends State<CreationGallery> {
     return PopScope(
       canPop: !_selecting,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !_deleting) _setSelecting(false);
+        if (!didPop && !mobileRecords) dismissSelection();
       },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -410,6 +410,16 @@ class MessageGenerationService {
       workspaceContext: workspaceContext,
       conversationId: currentConversation?.id,
     );
+    final lastUser = messages
+        .where((message) => message.role == 'user')
+        .lastOrNull;
+    if (ToolHandlerService.supportsAutomaticImageSelection &&
+        lastUser != null &&
+        parseChatCreation(lastUser.content).mode == ChatCreationMode.text) {
+      toolDefs.removeWhere(
+        (tool) => (tool['function'] as Map?)?['name'] == GenerateImageTool.name,
+      );
+    }
     return UnprocessedRequestContext(
       apiMessages: apiMessages,
       toolDefs: toolDefs,

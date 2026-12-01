@@ -1,4 +1,4 @@
-enum AutomaticChatTool { webSearch, selectedFiles }
+enum AutomaticChatTool { webSearch, selectedFiles, generateImage }
 
 /// A conversation may pause a tool that is allowed by global settings.
 abstract final class ConversationAutomaticTools {

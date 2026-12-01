@@ -21,6 +21,8 @@ import '../services/tts/tts_playback_models.dart';
 import '../services/tts/tts_replay_cache.dart';
 import '../services/tts/tts_text_chunker.dart';
 
+typedef SystemTtsVoice = ({String name, String locale});
+
 String ttsAudioFileExtensionForMime(String? mime) {
   switch ((mime ?? '').toLowerCase()) {
     case 'audio/mpeg':
@@ -52,6 +54,7 @@ class TtsProvider extends ChangeNotifier {
   static const String _pitchKey = 'tts_pitch_v1';
   static const String _engineKey = 'tts_engine_v1';
   static const String _langKey = 'tts_language_v1';
+  static const String _voiceKey = 'tts_system_voice_v1';
   static const String _cacheNetworkAudioForReplayKey =
       'tts_cache_network_audio_for_replay_v1';
   static const int _systemChunkMaxLength = 360;
@@ -92,6 +95,7 @@ class TtsProvider extends ChangeNotifier {
   bool _cacheNetworkAudioForReplay = false;
   String? _engineId;
   String? _languageTag;
+  SystemTtsVoice? _systemVoice;
 
   int _sessionId = 0;
   int _readySessionId = 0;
@@ -139,6 +143,7 @@ class TtsProvider extends ChangeNotifier {
   bool get cacheNetworkAudioForReplay => _cacheNetworkAudioForReplay;
   String? get engineId => _engineId;
   String? get languageTag => _languageTag;
+  SystemTtsVoice? get systemVoice => _systemVoice;
   TtsPlaybackState get playbackState => _playbackState;
   Duration get seekStep => _seekStep;
   bool get canSaveNetworkAudio =>
@@ -167,6 +172,14 @@ class TtsProvider extends ChangeNotifier {
           preferences.getBool(_cacheNetworkAudioForReplayKey) ?? false;
       _engineId = preferences.getString(_engineKey);
       _languageTag = preferences.getString(_langKey);
+      final savedVoice = preferences.getString(_voiceKey);
+      if (savedVoice != null && savedVoice.isNotEmpty) {
+        try {
+          _systemVoice = _readSystemVoice(jsonDecode(savedVoice));
+        } on FormatException {
+          _systemVoice = null;
+        }
+      }
       _preferredPlaybackSpeed = TtsPlaybackSpeed.normalize(
         preferences.getDouble(_playbackSpeedKey) ?? _speechRate * 2,
       );
@@ -294,6 +307,12 @@ class TtsProvider extends ChangeNotifier {
   }
 
   Future<void> _applyConfig() async {
+    final engineId = _engineId;
+    if (engineId != null && engineId.isNotEmpty) {
+      try {
+        await _tts.setEngine(engineId);
+      } catch (_) {}
+    }
     await _setSystemSpeechRate(_speechRate);
     try {
       await _tts.setPitch(_pitch);
@@ -304,11 +323,6 @@ class TtsProvider extends ChangeNotifier {
     final loc = ui.PlatformDispatcher.instance.locale;
     final defaultTag = _localeToTag(loc);
     try {
-      if (_engineId != null && _engineId!.isNotEmpty) {
-        try {
-          await _tts.setEngine(_engineId!);
-        } catch (_) {}
-      }
       final tag = (_languageTag == null || _languageTag!.isEmpty)
           ? defaultTag
           : _languageTag!;
@@ -324,6 +338,11 @@ class TtsProvider extends ChangeNotifier {
         }
       }
     } catch (_) {}
+    if (_systemVoice case final voice?) {
+      try {
+        await _tts.setVoice({'name': voice.name, 'locale': voice.locale});
+      } catch (_) {}
+    }
     try {
       await _tts.awaitSpeakCompletion(true);
     } catch (_) {}
@@ -374,6 +393,8 @@ class TtsProvider extends ChangeNotifier {
   }
 
   Future<void> _selectEngine() async {
+    // Android starts FlutterTts with the engine selected in system settings.
+    if (defaultTargetPlatform == TargetPlatform.android) return;
     try {
       final engines = await _tts.getEngines;
       if (engines is List && engines.isNotEmpty) {
@@ -446,19 +467,85 @@ class TtsProvider extends ChangeNotifier {
     return const <String>[];
   }
 
-  Future<void> setEngineId(String id) async {
-    _engineId = id;
-    await preferences.setString(_engineKey, id);
+  static SystemTtsVoice? _readSystemVoice(Object? value) {
+    if (value is! Map) return null;
+    final name = value['name'];
+    final locale = value['locale'];
+    if (name is! String ||
+        name.isEmpty ||
+        locale is! String ||
+        locale.isEmpty) {
+      return null;
+    }
+    return (name: name, locale: locale);
+  }
+
+  Future<List<SystemTtsVoice>> listOfflineSystemVoices() async {
     try {
-      await _tts.setEngine(id);
+      final voices = await _tts.getVoices;
+      if (voices is List) {
+        return <SystemTtsVoice>{
+          for (final voice in voices.whereType<Map>())
+            if (voice['network_required'] == '0' &&
+                !('${voice['features'] ?? ''}')
+                    .split('\t')
+                    .contains('notInstalled'))
+              if (_readSystemVoice(voice) case final parsed?) parsed,
+        }.toList()..sort((a, b) {
+          final locale = a.locale.compareTo(b.locale);
+          return locale == 0 ? a.name.compareTo(b.name) : locale;
+        });
+      }
     } catch (_) {}
+    return const [];
+  }
+
+  Future<void> setSystemVoice(SystemTtsVoice? voice) async {
+    if (voice == _systemVoice) return;
+    try {
+      if (voice == null) {
+        await _tts.clearVoice();
+        if (_languageTag case final tag?) await _tts.setLanguage(tag);
+      } else if (await _tts.setVoice({
+            'name': voice.name,
+            'locale': voice.locale,
+          }) !=
+          1) {
+        return;
+      }
+    } catch (_) {
+      return;
+    }
+    _systemVoice = voice;
+    await preferences.setString(
+      _voiceKey,
+      voice == null
+          ? ''
+          : jsonEncode({'name': voice.name, 'locale': voice.locale}),
+    );
+    notifyListeners();
+  }
+
+  Future<void> setEngineId(String? id) async {
+    if (_engineId == id) return;
+    _engineId = id;
+    _systemVoice = null;
+    await preferences.setMany({_engineKey: id ?? '', _voiceKey: ''});
+    if (id == null && defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        final engine = await _tts.getDefaultEngine;
+        if (engine is String && engine.isNotEmpty) await _tts.setEngine(engine);
+      } catch (_) {}
+    }
     await _applyConfig();
     notifyListeners();
   }
 
   Future<void> setLanguageTag(String tag) async {
+    if (_languageTag == tag) return;
     _languageTag = tag;
-    await preferences.setString(_langKey, tag);
+    _systemVoice = null;
+    await preferences.setMany({_langKey: tag, _voiceKey: ''});
     try {
       await _tts.setLanguage(tag);
     } catch (_) {}

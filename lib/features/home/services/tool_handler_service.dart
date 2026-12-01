@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import '../../../core/models/assistant.dart';
 import '../../../core/models/conversation.dart';
 import '../../../core/models/conversation_automatic_tools.dart';
+import '../../../core/models/model_spec.dart';
 import '../../../core/models/skills_binding.dart';
 import '../../../core/models/reasoning_request.dart';
 import '../../../core/providers/assistant_provider.dart';
@@ -40,6 +41,7 @@ import '../../../core/services/search/search_tool_service.dart';
 import '../../../core/services/search/web_fetch_service.dart';
 import '../../../core/services/search/web_fetch_tool_service.dart';
 import '../../../core/services/tools/tool_schema_overrides.dart';
+import '../../../core/services/tools/generate_image_tool.dart';
 import '../../../core/services/tools/view_image_tool.dart';
 import '../../../core/services/skills/skills_service.dart';
 import '../../../core/services/workspace/tool_run_registry.dart';
@@ -93,6 +95,36 @@ class ToolHandlerService {
         conversation.extras,
         AutomaticChatTool.selectedFiles,
       );
+
+  static bool get supportsAutomaticImageSelection =>
+      AppBrand.isVio && PlatformUtils.isMobileTarget;
+
+  static bool imageGenerationPaused(Conversation? conversation) =>
+      supportsAutomaticImageSelection &&
+      ConversationAutomaticTools.isPaused(
+        conversation?.extras,
+        AutomaticChatTool.generateImage,
+      );
+
+  static bool automaticImageConfigured(
+    SettingsProvider settings,
+    String? providerKey,
+    String? modelId,
+  ) {
+    if (!supportsAutomaticImageSelection ||
+        providerKey == null ||
+        modelId == null) {
+      return false;
+    }
+    final spec = ModelSpecResolver.instance.spec(
+      settings.getProviderConfig(providerKey),
+      modelId,
+    );
+    return spec.type == ModelType.chat &&
+        spec.supportsTool &&
+        (resolveDefaultImageModel(settings) != null ||
+            resolveDefaultImageEditModel(settings) != null);
+  }
 
   WorkspaceToolsService _workspaceTools() {
     final ryanMobile = AppBrand.isVio && PlatformUtils.isMobileTarget;
@@ -444,13 +476,20 @@ class ToolHandlerService {
     }
 
     // Local tools
+    final automaticImage = supportsAutomaticImageSelection;
+    final imageProvider = AppBrand.isVio && !automaticImage
+        ? providerKey
+        : null;
     final canOfferImageTool =
         conversationId != null &&
         !_isTemporaryConversation(conversationId) &&
         supportsTools &&
-        (assistant?.localToolIds.contains(LocalToolNames.generateImage) ??
-            false);
-    final imageProvider = AppBrand.isVio ? providerKey : null;
+        (automaticImage
+            ? conversation != null &&
+                  model.spec.type == ModelType.chat &&
+                  !imageGenerationPaused(conversation)
+            : assistant?.localToolIds.contains(LocalToolNames.generateImage) ==
+                  true);
     final generationLimits = canOfferImageTool
         ? resolveDefaultImageModel(
             settings,
@@ -463,15 +502,26 @@ class ToolHandlerService {
             onlyProvider: imageProvider,
           )?.capabilities.referenceLimits(const {})
         : null;
+    final imageReferenceLimit = editingLimits == null
+        ? generationLimits?.max
+        : math.max(editingLimits.max, generationLimits?.max ?? 0);
+    final minimumImageReferences =
+        generationLimits?.min ?? (editingLimits == null ? 0 : 1);
+    if (automaticImage && imageReferenceLimit != null) {
+      toolDefs.add(
+        GenerateImageTool.definition(
+          allowReferences: imageReferenceLimit > 0,
+          minReferences: minimumImageReferences,
+          maxReferences: imageReferenceLimit,
+        ),
+      );
+    }
     toolDefs.addAll(
       LocalToolsService.buildToolDefinitions(
         assistant: assistant,
         supportsTools: supportsTools,
-        imageReferenceLimit: editingLimits == null
-            ? generationLimits?.max
-            : math.max(editingLimits.max, generationLimits?.max ?? 0),
-        minimumImageReferences:
-            generationLimits?.min ?? (editingLimits == null ? 0 : 1),
+        imageReferenceLimit: automaticImage ? null : imageReferenceLimit,
+        minimumImageReferences: minimumImageReferences,
       ).where(
         (definition) =>
             (definition['function'] as Map)['name'] !=
@@ -734,6 +784,7 @@ class ToolHandlerService {
     final workspaceTools = workspaceContext == null ? null : _workspaceTools();
     final askUserEnabled =
         assistant?.localToolIds.contains(LocalToolNames.askUser) ?? false;
+    final automaticImage = supportsAutomaticImageSelection;
 
     return (name, args, {toolCallId}) async {
       final permission = permissionFor(name, toolCallId);
@@ -742,19 +793,29 @@ class ToolHandlerService {
           if (name == LocalToolNames.generateImage) {
             final imageContext = RequestImageContext.current;
             final declarations = RequestToolDeclarations.current;
-            bool enabled() =>
-                assistant != null &&
-                (assistantProvider
-                        .getById(assistant.id)
-                        ?.localToolIds
-                        .contains(name) ??
-                    false);
+            bool enabled() {
+              if (automaticImage) {
+                if (conversationId == null) return false;
+                final conversation = permissionChat?.getConversation(
+                  conversationId,
+                );
+                return conversation != null &&
+                    !imageGenerationPaused(conversation);
+              }
+              return assistant != null &&
+                  (assistantProvider
+                          .getById(assistant.id)
+                          ?.localToolIds
+                          .contains(name) ??
+                      false);
+            }
+
             if (imageGeneration == null ||
                 imageContext == null ||
                 conversationId == null ||
                 !enabled() ||
-                (declarations != null &&
-                    declarations.advertisedName(name) == null)) {
+                ((automaticImage || declarations != null) &&
+                    declarations?.advertisedName(name) == null)) {
               return ChatImageGenerationService.error(
                 'The image generation tool is unavailable.',
               );
@@ -765,7 +826,9 @@ class ToolHandlerService {
               context: imageContext,
               enabled: enabled,
               toolCallId: toolCallId,
-              imageProviderKey: AppBrand.isVio ? providerKey : null,
+              imageProviderKey: AppBrand.isVio && !automaticImage
+                  ? providerKey
+                  : null,
             );
             final id = toolCallId;
             return id == null || id.isEmpty

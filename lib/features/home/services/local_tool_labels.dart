@@ -4,12 +4,16 @@ import 'package:Kelivo/icons/lucide_adapter.dart';
 import 'package:Kelivo/l10n/app_localizations.dart';
 
 import 'local_tools_service.dart';
+import 'tool_handler_service.dart';
 
 /// Ids of the local tools offered on this platform, in the order the assistant
 /// "Local tools" tab lists them.
 List<String> availableLocalToolIds() => [
   for (final id in LocalToolNames.all)
-    if (LocalToolsService.isAvailableOnThisPlatform(id)) id,
+    if (LocalToolsService.isAvailableOnThisPlatform(id) &&
+        (id != LocalToolNames.generateImage ||
+            !ToolHandlerService.supportsAutomaticImageSelection))
+      id,
 ];
 
 IconData localToolIcon(String id) {

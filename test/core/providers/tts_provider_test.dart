@@ -28,6 +28,7 @@ void main() {
   late Set<String> audioEventChannels;
   late int speakCallCount;
   late List<String> spokenTexts;
+  final appliedSystemVoices = <Map<dynamic, dynamic>>[];
   double? systemRate;
   double? networkRate;
   var failedSystemSpeaks = 0;
@@ -84,6 +85,7 @@ void main() {
     audioEventChannels = <String>{};
     speakCallCount = 0;
     spokenTexts = <String>[];
+    appliedSystemVoices.clear();
     systemRate = null;
     networkRate = null;
     failedSystemSpeaks = 0;
@@ -152,6 +154,28 @@ void main() {
               return const <String>['en-US', 'zh-CN'];
             case 'getEngines':
               return const <String>['test-tts'];
+            case 'getVoices':
+              return const [
+                {
+                  'name': 'Local voice',
+                  'locale': 'zh-CN',
+                  'network_required': '0',
+                },
+                {
+                  'name': 'Cloud voice',
+                  'locale': 'zh-CN',
+                  'network_required': '1',
+                },
+                {
+                  'name': 'Missing voice',
+                  'locale': 'zh-CN',
+                  'network_required': '0',
+                  'features': 'notInstalled',
+                },
+              ];
+            case 'setVoice':
+              appliedSystemVoices.add(call.arguments as Map);
+              return 1;
             case 'isLanguageAvailable':
               return true;
             case 'speak':
@@ -1137,6 +1161,30 @@ void main() {
           16000,
         );
       }
+    },
+  );
+
+  test(
+    'system voice selection only lists installed offline voices and survives restart',
+    () async {
+      final first = TtsProvider(preferences: session.preferences);
+      addTearDown(first.dispose);
+      await _waitUntil(() => first.isAvailable);
+      const voice = (name: 'Local voice', locale: 'zh-CN');
+      expect(await first.listOfflineSystemVoices(), [voice]);
+      await first.setSystemVoice(voice);
+      expect(first.systemVoice, voice);
+      await session.close();
+
+      session = await harness.open();
+      final restored = TtsProvider(preferences: session.preferences);
+      addTearDown(restored.dispose);
+      await _waitUntil(() => restored.isAvailable);
+      expect(restored.systemVoice, voice);
+      expect(
+        appliedSystemVoices,
+        List.filled(2, {'name': voice.name, 'locale': voice.locale}),
+      );
     },
   );
 

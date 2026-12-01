@@ -202,6 +202,19 @@ class ChatActionResult {
 /// - Handle stream chunks (reasoning, tools, content)
 /// - Manage streaming state
 class ChatActions {
+  bool _inferImageRoute(
+    SettingsProvider settings,
+    ChatModelRoute model,
+    Conversation conversation,
+  ) =>
+      !ToolHandlerService.imageGenerationPaused(conversation) &&
+      (chatService.isTemporaryConversation(conversation.id) ||
+          !ToolHandlerService.automaticImageConfigured(
+            settings,
+            model.providerKey,
+            model.modelId,
+          ));
+
   static bool shouldPhysicallyRemoveRegenerationTail({
     required bool deleteTrailingEnabled,
     required bool isTemporaryConversation,
@@ -1268,6 +1281,7 @@ class ChatActions {
             input.text,
             input.imagePaths.toSet().length,
             conversationId: conversation.id,
+            inferImages: _inferImageRoute(settings, modelConfig, conversation),
           );
     if (creationLabels != null &&
         (!contextProvider.mounted ||
@@ -1821,6 +1835,7 @@ class ChatActions {
             originalText,
             references.toSet().length,
             conversationId: conversation.id,
+            inferImages: _inferImageRoute(settings, modelConfig, conversation),
           );
     if (creationLabels != null &&
         (!contextProvider.mounted ||

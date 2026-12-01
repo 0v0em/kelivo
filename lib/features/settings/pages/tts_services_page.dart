@@ -88,38 +88,46 @@ class TtsServicesPage extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: SectionCard(
-                            children: [
-                              ListTile(
-                                leading: const Icon(
-                                  LucideIcons.audioWaveform400,
-                                ),
-                                title: Text(l10n.ryanVoiceClone),
-                                subtitle: Text(l10n.ryanVoiceCloneSubtitle),
-                                trailing: const Icon(
-                                  Lucide.ChevronRight,
-                                  size: 17,
-                                ),
-                                onTap: () => _addPersonalVoice(
-                                  context,
-                                  _PersonalVoiceMode.clone,
-                                ),
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: Column(
+                                children: [
+                                  ListTile(
+                                    leading: const Icon(
+                                      LucideIcons.audioWaveform400,
+                                    ),
+                                    title: Text(l10n.ryanVoiceClone),
+                                    subtitle: Text(l10n.ryanVoiceCloneSubtitle),
+                                    trailing: const Icon(
+                                      Lucide.ChevronRight,
+                                      size: 17,
+                                    ),
+                                    onTap: () => _addPersonalVoice(
+                                      context,
+                                      _PersonalVoiceMode.clone,
+                                    ),
+                                  ),
+                                  ListTile(
+                                    leading: const Icon(
+                                      LucideIcons.wandSparkles400,
+                                    ),
+                                    title: Text(l10n.ryanVoiceDesign),
+                                    subtitle: Text(
+                                      l10n.ryanVoiceDesignSubtitle,
+                                    ),
+                                    trailing: const Icon(
+                                      Lucide.ChevronRight,
+                                      size: 17,
+                                    ),
+                                    onTap: () => _addPersonalVoice(
+                                      context,
+                                      _PersonalVoiceMode.design,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              ListTile(
-                                leading: const Icon(
-                                  LucideIcons.wandSparkles400,
-                                ),
-                                title: Text(l10n.ryanVoiceDesign),
-                                subtitle: Text(l10n.ryanVoiceDesignSubtitle),
-                                trailing: const Icon(
-                                  Lucide.ChevronRight,
-                                  size: 17,
-                                ),
-                                onTap: () => _addPersonalVoice(
-                                  context,
-                                  _PersonalVoiceMode.design,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
@@ -2221,18 +2229,21 @@ Future<void> _showSystemTtsConfig(BuildContext context) async {
   final cs = Theme.of(context).colorScheme;
   final l10n = AppLocalizations.of(context)!;
   final tts = context.read<TtsProvider>();
+  final android = Theme.of(context).platform == TargetPlatform.android;
+  final autoLabel = l10n.ttsServicesPageAutoLabel;
+  const automaticVoice = (name: '', locale: '');
   double rate = tts.speechRate;
   double pitch = tts.pitch;
   await showModalBottomSheet<void>(
     context: context,
-    isScrollControlled: false,
+    isScrollControlled: true,
     backgroundColor: context.overlaySurface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
     builder: (ctx) {
       return SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -2266,15 +2277,18 @@ Future<void> _showSystemTtsConfig(BuildContext context) async {
                 builder: (context, snap) {
                   final engines = snap.data ?? const <String>[];
                   final cur =
-                      tts.engineId ?? (engines.isNotEmpty ? engines.first : '');
+                      tts.engineId ??
+                      (!android && engines.isNotEmpty ? engines.first : '');
                   return _sheetSelectRow(
                     context,
                     label: l10n.ttsServicesPageEngineLabel,
-                    value: cur.isEmpty ? l10n.ttsServicesPageAutoLabel : cur,
-                    options: engines,
+                    value: cur.isEmpty ? autoLabel : cur,
+                    options: [if (android) autoLabel, ...engines],
                     onSelected: (picked) async {
-                      await tts.setEngineId(picked);
-                      (ctx as Element).markNeedsBuild();
+                      await tts.setEngineId(
+                        android && picked == autoLabel ? null : picked,
+                      );
+                      if (ctx.mounted) (ctx as Element).markNeedsBuild();
                     },
                   );
                 },
@@ -2299,11 +2313,33 @@ Future<void> _showSystemTtsConfig(BuildContext context) async {
                     options: langs,
                     onSelected: (picked) async {
                       await tts.setLanguageTag(picked);
-                      (ctx as Element).markNeedsBuild();
+                      if (ctx.mounted) (ctx as Element).markNeedsBuild();
                     },
                   );
                 },
               ),
+              if (AppBrand.isVio && android)
+                FutureBuilder<List<SystemTtsVoice>>(
+                  future: tts.listOfflineSystemVoices(),
+                  builder: (context, snap) {
+                    final voices = snap.data ?? const <SystemTtsVoice>[];
+                    return _sheetSelectRow(
+                      context,
+                      label: l10n.ttsServicesFieldVoiceLabel,
+                      value: tts.systemVoice ?? automaticVoice,
+                      options: [automaticVoice, ...voices],
+                      labelFor: (voice) => voice == automaticVoice
+                          ? autoLabel
+                          : '${voice.name} (${voice.locale})',
+                      onSelected: (voice) async {
+                        await tts.setSystemVoice(
+                          voice == automaticVoice ? null : voice,
+                        );
+                        if (ctx.mounted) (ctx as Element).markNeedsBuild();
+                      },
+                    );
+                  },
+                ),
               const SizedBox(height: 8),
               Text(
                 l10n.ttsServicesPageSpeechRateLabel,
@@ -2370,18 +2406,20 @@ Future<void> _showSystemTtsConfig(BuildContext context) async {
   );
 }
 
-Widget _sheetSelectRow(
+Widget _sheetSelectRow<T extends Object>(
   BuildContext context, {
   required String label,
-  required String value,
-  required List<String> options,
-  required Future<void> Function(String picked) onSelected,
+  required T value,
+  required List<T> options,
+  String Function(T)? labelFor,
+  required Future<void> Function(T picked) onSelected,
 }) {
+  String optionLabel(T option) => labelFor?.call(option) ?? option.toString();
   return _TactileRow(
     onTap: options.isEmpty
         ? null
         : () async {
-            final picked = await showModalBottomSheet<String>(
+            final picked = await showModalBottomSheet<T>(
               context: context,
               backgroundColor: context.overlaySurface,
               shape: const RoundedRectangleBorder(
@@ -2399,7 +2437,7 @@ Widget _sheetSelectRow(
                       separatorBuilder: (c, i) => _sheetDivider(ctx2),
                       itemBuilder: (c, i) => _sheetOption(
                         ctx2,
-                        label: options[i],
+                        label: optionLabel(options[i]),
                         onTap: () => Navigator.of(ctx2).pop(options[i]),
                       ),
                     ),
@@ -2407,7 +2445,7 @@ Widget _sheetSelectRow(
                 );
               },
             );
-            if (picked != null && picked.isNotEmpty) {
+            if (picked != null) {
               await onSelected(picked);
             }
           },
@@ -2429,7 +2467,7 @@ Widget _sheetSelectRow(
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: Text(
-                    value,
+                    optionLabel(value),
                     style: TextStyle(
                       fontSize: 13,
                       color: Theme.of(

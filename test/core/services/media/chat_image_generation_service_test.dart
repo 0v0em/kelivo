@@ -323,15 +323,17 @@ void main() {
         return answer;
       }
 
-      Future<ChatCreationRoute> route(String text) => planChatCreation(
-        settings,
-        labels,
-        current,
-        text,
-        0,
-        conversationId: conversationId,
-        classify: classify,
-      );
+      Future<ChatCreationRoute> route(String text, {bool inferImages = true}) =>
+          planChatCreation(
+            settings,
+            labels,
+            current,
+            text,
+            0,
+            conversationId: conversationId,
+            inferImages: inferImages,
+            classify: classify,
+          );
       final planned = await route('做个五秒的小视频，猫走进画面');
       expect(planned.selection?.model.provider.id, videoLine.id);
       expect(planned.selection?.model.spec.id, 'sora-2');
@@ -359,6 +361,17 @@ void main() {
       answer = 'invalid response';
       expect((await route('生成一个猫咪视频')).selection?.mode, MediaMode.video);
       expect(classifierCalls, 3);
+
+      final toolRequest = await route('画一张猫咪海报', inferImages: false);
+      expect(toolRequest.selection, isNull);
+      expect(toolRequest.error, isNull);
+      expect(classifierCalls, 3);
+      final explicit = await route('图片：一张猫咪海报', inferImages: false);
+      expect(explicit.selection?.mode, MediaMode.image);
+      answer = 'video';
+      final stillVideo = await route('生成一个猫咪视频', inferImages: false);
+      expect(stillVideo.selection?.mode, MediaMode.video);
+      expect(classifierCalls, 4);
     },
   );
 

@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:Kelivo/core/app_brand.dart';
+import 'package:Kelivo/core/models/conversation_automatic_tools.dart';
 import 'package:Kelivo/core/models/conversation_mcp_settings.dart';
 import 'package:Kelivo/core/models/conversation.dart';
+import 'package:Kelivo/core/models/media_creation.dart';
 import 'package:Kelivo/core/models/tool_permission_mode.dart';
 import 'package:Kelivo/core/models/image_context.dart';
 import 'package:Kelivo/core/services/api/request_image_context.dart';
@@ -29,6 +32,87 @@ import '../../../support/business_test_harness.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('Ryan advertises the configured image tool until paused', (
+    tester,
+  ) async {
+    final chat = _PermissionChat(
+      Conversation(
+        id: 'chat',
+        title: 'Chat',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+    );
+    final preferences = createBusinessTestPreferences();
+    final settings = SettingsProvider(preferences);
+    final assistants = AssistantProvider(preferences: preferences);
+    final mcp = McpProvider(preferences: preferences);
+    final tools = McpToolService();
+    addTearDown(chat.dispose);
+    addTearDown(settings.dispose);
+    addTearDown(assistants.dispose);
+    addTearDown(mcp.dispose);
+    addTearDown(tools.dispose);
+    await Future.wait([settings.loaded, assistants.loaded]);
+    await settings.setProviderConfig(
+      'images',
+      ProviderConfig(
+        id: 'images',
+        name: 'Image API',
+        enabled: true,
+        baseUrl: 'https://api.openai.com/v1',
+        apiKey: 'test',
+        models: ['gpt-image-1'],
+      ),
+    );
+    await settings.setCreationModel(CreationModelSlot.image, (
+      providerKey: 'images',
+      modelId: 'gpt-image-1',
+    ));
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ChatService>.value(value: chat),
+          ChangeNotifierProvider<AssistantProvider>.value(value: assistants),
+          ChangeNotifierProvider<McpProvider>.value(value: mcp),
+          ChangeNotifierProvider<McpToolService>.value(value: tools),
+        ],
+        child: const SizedBox.shrink(),
+      ),
+    );
+    final service = ToolHandlerService(
+      contextProvider: tester.element(find.byType(SizedBox)),
+    );
+    Iterable<Map<String, dynamic>> imageTools() => service
+        .buildToolDefinitions(
+          settings,
+          null,
+          'openai',
+          'gpt-4o',
+          false,
+          isToolModel: (_, _) => true,
+          conversationId: 'chat',
+        )
+        .where(
+          (tool) =>
+              (tool['function'] as Map)['name'] == LocalToolNames.generateImage,
+        );
+
+    expect(
+      ToolHandlerService.automaticImageConfigured(settings, 'openai', 'gpt-4o'),
+      isTrue,
+    );
+    expect(imageTools(), hasLength(1));
+    chat.conversation = chat.conversation.copyWith(
+      extras: ConversationAutomaticTools.setPaused(
+        chat.conversation.extras,
+        AutomaticChatTool.generateImage,
+        true,
+      ),
+    );
+    expect(imageTools(), isEmpty);
+  }, skip: !AppBrand.isVio);
 
   testWidgets(
     'image recall checks the current switch during an existing request',

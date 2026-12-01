@@ -215,6 +215,7 @@ class _HomePageState extends State<HomePage>
   // ============================================================================
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final _mediaCreationKey = GlobalKey<MediaCreationPageState>();
   HomeSurface _surface = HomeSurface.chat;
   bool? _appAssistantExpanded;
   StreamSubscription<ChatNavigationAction>? _navigationSub;
@@ -1438,7 +1439,8 @@ class _HomePageState extends State<HomePage>
           setState(() => _appAssistantExpanded = false);
         } else if (canCancelEdit) {
           _cancelPhoneMessageEdit();
-        } else if (creation) {
+        } else if (creation &&
+            _mediaCreationKey.currentState?.handleBack() != true) {
           _openChatSurface();
         }
       },
@@ -1540,6 +1542,7 @@ class _HomePageState extends State<HomePage>
           },
           child: creation
               ? MediaCreationPage(
+                  key: _mediaCreationKey,
                   onOpenDrawer: () => _drawerController.open(),
                   artworkRequest: _artworkRequest,
                   onArtworkOpened: () => setState(() => _artworkRequest = null),

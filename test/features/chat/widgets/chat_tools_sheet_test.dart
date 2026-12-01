@@ -507,7 +507,8 @@ void main() {
           () => settings.setProviderConfig(provider.id, provider),
         );
         final l10n = await pumpSheet(tester, desktop: desktop);
-        if (!desktop) {
+        final automatic = AppBrand.isVio && !desktop;
+        if (!desktop && !automatic) {
           await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
         }
         await tester.pumpAndSettle();
@@ -545,7 +546,9 @@ void main() {
         ));
         expect(
           assistants.getById(assistantId)!.localToolIds,
-          contains(LocalToolNames.generateImage),
+          automatic
+              ? isNot(contains(LocalToolNames.generateImage))
+              : contains(LocalToolNames.generateImage),
         );
       },
       variant: TargetPlatformVariant.only(
@@ -564,10 +567,14 @@ void main() {
         ),
       );
       final l10n = await pumpSheet(tester);
-      await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
+      if (!AppBrand.isVio) {
+        await tester.tap(find.text(l10n.assistantEditPageLocalToolsTab));
+      }
       await tester.pumpAndSettle();
       final row = find.byKey(
-        ChatToolsSheet.localToolKey(LocalToolNames.generateImage),
+        AppBrand.isVio
+            ? const ValueKey('automatic-tool-generateImage')
+            : ChatToolsSheet.localToolKey(LocalToolNames.generateImage),
       );
       expect(
         tester

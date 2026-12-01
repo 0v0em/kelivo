@@ -40,13 +40,29 @@ class MediaCreationPage extends StatefulWidget {
   final VoidCallback? onArtworkOpened;
 
   @override
-  State<MediaCreationPage> createState() => _MediaCreationPageState();
+  MediaCreationPageState createState() => MediaCreationPageState();
 }
 
-class _MediaCreationPageState extends State<MediaCreationPage> {
+class MediaCreationPageState extends State<MediaCreationPage> {
+  final _galleryKey = GlobalKey<CreationGalleryState>();
   bool _searching = false;
   String _query = '';
   bool _gallery = false;
+
+  bool handleBack() {
+    if (!AppBrand.isVio) return false;
+    if (_galleryKey.currentState?.dismissSelection() == true) return true;
+    if (!_searching && !_gallery) return false;
+    setState(() {
+      if (_searching) {
+        _searching = false;
+      } else {
+        _gallery = false;
+      }
+      _query = '';
+    });
+    return true;
+  }
 
   @override
   void initState() {
@@ -91,6 +107,7 @@ class _MediaCreationPageState extends State<MediaCreationPage> {
       _query = '';
     });
     final gallery = CreationGallery(
+      key: _galleryKey,
       desktop: false,
       mobileQuery: _query,
       artworkRequest: widget.artworkRequest,
@@ -121,13 +138,13 @@ class _MediaCreationPageState extends State<MediaCreationPage> {
                 tooltip: _searching || worksOnly
                     ? MaterialLocalizations.of(context).backButtonTooltip
                     : MaterialLocalizations.of(context).showMenuTooltip,
-                onTap: _searching
+                onTap: AppBrand.isVio && (_searching || worksOnly)
+                    ? handleBack
+                    : _searching
                     ? () => setState(() {
                         _searching = false;
                         _query = '';
                       })
-                    : worksOnly
-                    ? () => switchPage(false)
                     : widget.onOpenDrawer,
               ),
               title: _searching

@@ -20,6 +20,7 @@ import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/providers/workspace_provider.dart';
 import 'package:Kelivo/core/models/workspace_binding.dart';
 import 'package:Kelivo/core/services/chat/chat_service.dart';
+import 'package:Kelivo/core/services/media/media_models.dart';
 import 'package:Kelivo/core/services/api/builtin_tools.dart';
 import 'package:Kelivo/core/services/haptics.dart';
 import 'package:Kelivo/features/home/services/local_tool_labels.dart';
@@ -209,6 +210,13 @@ class _ChatToolsSheetState extends State<ChatToolsSheet> {
       assistant: assistant,
     );
     final provider = model.providerKey;
+    final automaticImage = ToolHandlerService.supportsAutomaticImageSelection;
+    final temporary = chat.isTemporaryConversation(id);
+    final needsImageModel =
+        automaticImage &&
+        !temporary &&
+        resolveDefaultImageModel(settings) == null &&
+        resolveDefaultImageEditModel(settings) == null;
     final canSearch =
         ToolHandlerService.searchAvailable(settings, assistant, null) ||
         (provider != null &&
@@ -223,8 +231,10 @@ class _ChatToolsSheetState extends State<ChatToolsSheet> {
       AutomaticChatTool tool,
       IconData icon,
       String label,
-      bool configured,
-    ) {
+      bool configured, {
+      String? subtitle,
+      VoidCallback? onSetup,
+    }) {
       final paused = ConversationAutomaticTools.isPaused(
         conversation?.extras,
         tool,
@@ -236,8 +246,9 @@ class _ChatToolsSheetState extends State<ChatToolsSheet> {
         key: ValueKey('automatic-tool-${tool.name}'),
         icon: icon,
         label: label,
+        subtitle: subtitle,
         selected: configured && !paused,
-        onTap: onChanged == null ? null : () => unawaited(onChanged(paused)),
+        onTap: onChanged == null ? onSetup : () => unawaited(onChanged(paused)),
         trailing: IosSwitch(value: configured && !paused, onChanged: onChanged),
       );
     }
@@ -267,6 +278,24 @@ class _ChatToolsSheetState extends State<ChatToolsSheet> {
           l10n.automaticToolsSelectedFiles,
           settings.automaticSelectedFiles,
         ),
+        if (automaticImage) ...[
+          const SizedBox(height: 6),
+          tool(
+            AutomaticChatTool.generateImage,
+            Lucide.Image,
+            l10n.creationLocalToolTitle,
+            !temporary &&
+                ToolHandlerService.automaticImageConfigured(
+                  settings,
+                  provider,
+                  model.modelId,
+                ),
+            subtitle: needsImageModel ? l10n.creationSelectDefaultImage : null,
+            onSetup: needsImageModel
+                ? () => unawaited(configureChatImageModel(context))
+                : null,
+          ),
+        ],
         const SizedBox(height: 12),
       ],
     );
