@@ -444,17 +444,13 @@ class _BubbleBackgroundEditorState extends State<_BubbleBackgroundEditor> {
             ),
           ],
           const SizedBox(height: 12),
-          _preview(context, settings, l10n),
+          _preview(context, l10n),
         ],
       ),
     );
   }
 
-  Widget _preview(
-    BuildContext context,
-    SettingsProvider settings,
-    AppLocalizations l10n,
-  ) {
+  Widget _preview(BuildContext context, AppLocalizations l10n) {
     final cs = Theme.of(context).colorScheme;
     Widget bubble(bool user) => Align(
       alignment: user
@@ -467,12 +463,13 @@ class _BubbleBackgroundEditorState extends State<_BubbleBackgroundEditor> {
             : ChatBubbleStyleTarget.assistant,
         borderRadius: BorderRadius.circular(16),
         padding: const EdgeInsets.all(12),
-        defaultColor: user ? cs.primary.withValues(alpha: 0.12) : null,
-        bare: !user && !settings.assistantBodyBubbleVisible,
+        defaultColor: user ? chatUserDefaultBubbleFill(cs) : null,
+        bare: !chatMessageShowsBubble(context, isUser: user),
         child: Text(
           user
               ? l10n.messageStyleSettingsPagePreviewUser
               : l10n.messageStyleSettingsPagePreviewAssistant,
+          style: chatPersonalizedTextStyle(context, isUser: user),
         ),
       ),
     );

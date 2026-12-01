@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -8,8 +9,123 @@ import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/theme/chat_bubble_style.dart';
 import 'package:Kelivo/utils/sandbox_path_resolver.dart';
 
+import 'frosted/chat_frosted_backdrop.dart';
 import 'frosted/frosted_surface.dart';
 import 'package:Kelivo/shared/markdown/markdown_surface_scope.dart';
+
+const _bubbleImageScrim = Color(0x8F000000);
+
+Color chatUserDefaultBubbleFill(ColorScheme scheme) => scheme.primary
+    .withValues(alpha: scheme.brightness == Brightness.dark ? 0.15 : 0.08);
+
+bool chatMessageShowsBubble(BuildContext context, {required bool isUser}) =>
+    isUser ||
+    context.watch<ConversationAppearance?>()?.assistantBubble != null ||
+    context.select<SettingsProvider, bool>(
+      (settings) =>
+          settings.assistantBodyBubbleVisible ||
+          (settings.ryanBubbleChat &&
+              settings.assistantChatBubbleStyleOverrides.customBackground ==
+                  null),
+    );
+
+/// Apply a separate foreground choice to message bodies. The saved color
+/// stays intact when the current bubble needs a lighter or darker rendition.
+TextStyle? chatPersonalizedTextStyle(
+  BuildContext context, {
+  required bool isUser,
+}) {
+  final localColor = context.select<ConversationAppearance?, int?>(
+    (appearance) => appearance?.textColor,
+  );
+  final color =
+      localColor ??
+      context.select<SettingsProvider?, int?>(
+        (settings) => settings?.ryanChatTextColor,
+      );
+  if (color == null) return null;
+
+  final theme = Theme.of(context);
+  final scheme = theme.colorScheme;
+  final selection = _chatSurfaceStyleSelection(
+    context,
+    isUser ? ChatBubbleStyleTarget.user : ChatBubbleStyleTarget.assistant,
+  );
+  final showsBubble = chatMessageShowsBubble(context, isUser: isUser);
+  final wallpaper =
+      ChatFrostedBackdropScope.maybeOf(context)?.backgroundActive ?? false;
+  final resolved = resolveBubbleStyle(
+    scheme,
+    theme.brightness,
+    selection.style,
+    selection.overrides,
+  );
+  final fill = !showsBubble
+      ? Colors.transparent
+      : selection.style == ChatMessageBackgroundStyle.defaultStyle
+      ? (isUser ? chatUserDefaultBubbleFill(scheme) : Colors.transparent)
+      : resolved.background;
+  final gradient = showsBubble ? resolved.gradient : null;
+  final hasImage = showsBubble && resolved.imagePath != null;
+  final surfaces = [
+    if (hasImage) ...[
+      Colors.black,
+      Color.alphaBlend(_bubbleImageScrim, Colors.white),
+    ] else if (gradient != null) ...[
+      for (var step = 0; step <= 8; step++)
+        Color.lerp(gradient.colors.first, gradient.colors.last, step / 8)!,
+    ] else if (wallpaper && fill.a < 1) ...[
+      Color.alphaBlend(fill, Colors.black),
+      Color.alphaBlend(fill, Colors.white),
+    ] else
+      Color.alphaBlend(fill, scheme.surface),
+  ];
+  return _readableTextStyle(Color(color).withValues(alpha: 1), surfaces);
+}
+
+TextStyle _readableTextStyle(Color color, List<Color> surfaces) {
+  final luminances = surfaces.map((surface) => surface.computeLuminance());
+  final darkest = luminances.reduce(math.min);
+  final lightest = luminances.reduce(math.max);
+
+  double contrast(Color text) {
+    final luminance = text.computeLuminance();
+    if (luminance <= darkest) return (darkest + .05) / (luminance + .05);
+    if (luminance >= lightest) return (luminance + .05) / (lightest + .05);
+    return 1;
+  }
+
+  const minimumRatio = 4.5;
+  if (contrast(color) >= minimumRatio) return TextStyle(color: color);
+
+  final edge = contrast(Colors.black) >= contrast(Colors.white)
+      ? Colors.black
+      : Colors.white;
+  if (contrast(edge) < minimumRatio) {
+    // Translucent bubbles over artwork can span both light and dark pixels.
+    // Give the glyphs an edge without painting another layer over the image.
+    final halo = color.computeLuminance() < .18 ? Colors.white : Colors.black;
+    return TextStyle(
+      color: color,
+      shadows: [
+        Shadow(color: halo, blurRadius: 3),
+        Shadow(color: halo, blurRadius: 1),
+      ],
+    );
+  }
+
+  var low = 0.0;
+  var high = 1.0;
+  for (var step = 0; step < 8; step++) {
+    final midpoint = (low + high) / 2;
+    if (contrast(Color.lerp(color, edge, midpoint)!) >= minimumRatio) {
+      high = midpoint;
+    } else {
+      low = midpoint;
+    }
+  }
+  return TextStyle(color: Color.lerp(color, edge, high));
+}
 
 ({ChatMessageBackgroundStyle style, ChatBubbleStyleOverrides overrides})
 _chatSurfaceStyleSelection(BuildContext context, ChatBubbleStyleTarget target) {
@@ -160,7 +276,7 @@ Widget buildSharedChatSurface(
                   image: FileImage(File(localPath)),
                   fit: BoxFit.cover,
                   colorFilter: ColorFilter.mode(
-                    Colors.black.withValues(alpha: 0.56),
+                    _bubbleImageScrim,
                     BlendMode.srcATop,
                   ),
                   onError: (_, _) {},

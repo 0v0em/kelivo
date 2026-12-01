@@ -1383,6 +1383,7 @@ class SettingsProvider extends ChangeNotifier {
         prefs.getBool(_displayAssistantBubbleFitContentKey) ?? false;
     _ryanBubbleChat = prefs.getBool(_ryanBubbleChatKey) ?? false;
     _ryanAppAssistantName = prefs.getString(_ryanAppAssistantNameKey);
+    _ryanChatTextColor = prefs.getInt(_ryanChatTextColorKey);
     _assistantBubbleSplitParagraphs =
         prefs.getBool(_displayAssistantBubbleSplitParagraphsKey) ?? false;
     // display: markdown/math rendering
@@ -2045,9 +2046,23 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   static const _ryanChatFontPrefix = 'display_ryan_chat_font_';
+  static const _ryanChatTextColorKey = 'display_ryan_chat_text_color_v1';
   static const _ryanImportedFontsKey = 'display_ryan_imported_chat_fonts_v1';
   final _ryanChatFontSelections = <RyanChatFontScript, String>{};
   final _ryanImportedChatFonts = <String, RyanChatFont>{};
+  int? _ryanChatTextColor;
+
+  int? get ryanChatTextColor => _ryanChatTextColor;
+
+  Future<void> setRyanChatTextColor(int? argb) async {
+    if (_ryanChatTextColor == argb) return;
+    _ryanChatTextColor = argb;
+    final write = argb == null
+        ? _preferences.remove(_ryanChatTextColorKey)
+        : _preferences.setInt(_ryanChatTextColorKey, argb);
+    notifyListeners();
+    await write;
+  }
 
   String? ryanChatFontId(RyanChatFontScript script) =>
       _ryanChatFontSelections[script];
@@ -7249,6 +7264,7 @@ Requirements:
     copy._assistantBubbleFitContent = _assistantBubbleFitContent;
     copy._ryanBubbleChat = _ryanBubbleChat;
     copy._ryanChatFontSelections.addAll(_ryanChatFontSelections);
+    copy._ryanChatTextColor = _ryanChatTextColor;
     copy._ryanImportedChatFonts.addAll(_ryanImportedChatFonts);
     copy._ryanAppAssistantName = _ryanAppAssistantName;
     copy._assistantBubbleSplitParagraphs = _assistantBubbleSplitParagraphs;

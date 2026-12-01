@@ -56,6 +56,49 @@ Widget _chatFontsRow(BuildContext context, {String? conversationId}) =>
       ),
     );
 
+Widget _chatTextColorRow(
+  BuildContext context, {
+  required int? color,
+  int? inheritedColor,
+  required Future<void> Function(int?) onChanged,
+}) {
+  final l10n = AppLocalizations.of(context)!;
+  final label = l10n.messageStyleSettingsPageTextColor;
+  final initial = color ?? inheritedColor;
+  return IosNavRow(
+    icon: Lucide.Palette,
+    label: label,
+    labelWeight: AppFontWeights.semibold,
+    trailing: color == null
+        ? null
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(radius: 10, backgroundColor: Color(color)),
+              IosIconButton(
+                icon: Lucide.RotateCcw,
+                size: 18,
+                minSize: 44,
+                tooltip: l10n.assistantEditClearButton,
+                onTap: () => onChanged(null),
+              ),
+            ],
+          ),
+    onTap: () async {
+      final picked = await showAppColorPicker(
+        context,
+        title: label,
+        initial: initial == null
+            ? Theme.of(context).colorScheme.onSurface
+            : Color(initial),
+      );
+      if (context.mounted && picked != null) {
+        await onChanged(picked.withValues(alpha: 1).toARGB32());
+      }
+    },
+  );
+}
+
 class RyanPersonalizationPage extends StatelessWidget {
   const RyanPersonalizationPage({super.key, this.conversationId});
 
@@ -165,6 +208,16 @@ class RyanPersonalizationPage extends StatelessWidget {
                 ),
                 const IosRowDivider(),
                 _chatFontsRow(context),
+                const IosRowDivider(),
+                _chatTextColorRow(
+                  context,
+                  color: context.select<SettingsProvider, int?>(
+                    (settings) => settings.ryanChatTextColor,
+                  ),
+                  onChanged: context
+                      .read<SettingsProvider>()
+                      .setRyanChatTextColor,
+                ),
                 const IosRowDivider(),
                 SettingsSearchTarget.wrap(
                   context,
@@ -338,6 +391,16 @@ class _ConversationPersonalization extends StatelessWidget {
               ),
               const IosRowDivider(),
               _chatFontsRow(context, conversationId: conversationId),
+              const IosRowDivider(),
+              _chatTextColorRow(
+                context,
+                color: appearance.textColor,
+                inheritedColor: context.select<SettingsProvider, int?>(
+                  (settings) => settings.ryanChatTextColor,
+                ),
+                onChanged: (color) =>
+                    _update(chat, ConversationAppearance.textColorKey, color),
+              ),
               const IosRowDivider(),
               IosNavRow(
                 icon: Lucide.Bot,

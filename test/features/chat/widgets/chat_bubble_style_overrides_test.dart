@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -182,6 +184,115 @@ void main() {
     expect(sections, findsOneWidget);
     expect(tester.getTopLeft(sections).dx, lessThan(withBubble));
     expect(heading().text.style?.color, const Color(0xFF224466));
+  });
+
+  testWidgets('personalized message text stays readable across bubble styles', (
+    tester,
+  ) async {
+    final harness = await createBusinessTestHarness();
+    final settings = SettingsProvider(harness.preferences);
+    await settings.loaded;
+    await settings.setEnableAssistantMarkdown(true);
+    const bubble = ChatBubbleBackground(
+      ChatBubbleBackgroundKind.solid,
+      colorArgb: 0xFFFFFFFF,
+    );
+    await settings.setChatBubbleStyleOverridesFor(
+      ChatBubbleStyleTarget.assistant,
+      const ChatBubbleStyleOverrides(customBackground: bubble),
+    );
+    await settings.setRyanChatTextColor(0xFFFFFFFF);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: settings),
+          ChangeNotifierProvider(
+            create: (_) =>
+                TtsProvider(preferences: createBusinessTestPreferences()),
+          ),
+          ChangeNotifierProvider(create: (_) => ToolApprovalService()),
+          ChangeNotifierProvider(create: (_) => AskUserInteractionService()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ChatMessageWidget(
+              message: ChatMessage(
+                role: 'assistant',
+                content: '# Readable heading',
+                conversationId: 'personalized-color',
+              ),
+              showModelIcon: false,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Color messageTextColor() => find
+        .byType(RichText)
+        .evaluate()
+        .map((element) => element.renderObject)
+        .whereType<RenderParagraph>()
+        .firstWhere(
+          (paragraph) =>
+              paragraph.text.toPlainText().contains('Readable heading'),
+        )
+        .text
+        .style!
+        .color!;
+
+    await tester.pump();
+    expect(
+      1.05 / (messageTextColor().computeLuminance() + .05),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(settings.ryanChatTextColor, 0xFFFFFFFF);
+    expect(settings.assistantChatBubbleStyleOverrides.customBackground, bubble);
+
+    await settings.setEnableAssistantMarkdown(false);
+    await tester.pump();
+    expect(
+      1.05 / (messageTextColor().computeLuminance() + .05),
+      greaterThanOrEqualTo(4.5),
+    );
+
+    await settings.setRyanChatTextColor(0xFF224466);
+    await tester.pump();
+    expect(messageTextColor(), const Color(0xFF224466));
+
+    for (final (background, brightest) in [
+      (
+        const ChatBubbleBackground(
+          ChatBubbleBackgroundKind.gradient,
+          colorArgb: 0xFF000000,
+          endArgb: 0xFFFFFFFF,
+        ),
+        const Color.from(alpha: 1, red: .46, green: .46, blue: .46),
+      ),
+      (
+        ChatBubbleBackground(
+          ChatBubbleBackgroundKind.image,
+          imagePath: File('assets/app_icon.png').absolute.path,
+        ),
+        const Color(0xFF707070),
+      ),
+    ]) {
+      await settings.setRyanChatTextColor(0xFF000000);
+      await settings.setChatBubbleStyleOverridesFor(
+        ChatBubbleStyleTarget.assistant,
+        ChatBubbleStyleOverrides(customBackground: background),
+      );
+      await tester.pump();
+      expect(
+        (messageTextColor().computeLuminance() + .05) /
+            (brightest.computeLuminance() + .05),
+        greaterThanOrEqualTo(4.5),
+      );
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets(

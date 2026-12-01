@@ -168,6 +168,31 @@ void main() {
       expect(settings.showUserAvatar, isFalse);
       expect(tester.widget<IosSwitchRow>(avatarRow).value, isFalse);
 
+      await tester.runAsync(
+        () => tester.tap(find.text(l10n.messageStyleSettingsPageTextColor)),
+      );
+      await tester.pumpAndSettle();
+      tester.widget<TextField>(find.byType(TextField)).onSubmitted!('#224466');
+      await tester.runAsync(() async {
+        final saved = Completer<void>();
+        void onChanged() {
+          if (settings.ryanChatTextColor == 0xFF224466 && !saved.isCompleted) {
+            saved.complete();
+          }
+        }
+
+        settings.addListener(onChanged);
+        try {
+          await tester.tap(find.text(l10n.customThemeSave));
+          await saved.future.timeout(const Duration(seconds: 5));
+          await fixture.preferences.flushPendingWrites();
+        } finally {
+          settings.removeListener(onChanged);
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(settings.ryanChatTextColor, 0xFF224466);
+
       await tester.tap(find.text('Chat bubble background'));
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
@@ -181,6 +206,7 @@ void main() {
         settings.chatMessageBackgroundStyleFor(ChatBubbleStyleTarget.assistant),
         ChatMessageBackgroundStyle.solid,
       );
+      expect(settings.ryanChatTextColor, 0xFF224466);
       expect(
         settings.chatMessageBackgroundStyleFor(ChatBubbleStyleTarget.user),
         ChatMessageBackgroundStyle.defaultStyle,

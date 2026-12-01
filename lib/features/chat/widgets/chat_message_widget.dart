@@ -2540,6 +2540,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         defaultTargetPlatform == TargetPlatform.windows ||
         defaultTargetPlatform == TargetPlatform.linux;
     final double baseUser = isDesktop ? 14.0 : 15.5;
+    final personalizedText = chatPersonalizedTextStyle(context, isUser: true);
     final quoteRanges = quoteSourceHighlights(
       context,
       widget.message,
@@ -2554,11 +2555,15 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
 
     Widget content;
     if (enableUserMarkdown) {
+      final style = TextStyle(
+        fontSize: baseUser,
+        height: 1.45,
+      ).merge(personalizedText);
       content = DefaultTextStyle.merge(
-        style: TextStyle(fontSize: baseUser, height: 1.45),
+        style: style,
         child: MarkdownWithCodeHighlight(
           text: visualText,
-          baseStyle: TextStyle(fontSize: baseUser, height: 1.45),
+          baseStyle: style,
           conversationId: widget.message.conversationId,
           highlightRanges: highlights,
           highlightColor: highlightColor,
@@ -2613,7 +2618,10 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         style: TextStyle(
           fontSize: baseUser,
           height: 1.4,
-          color: chatSurfacePlainTextColor(context, isUser: true),
+          color:
+              personalizedText?.color ??
+              chatSurfacePlainTextColor(context, isUser: true),
+          shadows: personalizedText?.shadows,
         ),
       );
     }
@@ -3111,27 +3119,12 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
     required Widget child,
   }) {
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    BorderRadius radius = BorderRadius.circular(16);
-    final showBubble =
-        isUser ||
-        context.watch<ConversationAppearance?>()?.assistantBubble != null ||
-        context.select<SettingsProvider, bool>(
-          (s) =>
-              s.assistantBodyBubbleVisible ||
-              (s.ryanBubbleChat &&
-                  s.assistantChatBubbleStyleOverrides.customBackground == null),
-        );
     return buildSharedChatSurface(
       context,
-      borderRadius: radius,
+      borderRadius: BorderRadius.circular(16),
       padding: const EdgeInsets.all(12),
-      defaultColor: isUser
-          ? (isDark
-                ? cs.primary.withValues(alpha: 0.15)
-                : cs.primary.withValues(alpha: 0.08))
-          : null,
-      bare: !showBubble,
+      defaultColor: isUser ? chatUserDefaultBubbleFill(cs) : null,
+      bare: !chatMessageShowsBubble(context, isUser: isUser),
       target: isUser
           ? ChatBubbleStyleTarget.user
           : ChatBubbleStyleTarget.assistant,
@@ -3163,6 +3156,11 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         defaultTargetPlatform == TargetPlatform.windows ||
         defaultTargetPlatform == TargetPlatform.linux;
     final double baseAssistant = isDesktop ? 14.0 : 15.7;
+    final personalizedText = chatPersonalizedTextStyle(context, isUser: false);
+    final style = TextStyle(
+      fontSize: baseAssistant,
+      height: 1.5,
+    ).merge(personalizedText);
     final quoteRanges = quoteSourceHighlights(
       context,
       widget.message,
@@ -3197,7 +3195,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         onCitationTap: _showMissingCitation,
         citationIndexResolver: citationIndexResolver,
         citationUrlResolver: _citationUrlResolver,
-        baseStyle: TextStyle(fontSize: baseAssistant, height: 1.5),
+        baseStyle: style,
         streaming: widget.message.isStreaming,
         conversationId: widget.message.conversationId,
       );
@@ -3215,7 +3213,8 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
         style: TextStyle(
           fontSize: baseAssistant,
           height: 1.5,
-          color: chatSurfacePlainTextColor(context),
+          color: personalizedText?.color ?? chatSurfacePlainTextColor(context),
+          shadows: personalizedText?.shadows,
         ),
       );
     }
@@ -3252,7 +3251,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
                 : 'assistant_${widget.message.id}_$contentKey',
           ),
           child: DefaultTextStyle.merge(
-            style: TextStyle(fontSize: baseAssistant, height: 1.5),
+            style: style,
             child: _withChatTypeface(context, assistantContent),
           ),
         ),
