@@ -254,12 +254,14 @@ void main() {
         expect(button, findsOneWidget);
         expect(
           find.descendant(of: button, matching: find.text('自动清理附件')),
-          findsOneWidget,
+          findsNothing,
         );
-        expect(
-          find.descendant(of: button, matching: find.byIcon(Lucide.Settings2)),
-          findsOneWidget,
-        );
+        for (final icon in [Lucide.Paperclip, Lucide.Trash2]) {
+          expect(
+            find.descendant(of: button, matching: find.byIcon(icon)),
+            findsOneWidget,
+          );
+        }
         expect(
           tester.getCenter(button).dx,
           greaterThan((desktop ? 1100 : 400) * .65),

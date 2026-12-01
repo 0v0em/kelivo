@@ -196,24 +196,23 @@ class _AttachmentCleanupButtonState extends State<AttachmentCleanupButton> {
     final label = AppLocalizations.of(context)!.storageAttachmentRetention;
     return IosIconButton(
       key: const ValueKey('attachment-cleanup-settings'),
-      builder: (color) => ExcludeSemantics(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 6,
+      builder: (color) => SizedBox.square(
+        dimension: widget.size * 1.2,
+        child: Stack(
           children: [
-            Icon(Lucide.Settings2, size: widget.size, color: color),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: MediaQuery.sizeOf(context).width * .4,
+            Positioned(
+              top: 0,
+              left: 0,
+              child: Icon(
+                Lucide.Paperclip,
+                size: widget.size * .85,
+                color: color,
               ),
-              child: Text(
-                label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelMedium?.copyWith(color: color),
-              ),
+            ),
+            Positioned(
+              bottom: 0,
+              right: 0,
+              child: Icon(Lucide.Trash2, size: widget.size * .6, color: color),
             ),
           ],
         ),
