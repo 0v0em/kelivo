@@ -7,6 +7,16 @@ plugins {
 }
 
 val forkBuild = providers.gradleProperty("kelivoForkBuild").orNull == "true"
+val abiByFlutterTarget = mapOf(
+    "android-arm" to "armeabi-v7a",
+    "android-arm64" to "arm64-v8a",
+    "android-x64" to "x86_64",
+)
+val forkAbis = providers.gradleProperty("target-platform").orNull
+    ?.split(',')
+    ?.mapNotNull(abiByFlutterTarget::get)
+    ?.takeIf { it.isNotEmpty() }
+    ?: abiByFlutterTarget.values.toList()
 val nailongBundle = layout.buildDirectory.dir("nailongVoice")
 val prepareNailongVoice = tasks.register<Exec>("prepareNailongVoice") {
     val script = rootProject.file("../tool/prepare_nailong_voice.sh")
@@ -45,7 +55,7 @@ android {
         // Flutter controls APK ABI filtering, including --split-per-abi.
         externalNativeBuild {
             cmake {
-                abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+                abiFilters += if (forkBuild) forkAbis else abiByFlutterTarget.values
             }
         }
     }
@@ -59,7 +69,10 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            if (forkBuild) excludes += "lib/x86/**"
+            if (forkBuild) {
+                excludes += (abiByFlutterTarget.values + "x86" - forkAbis.toSet())
+                    .map { "lib/$it/**" }
+            }
         }
     }
 
