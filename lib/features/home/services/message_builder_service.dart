@@ -1470,6 +1470,8 @@ class MessageBuilderService {
       String wrapOcr(String text) =>
           (ocrTextWrapper ?? OcrService.formatOcrBlock)(text);
 
+      final userText = textModePrompt(parsedUser.text);
+
       // Reuse the frozen text and replace only its OCR for filtered requests.
       final existing = frozenPrompts[revisionId];
       if (existing != null) {
@@ -1480,6 +1482,10 @@ class MessageBuilderService {
         );
         final carriesSnapshot =
             existing.carriesMemorySnapshot && sendPayload == existing.payload;
+        if (userText != parsedUser.text &&
+            sendPayload.startsWith(parsedUser.text)) {
+          sendPayload = textModePrompt(sendPayload);
+        }
         if (imageFilteredRevisions.contains(revisionId) &&
             OcrService.hasOcrBlock(sendPayload)) {
           final text = await describeImages(cacheOnly: !canRunOcr);
@@ -1503,8 +1509,12 @@ class MessageBuilderService {
       // Apply replace-only regexes at send-time on user text.
       final replacedUserText = applyAssistantRegexes(
         parsedUser.quotes.isEmpty
-            ? parsedUser.text
-            : parsedUser.quotedText(l10n.selectionQuoteMarker),
+            ? userText
+            : formatQuotedMessage(
+                userText,
+                parsedUser.quotes,
+                quoteMarker: l10n.selectionQuoteMarker,
+              ),
         assistant: assistant,
         scope: AssistantRegexScope.user,
         target: AssistantRegexTransformTarget.send,

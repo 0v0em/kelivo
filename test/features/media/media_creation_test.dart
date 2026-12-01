@@ -1436,6 +1436,7 @@ void main() {
       await tester.tapAt(center);
       if (AppBrand.isVio) {
         await tester.pump(const Duration(milliseconds: 330));
+        await tester.pumpAndSettle();
         expect(
           tester
               .widget<InteractiveViewer>(viewport)
@@ -1555,6 +1556,11 @@ void main() {
       const tapOffset = Offset(34, 20);
       await tester.tapAt(center + tapOffset);
       await tester.pump(const Duration(milliseconds: 330));
+      await tester.pump(const Duration(milliseconds: 90));
+      final midway = transform.value.getMaxScaleOnAxis();
+      expect(midway, greaterThan(1));
+      expect(midway, lessThan(2.5));
+      await tester.pumpAndSettle();
       expect(transform.value.getMaxScaleOnAxis(), 2.5);
       final tapped = Offset(size.width / 2, size.height / 2) + tapOffset;
       expect(
@@ -1577,6 +1583,7 @@ void main() {
       expect(transform.value.getMaxScaleOnAxis(), 2.5);
       await tester.tapAt(center);
       await tester.pump(const Duration(milliseconds: 330));
+      await tester.pumpAndSettle();
       expect(transform.value.getMaxScaleOnAxis(), 1);
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();

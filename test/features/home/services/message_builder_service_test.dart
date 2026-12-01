@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:Kelivo/core/app_brand.dart';
 import 'package:Kelivo/core/models/assistant.dart';
 import 'package:Kelivo/core/models/chat_message.dart';
 import 'package:Kelivo/core/models/message_part.dart';
@@ -18,6 +19,7 @@ import 'package:Kelivo/core/services/api/providers/google/gemini_thought_signatu
 import 'package:Kelivo/core/utils/multimodal_input_utils.dart';
 import 'package:Kelivo/features/home/services/message_builder_service.dart';
 import 'package:Kelivo/features/home/services/ocr_service.dart';
+import 'package:Kelivo/features/intelligent_ui/host/ui_user_message_content.dart';
 import 'package:Kelivo/utils/mcp_structured_image.dart';
 
 import '../../../support/business_test_harness.dart';
@@ -1709,6 +1711,44 @@ void main() {
   });
 
   group('MessageBuilderService.processUserMessagesForApi', () {
+    test(
+      'Ryan uses the text routing marker without showing or sending it',
+      () async {
+        final settings = SettingsProvider(createBusinessTestPreferences());
+        addTearDown(settings.dispose);
+        await settings.loaded;
+        final service = MessageBuilderService(
+          chatService: _FakeChatService({}),
+          contextProvider: _FakeBuildContext(),
+        );
+        final user = ChatMessage(
+          id: 'text-after-creation',
+          role: 'user',
+          conversationId: 'c1',
+          parts: const [TextPart('文本: 无聊')],
+        );
+        final api = <Map<String, dynamic>>[
+          {
+            'role': 'user',
+            'content': user.content,
+            MessageBuilderService.internalRevisionIdKey: user.id,
+          },
+        ];
+
+        await service.processUserMessagesForApi(
+          api,
+          settings,
+          null,
+          sourceMessages: [user],
+        );
+
+        expect(user.content, '文本: 无聊');
+        expect(UiUserMessageContent(user).text, '无聊');
+        expect(api.single['content'], '无聊');
+      },
+      skip: !AppBrand.isVio,
+    );
+
     test('不处理缺少内部 revision ID 的 WorldBook lore user 消息', () async {
       SharedPreferences.setMockInitialValues({});
       final settings = SettingsProvider(createBusinessTestPreferences());

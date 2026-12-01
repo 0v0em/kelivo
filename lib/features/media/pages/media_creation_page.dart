@@ -114,6 +114,32 @@ class MediaCreationPageState extends State<MediaCreationPage> {
       onArtworkOpened: widget.onArtworkOpened,
       onOpenTopic: (id, batch) => _openTopic(id, batch: batch),
     );
+    final page = worksOnly
+        ? gallery
+        : CreationComposerStack(
+            desktop: false,
+            composer: CreationComposer(
+              desktop: false,
+              modelInHeader: AppBrand.isVio,
+              onSent: _openTopic,
+            ),
+            content: _gallery
+                ? gallery
+                : _MobileTopics(
+                    query: _query,
+                    items: topics,
+                    display: media.topicView,
+                    onCycleView: () {
+                      final modes = CreationTopicView.values;
+                      unawaited(
+                        media.setTopicView(
+                          modes[(media.topicView.index + 1) % modes.length],
+                        ),
+                      );
+                    },
+                    onOpen: _openTopic,
+                  ),
+          );
     return CreationSurface(
       child: SafeArea(
         bottom: worksOnly,
@@ -200,33 +226,22 @@ class MediaCreationPageState extends State<MediaCreationPage> {
                 ),
               ),
             Expanded(
-              child: worksOnly
-                  ? gallery
-                  : CreationComposerStack(
-                      desktop: false,
-                      composer: CreationComposer(
-                        desktop: false,
-                        modelInHeader: AppBrand.isVio,
-                        onSent: _openTopic,
+              child: AppBrand.isVio
+                  ? TweenAnimationBuilder<double>(
+                      key: ValueKey(worksOnly),
+                      tween: Tween(begin: 0.0, end: 1.0),
+                      duration: handoffDuration(context, 180),
+                      curve: Curves.easeOutCubic,
+                      child: page,
+                      builder: (_, value, child) => Opacity(
+                        opacity: value,
+                        child: Transform.translate(
+                          offset: Offset(0, 6 * (1 - value)),
+                          child: child,
+                        ),
                       ),
-                      content: _gallery
-                          ? gallery
-                          : _MobileTopics(
-                              query: _query,
-                              items: topics,
-                              display: media.topicView,
-                              onCycleView: () {
-                                final modes = CreationTopicView.values;
-                                unawaited(
-                                  media.setTopicView(
-                                    modes[(media.topicView.index + 1) %
-                                        modes.length],
-                                  ),
-                                );
-                              },
-                              onOpen: _openTopic,
-                            ),
-                    ),
+                    )
+                  : page,
             ),
           ],
         ),

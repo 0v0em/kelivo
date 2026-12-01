@@ -79,8 +79,11 @@ Future<void> showCreationLightbox(
         PageRouteBuilder<_LightboxDestination>(
           opaque: false,
           barrierColor: desktop ? Colors.black.withValues(alpha: .9) : null,
-          transitionDuration: handoffDuration(context, 200),
-          reverseTransitionDuration: handoffDuration(context, 160),
+          transitionDuration: handoffDuration(context, desktop ? 200 : 225),
+          reverseTransitionDuration: handoffDuration(
+            context,
+            desktop ? 160 : 180,
+          ),
           pageBuilder: (_, _, _) => _CreationLightbox(
             item: item,
             deck: deck,
@@ -91,17 +94,29 @@ Future<void> showCreationLightbox(
             startEditing: startEditing,
             fromChat: fromChat,
           ),
-          transitionsBuilder: (_, animation, _, child) => desktop
-              ? AnimatedBuilder(
-                  animation: animation,
-                  child: child,
-                  builder: (_, content) => CreationGlassReveal(
-                    progress: animation.value,
-                    sigma: 18,
-                    child: content!,
-                  ),
-                )
-              : FadeTransition(opacity: animation, child: child),
+          transitionsBuilder: (_, animation, _, child) {
+            if (desktop) {
+              return AnimatedBuilder(
+                animation: animation,
+                child: child,
+                builder: (_, content) => CreationGlassReveal(
+                  progress: animation.value,
+                  sigma: 18,
+                  child: content!,
+                ),
+              );
+            }
+            final progress = animation.drive(
+              CurveTween(curve: Curves.easeOutCubic),
+            );
+            return FadeTransition(
+              opacity: progress,
+              child: ScaleTransition(
+                scale: progress.drive(Tween(begin: 0.975, end: 1.0)),
+                child: child,
+              ),
+            );
+          },
         ),
       );
   if (destination != null && context.mounted) {
@@ -131,8 +146,11 @@ class _CreationLightbox extends StatefulWidget {
   State<_CreationLightbox> createState() => _CreationLightboxState();
 }
 
-class _CreationLightboxState extends State<_CreationLightbox> {
+class _CreationLightboxState extends State<_CreationLightbox>
+    with SingleTickerProviderStateMixin {
   final _transform = TransformationController();
+  late final AnimationController _zoomMotion;
+  Matrix4Tween? _zoomTween;
   final _artworkViewport = GlobalKey();
   final _artworkPicture = GlobalKey();
   final _editFocus = FocusNode();
@@ -158,6 +176,8 @@ class _CreationLightboxState extends State<_CreationLightbox> {
   @override
   void initState() {
     super.initState();
+    _zoomMotion = AnimationController(vsync: this)
+      ..addListener(_updateZoomMotion);
     _transform.addListener(_scaleChanged);
     _editFocus.addListener(_editFocusChanged);
     if (widget.startEditing) {
@@ -172,6 +192,7 @@ class _CreationLightboxState extends State<_CreationLightbox> {
 
   @override
   void dispose() {
+    _zoomMotion.dispose();
     _transform.removeListener(_scaleChanged);
     _transform.dispose();
     _editFocus.removeListener(_editFocusChanged);
@@ -219,6 +240,7 @@ class _CreationLightboxState extends State<_CreationLightbox> {
 
   void _switch(int index) {
     if (index < 0 || index >= _deck.length || index == _index) return;
+    _stopZoomMotion();
     _transform.value = Matrix4.identity();
     setState(() {
       _index = index;
@@ -302,6 +324,7 @@ class _CreationLightboxState extends State<_CreationLightbox> {
       Navigator.of(context).pop();
       return;
     }
+    _stopZoomMotion();
     _transform.value = Matrix4.identity();
     setState(() {
       _index = _index.clamp(0, _deck.length - 1);
@@ -869,6 +892,35 @@ class _CreationLightboxState extends State<_CreationLightbox> {
     );
   }
 
+  void _updateZoomMotion() {
+    final tween = _zoomTween;
+    if (tween != null) {
+      _transform.value = tween.transform(
+        Curves.easeOutCubic.transform(_zoomMotion.value),
+      );
+    }
+  }
+
+  void _stopZoomMotion() {
+    _zoomMotion.stop();
+    _zoomTween = null;
+  }
+
+  void _animatePictureZoom(Matrix4 target) {
+    _stopZoomMotion();
+    final duration = handoffDuration(context, 210);
+    if (duration == Duration.zero) {
+      _transform.value = target;
+      return;
+    }
+    _zoomTween = Matrix4Tween(
+      begin: Matrix4.copy(_transform.value),
+      end: target,
+    );
+    _zoomMotion.duration = duration;
+    _zoomMotion.forward(from: 0);
+  }
+
   void _tapPicture(TapUpDetails details) {
     final viewport = _artworkViewport.currentContext?.findRenderObject();
     if (viewport is! RenderBox || !viewport.hasSize) return;
@@ -879,7 +931,7 @@ class _CreationLightboxState extends State<_CreationLightbox> {
       return;
     }
     if (!_atFitScale) {
-      _transform.value = Matrix4.identity();
+      _animatePictureZoom(Matrix4.identity());
       return;
     }
     const zoom = 2.5;
@@ -890,12 +942,13 @@ class _CreationLightboxState extends State<_CreationLightbox> {
       return (extent / 2 - tap * zoom).clamp(low, high);
     }
 
-    _transform.value = Matrix4.diagonal3Values(zoom, zoom, 1)
-      ..setTranslationRaw(
+    _animatePictureZoom(
+      Matrix4.diagonal3Values(zoom, zoom, 1)..setTranslationRaw(
         center(viewport.size.width, picture.left, picture.right, point.dx),
         center(viewport.size.height, picture.top, picture.bottom, point.dy),
         0,
-      );
+      ),
+    );
   }
 
   Future<void> _takeArtworkScreenshot() async {
@@ -909,6 +962,7 @@ class _CreationLightboxState extends State<_CreationLightbox> {
     }
     final area = picture.intersect(Offset.zero & viewport.size);
     if (area.isEmpty) return;
+    _stopZoomMotion();
     final ratio = math.min(2.5, MediaQuery.devicePixelRatioOf(context));
     _savingScreenshot = true;
     try {
@@ -1042,6 +1096,7 @@ class _CreationLightboxState extends State<_CreationLightbox> {
         minScale: 1,
         maxScale: 4,
         onInteractionStart: (d) {
+          _stopZoomMotion();
           _dragStart = d.focalPoint;
           _pinching = false;
           _rotationStep = 0;

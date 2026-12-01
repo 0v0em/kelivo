@@ -64,6 +64,14 @@ Future<void> showChatToolsSheet(
   }
   return showModalBottomSheet<void>(
     context: context,
+    sheetAnimationStyle: AppBrand.isVio
+        ? (MediaQuery.disableAnimationsOf(context)
+              ? AnimationStyle.noAnimation
+              : const AnimationStyle(
+                  duration: Duration(milliseconds: 230),
+                  reverseDuration: Duration(milliseconds: 175),
+                ))
+        : null,
     isScrollControlled: true,
     backgroundColor: context.overlaySurface,
     shape: const RoundedRectangleBorder(

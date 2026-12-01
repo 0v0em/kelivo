@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../core/app_brand.dart';
 import '../../../core/models/auto_retry_options.dart';
 import '../../../core/models/reasoning_request.dart';
 import '../../../core/models/usage_event.dart';
@@ -140,6 +141,14 @@ final _creationPrefixes = {
           mode: ChatCreationMode.image,
           prompt: prompt.substring(draw.length).trimLeft(),
         );
+}
+
+/// The composer uses the text marker to work out the route on retries too.
+/// Present and send the actual prompt without the routing marker.
+String textModePrompt(String text) {
+  if (!AppBrand.isVio) return text;
+  final parsed = parseChatCreation(text);
+  return parsed.mode == ChatCreationMode.text ? parsed.prompt : text;
 }
 
 ChatCreationRoute routeChatCreation(
