@@ -1,0 +1,36 @@
+name: Publish signed Ryan Android 10019
+on:
+  push:
+    branches: [codex/publish-android-10019]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish the verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=android-10019
+          apk=Ryan-Android-10019-arm64.apk
+          source_commit=0ea263b355d61461b0fda1e3787de0958aae3ea9
+          cat apk.part-* > "$apk"
+          test "$(stat -c %s "$apk")" = 238574042
+          sha256sum --check "$apk.sha256"
+          actual_draft=$(gh release view "$tag" --json isDraft,targetCommitish --jq '[.isDraft,.targetCommitish] | @tsv')
+          [[ "$actual_draft" == $'true\t'"$source_commit" ]]
+          gh release upload "$tag" "$apk" "$apk.sha256" --clobber
+          actual_size=$(gh release view "$tag" --json assets --jq '.assets[] | select(.name == "Ryan-Android-10019-arm64.apk") | .size')
+          test "$actual_size" = 238574042
+          actual_assets=$(gh release view "$tag" --json assets --jq '.assets[].name' | sort)
+          [[ "$actual_assets" == $(printf '%s\n' "$apk" "$apk.sha256" | sort) ]]
+          gh release edit "$tag" --draft=false --prerelease --latest=false --notes-file release-notes.md
