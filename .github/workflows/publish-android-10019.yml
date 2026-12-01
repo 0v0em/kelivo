@@ -1,5 +1,6 @@
 name: Publish signed Ryan Android 10019
 on:
+  workflow_dispatch:
   push:
     branches: [codex/publish-android-10019]
 
